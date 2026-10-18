@@ -211,6 +211,8 @@
   .topbar { position: relative; z-index: 60; }
   .themes-menu { max-height: min(70vh, 460px); overflow-y: auto; overscroll-behavior: contain; }
   @media (max-width: 520px) { .swipe-hint { font-size: 10px; padding: 4px 9px 4px 7px; gap: 4px; } .swipe-hint svg { width: 10px; height: 10px; } }
+  /* Stratum V2 compatible: the same orange glow as DATUM Compatible, its label can take two lines */
+  .datum-badge.sv2 { white-space: normal !important; line-height: 1.2; padding: 3px 7px; }
   /* no pop-ups on touch screens (a tap leaves them on the screen) */
   @media (hover: none), (pointer: coarse) { .mtip, .hr-tip { display: none !important; } }
   .strip, #mining-stats { transition: opacity .32s ease; } .strip.netfade, #mining-stats.netfade { opacity: 0; transition-duration: .16s; pointer-events: none; }
@@ -904,7 +906,7 @@
   // the glow follows the labels under the mined blocks: red for a centralised pool, orange for a DATUM pool (OCEAN on Bitcoin, CONVOY on BLAKE2b), green for P2Pool on Monero
   const SKY_RED = 'hsl(0 100% 65%)', SKY_ORANGE = 'hsl(33 94% 54%)', SKY_GREEN = 'hsl(137 74% 56%)';
   const SUN_NETS = ['sha256', 'blake2b'];   // the chains whose mining pools hang round the sun
-  const skyColor = (name) => (netId === 'sha256' && /^ocean$/i.test(name)) || (netId === 'blake2b' && /^convoy$/i.test(name)) ? SKY_ORANGE : netId === 'monero' && /^p2pool$/i.test(name) ? SKY_GREEN : SKY_RED;
+  const skyColor = (name) => (netId === 'sha256' && (/^ocean$/i.test(name) || SV2_POOLS.test(name))) || (netId === 'blake2b' && /^convoy$/i.test(name)) ? SKY_ORANGE : netId === 'monero' && /^p2pool$/i.test(name) ? SKY_GREEN : SKY_RED;
   const skyA = (c, a) => c.replace(')', ` / ${a})`);
   const gcd = (a, b) => (b ? gcd(b, a % b) : a);
   const rnd = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -1578,7 +1580,7 @@
         const d = datumLabel({ pool: name }), tag = link && (b.hash || b.height) ? 'a' : 'div';
         let cb = cube({ ...b, timestamp: b.timestamp ?? t, txCount: b.txCount ?? 0, size: b.size ?? 0 }, true);
         if (!full && !(b0.medianFee > 0)) cb = cb.replace(/<span class="fee">[^<]*<\/span><span class="range">[^<]*<\/span>/, '');   // the pool's own list gave no fees: show none rather than a made-up zero
-        return `<${tag} class="block-wrap${link && tag === 'a' ? ' linkable' : ''}${d ? ' ' + ({ verified: 'datum-verified', compatible: 'datum', centralised: 'datum-central' })[d] : ''}"${tag === 'a' ? ` href="${link}${b.hash ?? b.height}" target="_blank" rel="noopener"` : ''}${d ? ` title="${(netId === 'monero' && XMR_TITLE[d]) || (netId === 'dogecoin' && DOGE_TITLE[d]) || DATUM_TITLE[d]}"` : ''}>
+        return `<${tag} class="block-wrap${link && tag === 'a' ? ' linkable' : ''}${d ? ' ' + ({ verified: 'datum-verified', compatible: 'datum', sv2: 'datum', centralised: 'datum-central' })[d] : ''}"${tag === 'a' ? ` href="${link}${b.hash ?? b.height}" target="_blank" rel="noopener"` : ''}${d ? ` title="${(netId === 'monero' && XMR_TITLE[d]) || (netId === 'dogecoin' && DOGE_TITLE[d]) || DATUM_TITLE[d]}"` : ''}>
           <div class="above height"><b>${fmt(b.height)}</b></div>${cb}<div class="below">${esc(name)}${d ? DATUM_BADGE[d] : ''}</div></${tag}>`;
       }).join('')
       : q && all.length ? `<p class="pool-empty">No block of ${esc(name)} matches "${esc(poolQ.trim())}". Search by block height or by block hash.</p>`
