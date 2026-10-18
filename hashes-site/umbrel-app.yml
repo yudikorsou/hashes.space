@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.107"
+version: "1.9.108"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -35,6 +35,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Monero: P2Pool blocks now glow orange (they were green), with an orange "Decentralised" label, and the P2Pool black hole is orange too. The "How to read the blocks" text says "Decentralised (orange glow)" for Monero.
   How to read the blocks: the Decentralised (green glow) text now says the solominers or pools only accept miners that use Stratum V2 or DATUM Gateway with node software that includes filters for CSAM and other illicit/illegal content.
   Bitcoin: blocks of Braiins Pool, DMND (DEMAND) and Solo CK now glow orange with a "Stratum V2 Compatible" label, and their black holes in the mining pools section glow orange too.
   The Themes menu now opens on top of the page (before it opened behind the search bar and the blocks, so a theme could not be picked on a phone). The "Swipe for more blocks" hint is smaller on phones.
