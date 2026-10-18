@@ -1566,7 +1566,7 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:0}dt{c
 .bhero{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}.bhero h1{font-size:24px}.bhero .navbtns{margin-left:auto;display:flex;gap:8px}.navbtns a{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px;font-size:13px;color:var(--text)}.navbtns a:hover{border-color:var(--gold);text-decoration:none}.navbtns span.off{border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13px;color:var(--muted);opacity:.5}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:#0b0d17;border:1px solid var(--line);font-size:12.5px;color:var(--muted)}.chip b{color:var(--gold);font-weight:600}
 .bhash{display:grid;gap:8px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:14px 18px}.bhtop{display:flex;align-items:center;justify-content:space-between;gap:12px}.bhash small{color:var(--gold);font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
-.bhash .bhv{word-break:break-all;font-size:clamp(15px,2.3vw,23px);font-weight:600;line-height:1.35;color:#fff;letter-spacing:.01em}.bhash .z{color:#5d6580;font-weight:500}
+.bhash .bhv{word-break:break-all;font-size:clamp(15px,2.3vw,23px);font-weight:600;line-height:1.35;color:#fff;letter-spacing:.01em}.bhash .z{color:var(--gold);font-weight:700}.bhz{color:var(--muted);font-size:13px}.bhz b{color:var(--gold);font-weight:700}
 .bhcopy{background:#0b0d17;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font:500 12px/1.4 system-ui;cursor:pointer}.bhcopy:hover{color:#fff;border-color:var(--gold)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.tiles.wide{grid-template-columns:repeat(3,1fr)}@media(max-width:780px){.tiles.wide{grid-template-columns:repeat(2,1fr)}}@media(max-width:480px){.tiles.wide{grid-template-columns:1fr}}.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:3px;align-content:start;min-width:0}.tile small{color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase}.tile b{font:600 20px/1.2 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.tile em{font-style:normal;color:var(--muted);font-size:12.5px}.tile .meter{height:6px;border-radius:3px;background:#0b0d17;border:1px solid var(--line);overflow:hidden;margin-top:4px}.tile .meter i{display:block;height:100%;background:var(--gold)}
 .locked{display:grid;gap:8px;justify-items:start;word-break:normal;overflow-wrap:break-word;max-width:62ch}.locked p{margin:0;line-height:1.5}div.locked{padding:12px 14px;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;background:#0b0d17}.verify{display:inline-flex;gap:6px;align-items:center;background:var(--gold);color:#1a1406;border-radius:8px;padding:4px 12px;font-weight:600;font-size:13px}.verify:hover{text-decoration:none;filter:brightness(1.1)}
@@ -1990,7 +1990,8 @@ def block_layout(height, nav_prev, nav_next, pool, mined, hash_, tiles, groups, 
             + "<span class=chip>" + mined + "</span>" + ("<span class=chip><b>" + "{:,}".format(conf) + "</b> confirmation" + ("" if conf == 1 else "s") + "</span>" if conf is not None else "") + "<div class=navbtns>" + btn(nav_prev, "← previous") + btn(nav_next, "next →") + "</div></div>"
             + "<div class=bhash><div class=bhtop><small>Block hash</small><button type=button class=bhcopy onclick=\"var b=this;navigator.clipboard&&navigator.clipboard.writeText('" + hash_
             + "').then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)})\">Copy</button></div>"
-            + "<span class='mono bhv'><span class=z>" + hash_[:len(hash_) - len(hash_.lstrip("0"))] + "</span>" + hash_.lstrip("0") + "</span></div>")
+            + "<span class='mono bhv'>" + "<span class=z>0</span>" * (len(hash_) - len(hash_.lstrip("0"))) + hash_.lstrip("0") + "</span>"
+            + "<span class=bhz><b>" + str(len(hash_) - len(hash_.lstrip("0"))) + "</b> leading zero" + ("" if len(hash_) - len(hash_.lstrip("0")) == 1 else "s") + "</span></div>")
     tl = "".join("<div class=tile><small>" + k + "</small><b>" + v + "</b>" + (("<em>" + sub + "</em>") if sub else "") + (("<div class=meter><i style='width:" + "{:.1f}".format(min(100.0, bar)) + "%'></i></div>") if bar is not None else "") + "</div>"
                  for k, v, sub, bar in tiles)
     gr = "".join("<section class=card><h2>" + t + "</h2><dl>" + "".join("<dt>" + k + "</dt><dd>" + v + "</dd>" for k, v in rows) + "</dl></section>" for t, rows in groups if rows)
@@ -2024,7 +2025,7 @@ def block_page(ident):
         b = NODE.call("getblock", h, 2, timeout=120)
     except RuntimeError as exc:
         hd = NODE.call("getblockheader", h)       # the header is never pruned
-        tiles = [("Transactions", "{:,}".format(hd.get("nTx", 0)), "", None), ("Difficulty", difficulty_text(hd), "", None)]
+        tiles = [("Difficulty", difficulty_text(hd), "", None)]
         note = ("<section class=card><p class=muted>This node is pruned: it has deleted the transactions of this block (" + html.escape(str(exc))
                 + "), but a node never prunes a block's header, which is shown above.</p></section>")
         return page("Block " + str(hd["height"]), block_layout(hd["height"], hd.get("previousblockhash"), hd.get("nextblockhash"), "",
@@ -2039,10 +2040,8 @@ def block_page(ident):
     protect(pool)
     subsidy = SUBSIDY0 >> (b["height"] // 210000)
     full = b["weight"] / 40000
-    tiles = [("Transactions", "{:,}".format(len(txs)), "", None), ("Fees", btc(fees), "", None),
-             ("Reward", btc(fees + subsidy), "subsidy " + btc(subsidy) + " + fees", None),
-             ("Fullness", "{:.1f}%".format(full), "of the weight limit", full),
-             ("Size", "{:,} B".format(b["size"]), "{:,} weight units".format(b["weight"]) + (" · {:,} B stripped".format(b["strippedsize"]) if "strippedsize" in b else ""), None)]
+    tiles = [("Reward", btc(fees + subsidy), "subsidy " + btc(subsidy) + " + fees", None),
+             ("Transaction fees", btc(fees), "paid by the {:,} transactions in this block".format(len(txs) - 1), None)]
     hdr = [("Difficulty", difficulty_text(b))] + header_rows(b)
     return page("Block " + str(b["height"]), block_layout(b["height"], b.get("previousblockhash"), b.get("nextblockhash"), pool,
                 time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime(b["time"])) + " (" + ago(b["time"]) + ")", h, tiles,
