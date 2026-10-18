@@ -27,6 +27,7 @@ Reads everything from the node's RPC, pruned or not, and serves:
   /api/v1/chain-tips                  chain forks and stale blocks (getchaintips); /forks is the page
   /api/v1/tx/<txid>/projection        where a mempool transaction lands (block, ETA), its CPFP package and whether it can be replaced
   /api/v1/address/<address>           balance and unspent outputs of one address (scantxoutset: slow, runs in the background, cached)
+  /block-assembly        the block your node would build right now: the coinbase, the picked transactions, the limits and the 80-byte header (/block-assembly.json: the same as data)
   /api/v1/block-template              the header of the block being mined now (getblocktemplate): previous block, merkle root of the template, bits, time; the nonce stays null
   /api/v1/ws             mempool's WebSocket: {"action":"want","data":["blocks","mempool-blocks"]}
   /api/v1/status         what the explorer sees of the node (for when something does not show up)
@@ -717,8 +718,151 @@ def block_template():
                 "time": t["curtime"], "bits": t["bits"], "target": t["target"], "nonce": None,
                 "nTx": len(leaves), "fees": sum(int(x.get("fee", 0)) for x in t.get("transactions", [])), "coinbasevalue": t["coinbasevalue"],
                 "weight": sum(int(x.get("weight", 0)) for x in t.get("transactions", [])), "tipNonce": tip.get("nonce")}
-        TEMPLATE["data"], TEMPLATE["at"] = data, time.time()
+        TEMPLATE["data"], TEMPLATE["at"], TEMPLATE["raw"] = data, time.time(), t
         return data
+
+
+# ---------- the block assembly page: the block your node would build right now ----------
+# Everything on it is your node's own getblocktemplate: the coinbase value, the transactions it picked (best fee rate first),
+# the weight and sigop limits, and the 80-byte header with the merkle root of that selection. Nobody has mined this block yet.
+
+HDR = [("Version", 4, "#4a78c9"), ("Previous block", 32, "#7a6cd6"), ("Merkle root", 32, "#1bd8f4"), ("Time", 4, "#2fb585"), ("Bits", 4, "#d9a21b"), ("Nonce", 4, "#e8ebf5")]
+
+
+def _short(h, a=8, b=6):
+    return h if len(h) <= a + b + 1 else h[:a] + "…" + h[-b:]
+
+
+def assembly_parts():
+    d = block_template()
+    t = TEMPLATE.get("raw") or {}
+    txs = t.get("transactions", [])
+    rates = []
+    for x in txs:
+        vs = max(1, (int(x.get("weight", 0)) + 3) // 4)
+        rates.append((int(x.get("fee", 0)) / vs, x, vs))
+    only = sorted(r[0] for r in rates)
+    med = only[len(only) // 2] if only else 0.0
+    wlimit, slimit = int(t.get("weightlimit", 4_000_000)), int(t.get("sigoplimit", 80_000))
+    wused = int(d["weight"]) + 324          # the transactions plus the coinbase (about 324 weight units for the placeholder)
+    sused = sum(int(x.get("sigops", 0)) for x in txs)
+    sub = SUBSIDY0 >> (int(d["height"]) // 210000)
+    reward = int(d["coinbasevalue"])
+    fill = min(100.0, wused / wlimit * 100)
+    ver = d["version"] & 0xFFFFFFFF
+    hdr = (struct.pack("<i", d["version"]) + bytes.fromhex(d["previousblockhash"])[::-1] + bytes.fromhex(d["merkleroot"])[::-1]
+           + struct.pack("<I", d["time"]) + bytes.fromhex(d["bits"])[::-1] + b"\x00\x00\x00\x00").hex()
+    parts = [hdr[0:8], hdr[8:72], hdr[72:136], hdr[136:144], hdr[144:152], hdr[152:160]]
+    chips = ("<span class=chip>Block being mined <b>" + "{:,}".format(d["height"]) + "</b></span><span class=chip>not mined yet</span>"
+             "<span class=chip><b>" + "{:,}".format(len(txs)) + "</b> transactions picked</span>")
+    top = "".join("<li><a class=mono href='/tx/" + x["txid"] + "'>" + _short(x["txid"], 10, 6) + "</a><span>" + "{:,.1f}".format(r) + " sat/vB</span><span>" + "{:,}".format(vs) + " vB</span></li>"
+                  for r, x, vs in rates[:5])
+    bar = "<div class=babytes>" + "".join("<i style='flex:" + str(sz) + ";background:" + c + "'></i>" for _, sz, c in HDR) + "</div>"
+    legend = "<div class=balegend>" + "".join("<span><i style='background:" + c + "'></i>" + k + " <em>" + str(sz) + " B</em></span>" for k, sz, c in HDR) + "</div>"
+    wpct, spct = "{:.1f}".format(wused / wlimit * 100), "{:.1f}".format(sused / slimit * 100)
+
+    def step(n, title, cap, body, cls):
+        return ("<div class='bast " + cls + "'><span class=ban>" + n + "</span><div class=batt><b>" + title + "</b><em>" + cap + "</em></div><div class=bastb>" + body + "</div></div>")
+    steps = (step("1", "Start with the coinbase", "pays whoever finds the block: the subsidy plus every fee, and the witness commitment",
+                  "<div class=babig>" + "{:,.4f}".format(reward / 1e8) + " <small>" + html.escape(COIN) + "</small></div><div class=basub>" + "{:,.4f}".format(sub / 1e8) + " subsidy + " + "{:,.4f}".format(int(d["fees"]) / 1e8) + " fees</div>", "s1")
+             + step("2", "Select the best packages", "your node takes the transactions that pay the most per virtual byte, with the ones they depend on",
+                    "<div class=babig>" + "{:,}".format(len(txs)) + " <small>transactions</small></div><div class=basub>" + "{:,.1f}".format(only[-1] if only else 0) + " down to " + "{:,.1f}".format(only[0] if only else 0)
+                    + " sat/vB · median " + "{:,.1f}".format(med) + "</div><ol class=batop5>" + top + "</ol>", "s2")
+             + step("3", "Check the limits", "a pick that would break the weight or sigop limit is skipped and the next one is tried",
+                    "<div class=basub>Weight " + "{:,}".format(wused) + " of " + "{:,}".format(wlimit) + " (" + wpct + "%)</div><div class=bafill><i style='width:" + wpct + "%'></i></div>"
+                    "<div class=basub>Sigops " + "{:,}".format(sused) + " of " + "{:,}".format(slimit) + " (" + spct + "%)</div><div class=bafill><i style='width:" + spct + "%'></i></div>", "s3")
+             + step("4", "Finalize the template", "the merkle root of the coinbase and the picks goes into the 80-byte header miners hash",
+                    "<div class='babig mono'>" + _short(d["merkleroot"], 12, 8) + "</div><div class=basub>merkle root (" + html.escape(d["merkleHash"]) + ") of " + "{:,}".format(len(txs) + 1) + " transactions</div>" + bar + legend, "s4"))
+    why = ["0x{:08x}".format(ver) + " (" + "{:,}".format(d["version"]) + "): the version bits that signal soft forks",
+           "hash of block " + "{:,}".format(d["height"] - 1) + ", the block this one builds on",
+           "one hash of the coinbase and all " + "{:,}".format(len(txs)) + " picked transactions",
+           time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime(d["time"])) + ": the miner may move it on while hashing",
+           "the target a hash must fall under: " + html.escape(str(d["bits"])),
+           "0 here: the search through the nonce is what miners do all day"]
+    off = [0, 4, 36, 68, 72, 76]
+    trs = "".join("<tr><td class=sw><i style='background:" + c + "'></i></td><td>" + k + "</td><td class=r>" + str(sz) + "</td><td class=r>" + str(o) + "</td><td class=why>" + w + "</td><td class='mono wrap'>" + hx + "</td></tr>"
+                  for (k, sz, c), o, w, hx in zip(HDR, off, why, parts))
+    details = ("<details><summary>The header, field by field</summary><div class=batbl><table><tr><th></th><th>Field</th><th class=r>Bytes</th><th class=r>From byte</th><th>What it is</th><th>Value (hex)</th></tr>" + trs + "</table></div></details>")
+    return {"chips": chips, "steps": steps, "details": details, "height": d["height"], "ntx": len(txs), "weight": wused, "limit": wlimit, "fill": round(fill, 1), "sub": sub / 1e8, "reward": reward / 1e8,
+            "fees": int(d["fees"]) / 1e8, "tk": COIN, "ver": "0x{:08x}".format(ver), "prev": d["previousblockhash"], "root": d["merkleroot"], "time": d["time"], "bits": d["bits"], "segs": [[sz, c] for _, sz, c in HDR]}
+
+
+ASM_CSS = """
+.bastage{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:26px;align-items:center;overflow:hidden;background:radial-gradient(520px 320px at 16% 52%,rgba(var(--accent-rgb,247,147,26),.13),transparent 65%),linear-gradient(135deg,rgba(255,255,255,.055),rgba(255,255,255,.012));border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.06)}
+@media(max-width:860px){.bastage{grid-template-columns:1fr}}
+.bawrap{--S:216px;--D:78px;padding:calc(var(--D) + 6px) 0 4px 4px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.bacube{position:relative;flex:none;width:var(--S);height:var(--S);margin:0 var(--D) 0 0}
+.bafront{position:absolute;inset:0;background:#5f5750;overflow:hidden;border-radius:2px;display:flex;flex-direction:column;align-items:center;padding:12px 10px 12px;text-align:center;font:13px/1.35 ui-monospace,Menlo,monospace;color:#fff}
+.batopf{position:absolute;left:0;top:calc(var(--D) * -1);width:var(--S);height:var(--D);background:#3d3730;transform-origin:0 100%;transform:skewX(-45deg)}
+.baside{position:absolute;left:var(--S);top:0;width:var(--D);height:var(--S);background:#2c2823;transform-origin:0 0;transform:skewY(-45deg)}
+.bacoin{position:absolute;left:8px;top:8px;width:26px;height:26px;border-radius:50%;background:#f7931a;color:#fff;font:700 16px/26px system-ui;text-align:center;font-style:normal}
+.baph{margin-top:34px;font-weight:700;font-size:15px}.badt{color:#e6dccd;min-height:19px}
+.barow{display:flex;gap:8px;justify-content:center;margin-top:1px}.barow i{font-style:normal;color:#dcd2c4}.barow b{color:#fff}
+.bastack{position:absolute;left:14px;right:14px;bottom:12px;display:flex;flex-direction:column-reverse;gap:4px}.bab{display:block;height:8px;width:100%;border-radius:4px;opacity:0;background:#7b9a2a}.bab:nth-child(2){width:94%}.bab:nth-child(3){width:98%}.bab:nth-child(4){width:90%}.bab:nth-child(5){width:96%}.bab:nth-child(1),.bab:nth-child(2),.bab:nth-child(3),.bab:nth-child(4),.bab:nth-child(5),.bab:nth-child(6){align-self:center}.bab.cb{background:#e0b43c}.bab.rj{background:#a8604f}
+.bacap{margin:0;color:var(--muted);font-size:12px;text-align:center;max-width:340px}
+.baright h2{font:600 11.5px/1.2 system-ui;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}.baright>p{font-size:15px;color:#c5cbe3;margin:0 0 14px;max-width:60ch}
+.basts{display:grid;gap:0}
+.bast{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:10px;row-gap:1px;align-items:start;border-radius:12px;padding:12px 12px 14px 4px;transition:background .3s}
+.bast:not(:last-child)::after{content:'';position:absolute;left:21px;top:50px;bottom:-6px;width:1px;background:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,.05))}
+.bast .ban{grid-column:1;grid-row:1/4;width:34px;height:34px;margin:2px 0 0 4px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.28);color:#fff;font:600 13px/32px system-ui;text-align:center;transition:all .3s}
+.batt{display:contents}.batt b{grid-column:2;grid-row:1;font:600 11.5px/1.3 system-ui;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);transition:color .3s}.batt em{grid-column:2;grid-row:3;font-style:normal;color:#8e95b3;font-size:12.5px;margin-top:3px}
+.bastb{grid-column:2;grid-row:2;min-width:0}
+.bast.on{background:linear-gradient(90deg,rgba(27,216,244,.10),rgba(27,216,244,0) 70%)}.bast.on .ban{background:rgba(27,216,244,.16);border-color:var(--link);color:var(--link);box-shadow:0 0 0 4px rgba(27,216,244,.10),0 0 18px rgba(27,216,244,.35)}.bast.on .batt b{color:var(--link)}
+.bast.flash{animation:baflash 1.6s ease-out}@keyframes baflash{0%{background:rgba(27,216,244,.25)}100%{background:transparent}}@media(prefers-reduced-motion:reduce){.bast.flash{animation:none}}
+.babig{font:600 26px/1.2 system-ui;letter-spacing:-.01em}.babig small{font:500 13px system-ui;color:var(--muted)}.babig.mono{font-size:17px;color:var(--link)}@media(max-width:860px){.babig{font-size:22px}}
+.basub{color:#aab1cc;font-size:12.5px;margin-top:2px}
+.bafill{height:6px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin:5px 0 8px}.bafill i{display:block;height:100%;background:linear-gradient(90deg,#2fb585,var(--link));border-radius:99px}
+.batop5{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:3px;font-size:12.5px}.batop5 li{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline}.batop5 span{color:var(--muted)}
+.babytes{display:flex;height:20px;border-radius:7px;overflow:hidden;gap:2px;background:#0b0d17;border:1px solid var(--line);padding:3px;margin-top:8px}.babytes i{display:block;border-radius:3px;min-width:3px}
+.balegend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:12px;color:var(--muted)}.balegend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}.balegend em{font-style:normal;color:var(--text)}
+.batbl{overflow-x:auto}.batbl td.sw{width:14px;padding-right:0}.batbl td.sw i{display:block;width:10px;height:10px;border-radius:3px}.batbl td.why{white-space:normal;color:var(--muted);font-size:13px;min-width:220px}.batbl td.wrap{max-width:360px}
+"""
+
+ASM_JS = r"""(function(){var D=__DATA__,busy=false,still=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now(),last={ntx:D.ntx,root:D.root};
+function $(i){return document.getElementById(i)}
+function ease(u){u=Math.max(0,Math.min(1,u));return 1-Math.pow(1-u,3)}
+function f4(n){return n.toLocaleString('en',{minimumFractionDigits:4,maximumFractionDigits:4})}
+var P=11000,EV=[{t:300,pick:0,check:0,land:0},{t:1800,pick:350,check:700,land:1000},{t:2900,pick:350,check:700,land:1000},{t:4800,pick:350,check:700,land:1000},{t:5900,pick:350,check:700,land:1000}],REJ={t:4000,pick:300,check:700};
+function stepOn(n){[].forEach.call(document.querySelectorAll('.bast'),function(e){e.classList.toggle('on',e.classList.contains('s'+n))})}
+function frame(now){var t=still?9000:(now-t0)%P,out=t>P-700?1-(t-(P-700))/700:1,bricks=document.querySelectorAll('.bab:not(.rj)'),rej=document.querySelector('.bab.rj'),ph='1 Coinbase',dt='',bad=false,acc=0,step=1;
+bricks.forEach(function(e,i){var ev=EV[i],u=t-ev.t,o=0,x=90;
+if(i===0){var k=ease(u/600);o=k;x=(1-k)*90;if(u>=0&&u<1500)dt=u<700?'subsidy '+f4(D.sub):'reward '+f4(D.reward)+' '+D.tk}
+else if(u>=0){if(u<ev.check){o=.35;x=12;ph='2 Select';dt='best package next';step=2}
+else if(u<ev.land){o=.75;x=5;ph='3 Check limits';dt='weight ✓ sigops ✓';step=3}
+else{var k2=ease((u-ev.land)/450);o=.75+.25*k2;x=5*(1-k2);if(u<ev.land+450){ph='3 Check limits';dt='fits · added ✓';step=3}acc+=k2}}
+e.style.opacity=o*out;e.style.transform='translateX('+x.toFixed(1)+'px)'});
+var ru=t-REJ.t,ro=0,rx=12;
+if(ru>=0&&ru<REJ.check+500){if(ru<REJ.pick){ro=.35;ph='2 Select';dt='best package next';step=2}else if(ru<REJ.check){ro=.8;rx=5;ph='3 Check limits';dt='weight ✗ too big';bad=true;step=3}else{var k3=(ru-REJ.check)/500;ro=.8*(1-k3);rx=5+k3*12;ph='3 Check limits';dt='skipped, next one';bad=true;step=3}}
+rej.style.opacity=ro*out;rej.style.transform='translateX('+rx.toFixed(1)+'px)';
+if(t>=6900){ph='4 Finalize';dt=t<7700?'selection is final':t<8800?'merkle root built':'template ready ✓';step=4}
+var fin=t>=6900?Math.min(1,(t-6900)/600):0;bricks.forEach(function(e){e.style.boxShadow=fin?'0 0 0 1px rgba(27,216,244,'+(.9*fin*out).toFixed(2)+')':''});
+var prog=Math.min(1,acc/4),a=$('baph'),b=$('badt');a.textContent=ph;b.textContent=dt;a.style.color=bad?'#ff8a80':t>=6900?'#7be8ff':'';b.style.color=bad?'#ff8a80':'';
+$('batx').textContent=Math.round(D.ntx*prog).toLocaleString('en');$('bafl').textContent=Math.round(D.fill*prog)+'%';$('bafee').textContent=f4(D.fees*prog);
+stepOn(step);if(!still)requestAnimationFrame(frame)}
+function tick(){if(busy||document.hidden)return;busy=true;fetch('/block-assembly.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+$('chips').innerHTML=d.chips+'<span class=chip id=upd></span>';
+var dt=$('details'),open=[].map.call(dt.querySelectorAll('details'),function(x){return x.open});
+$('steps').innerHTML=d.steps;dt.innerHTML=d.details;[].forEach.call(dt.querySelectorAll('details'),function(x,i){x.open=!!open[i]});
+D=d;if(last.ntx!==d.ntx){var a=document.querySelector('.bast.s2');if(a)a.classList.add('flash')}
+if(last.root!==d.root){var b=document.querySelector('.bast.s4');if(b)b.classList.add('flash')}
+last={ntx:d.ntx,root:d.root};$('upd').innerHTML='live · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})}).catch(function(){var u=$('upd');if(u)u.textContent='reconnecting…'}).then(function(){busy=false})}
+setInterval(tick,5000);document.addEventListener('visibilitychange',tick);requestAnimationFrame(frame);
+})();"""
+
+
+def assembly_page():
+    d = assembly_parts()
+    left = ("<div class=bawrap><div class=bacube><div class=bafront><i class=bacoin>&#8383;</i><div class=baph id=baph>1 Coinbase</div><div class=badt id=badt></div>"
+            "<div class=barow><i>Transactions</i><b id=batx>0</b></div><div class=barow><i>Fees</i><b id=bafee>0</b></div><div class=barow><i>Filled</i><b id=bafl>0%</b></div>"
+            "<div class=bastack aria-hidden=true><i class='bab cb'></i><i class=bab></i><i class=bab></i><i class=bab></i><i class=bab></i><i class='bab rj'></i></div></div>"
+            "<div class=batopf></div><div class=baside></div></div><p class=bacap>The block your node would build right now, put together as the page shows it. Nothing has been mined yet.</p></div>")
+    body = ("<style>" + ASM_CSS + "</style><div class=bhero><h1>Block assembly</h1><span id=chips style='display:contents'>" + d["chips"] + "<span class=chip id=upd><i></i> live</span></span></div>"
+            "<section class='card bastage'>" + left + "<div class=baright><h2>The block your node would build right now</h2><p>Nobody has mined it yet. Four steps, top to bottom, give the block miners will start hashing.</p>"
+            "<div class=basts id=steps>" + d["steps"] + "</div></div></section>"
+            "<section class=card id=details>" + d["details"] + "</section>"
+            "<p class=muted style='text-align:center;margin:0'>Read from your own node's block template (getblocktemplate). It refreshes by itself every few seconds.</p>"
+            "<script>" + ASM_JS.replace("__DATA__", json.dumps(d, separators=(",", ":"))) + "</script>")
+    return page("Block assembly", body)
 
 
 def difficulty_adjustment():
@@ -1224,7 +1368,7 @@ def page(title, body):
     return ("<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
             "<title>" + html.escape(title) + " · " + NAME + " explorer</title><style>" + CSS + "</style></head><body>"
             "<header><a class=brand href='/'>" + html.escape(NAME) + " <span>explorer</span></a>"
-            "<a href='/forks' class=muted>Forks</a><form action='/search'><input name=q placeholder='Block height, block hash, transaction id or address' aria-label=Search>"
+            "<a href='/block-assembly' class=muted>Block assembly</a><a href='/forks' class=muted>Forks</a><form action='/search'><input name=q placeholder='Block height, block hash, transaction id or address' aria-label=Search>"
             "<button>Search</button></form></header><main>" + body + "</main>"
             "<footer>Read from your own " + ("Bitcoin Knots" if CHAIN == "blake2b" else "Bitcoin") + " node · hashes.space</footer></body></html>")
 
@@ -1805,6 +1949,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, page("Address", "<h1>Address</h1><section class=card>" + verify_box() + "</section>"))
             if m:
                 return self.send(200, address_page(m.group(1)))
+            if path == "/block-assembly":
+                return self.send(200, assembly_page())
+            if path == "/block-assembly.json":
+                return self.json(assembly_parts(), 5)
             if path == "/api/v1/block-template":
                 return self.json(block_template(), 8)
             if path == "/api/v1/difficulty-adjustment":
