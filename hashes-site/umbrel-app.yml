@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.109"
+version: "1.9.110"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -35,6 +35,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Monero: the orange P2Pool block text now ends with "The blocks on P2Pool do not include filters for CSAM or illicit/illegal content." (hover text and the "How to read the blocks" page).
   Monero: the text of the orange P2Pool blocks now explains that the block was mined on P2Pool, a decentralised pool where every miner runs their own Monero node and builds their own block, the reward is paid straight to all miners inside the block, and P2Pool blocks can include filters for CSAM or illicit/illegal content. Same text on the "How to read the blocks" page.
   Monero: P2Pool blocks now glow orange (they were green), with an orange "Decentralised" label, and the P2Pool black hole is orange too. The "How to read the blocks" text says "Decentralised (orange glow)" for Monero.
   How to read the blocks: the Decentralised (green glow) text now says the solominers or pools only accept miners that use Stratum V2 or DATUM Gateway with node software that includes filters for CSAM and other illicit/illegal content.
