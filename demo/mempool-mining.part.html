@@ -1652,8 +1652,8 @@
     poolSlideUpdate();
     $('pool-source').textContent = q && all.length ? `${fmt(list.length)} of the ${fmt(all.length)} blocks of ${name} match.` : poolWindow[key] && !got?.length ? ''
       : got?.length
-      ? (poolWindow[key] ? `All ${fmt(list.length)} blocks of ${name} since the last difficulty adjustment (block ${fmt(poolEpoch[key] ?? 0)}), live from ${MINING_SITES[netId]}. When the next adjustment starts, this page starts over with the new blocks.` : `The last ${fmt(list.length)} blocks of ${name}, live from ${MINING_SITES[netId]}.`)
-      : list.length ? `The blocks of ${name} among the ones on this page.` : '';
+      ? (poolWindow[key] ? `All ${fmt(list.length)} blocks of ${name} since the last difficulty adjustment (block ${fmt(poolEpoch[key] ?? 0)}), live from ${MINING_SITES[netId]}. When the next adjustment starts, this page starts over with the new blocks. Click a block to see more information about the mined block.` : `The last ${fmt(list.length)} blocks of ${name}, live from ${MINING_SITES[netId]}. Click a block to see more information about the mined block.`)
+      : list.length ? `The blocks of ${name} among the ones on this page. Click a block to see more information about the mined block.` : '';
     // a loading bar while the explorer is still reading the pool's blocks; the pool's share of the period gives a guess of how many are coming
     { const ld = $('pool-load'), busy = !!poolBlocksBusy[key] || (got === undefined && !!mining?.live && !!stat?.slug);
       ld.hidden = !busy;
