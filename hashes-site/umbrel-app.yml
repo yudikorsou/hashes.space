@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.118"
+version: "1.9.119"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -35,6 +35,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Bitcoin: the orange glow text now reads "Stratum V2 or DATUM Compatible (orange glow)".
   Main page: clicking the Fee Auction block on Bitcoin and Bitcoin BLAKE2b opens the new Fee auction page of your own explorer, built from your node's mempool. Needs the updated Bitcoin / Bitcoin BLAKE2b Explorer apps.
   Main page: clicking the Create new block block (Package sorting) on Bitcoin and Bitcoin BLAKE2b opens the new Package sorting page of your own explorer, built from your node. Needs the updated Bitcoin / Bitcoin BLAKE2b Explorer apps.
   Main page: clicking the Block assembly block on Bitcoin (and Bitcoin BLAKE2b) opens the new Block assembly page of your own explorer, built from your node's block template. Needs the updated Bitcoin / Bitcoin BLAKE2b Explorer apps.
