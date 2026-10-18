@@ -754,7 +754,7 @@ def assembly_parts():
     reward = int(d["coinbasevalue"])
     fill = min(100.0, wused / wlimit * 100)
     ver = d["version"] & 0xFFFFFFFF
-    hdr = (struct.pack("<i", d["version"]) + bytes.fromhex(d["previousblockhash"])[::-1] + bytes.fromhex(d["merkleroot"])[::-1]
+    hdr = (struct.pack("<I", d["version"] & 0xFFFFFFFF) + bytes.fromhex(d["previousblockhash"])[::-1] + bytes.fromhex(d["merkleroot"])[::-1]
            + struct.pack("<I", d["time"]) + bytes.fromhex(d["bits"])[::-1] + b"\x00\x00\x00\x00").hex()
     parts = [hdr[0:8], hdr[8:72], hdr[72:136], hdr[136:144], hdr[144:152], hdr[152:160]]
     chips = ("<span class=chip>Block being mined <b>" + "{:,}".format(d["height"]) + "</b></span><span class=chip>not mined yet</span>"
@@ -2242,7 +2242,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.redirect("/address/" + q)
                 return self.send(404, page("Not found", "<h1>Nothing found</h1><p>Search for a block height, a block hash, a transaction id or an address.</p>"))
             return self.send(404, page("Not found", "<h1>Not found</h1>"))
-        except (RuntimeError, ValueError, OSError, KeyError, IndexError) as exc:
+        except (RuntimeError, ValueError, OSError, KeyError, IndexError, TypeError, ArithmeticError, struct.error) as exc:
             if path.startswith("/api/"):
                 return self.send(503, json.dumps({"error": str(exc)}), "application/json")
             return self.send(502, page("Error", "<h1>Something went wrong</h1><p class=err>" + html.escape(str(exc)) + "</p>"))
