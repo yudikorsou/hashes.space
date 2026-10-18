@@ -1087,12 +1087,12 @@ def read_cookie(header, name):
     return None
 
 
-PROTECTED_POOL = "OCEAN"     # on the Bitcoin (SHA-256) explorer only blocks mined by this pool are for the verified community; on the BLAKE2b explorer every pool's blocks are
+PROTECTED_POOL = "OCEAN"     # on the Bitcoin (SHA-256) explorer only blocks mined by this pool are for the verified community; on the BLAKE2b explorer no block is
 
 
 def protect(pool):
-    """mark the page being built as showing a pool's payout information: the BLAKE2b explorer protects every pool, the Bitcoin explorer only OCEAN"""
-    REQ.protected = CHAIN == "blake2b" or pool == PROTECTED_POOL
+    """mark the page being built as showing a pool's payout information: only the Bitcoin explorer protects a pool (OCEAN), the BLAKE2b explorer protects none"""
+    REQ.protected = CHAIN != "blake2b" and pool == PROTECTED_POOL
 
 
 def is_verified():
@@ -1708,7 +1708,7 @@ def tx_page(txid, block_hash):
             tx = NODE.call("getrawtransaction", txid, True, *([block_hash] if block_hash else []))
         except RuntimeError:
             return old_tx_page(txid)
-    if CHAIN != "blake2b" and (tx.get("blockhash") or block_hash):      # Bitcoin: only transactions of blocks mined by the protected pool hide their addresses
+    if CHAIN != "blake2b" and (tx.get("blockhash") or block_hash):      # Bitcoin (BLAKE2b protects nothing): only transactions of blocks mined by the protected pool hide their addresses
         try:
             protect(pool_of_hash(tx.get("blockhash") or block_hash))
         except (RuntimeError, ValueError, KeyError, IndexError):
@@ -1756,7 +1756,7 @@ class Handler(BaseHTTPRequestHandler):
         params = dict(p.split("=", 1) for p in query.split("&") if "=" in p)
         REQ.cookies, REQ.path, REQ.host = [], self.path, self.headers.get("X-Forwarded-Host") or self.headers.get("Host", "")
         REQ.ok = read_cookie(self.headers.get("Cookie"), "dv") == "1"
-        REQ.protected = CHAIN == "blake2b"      # block and transaction pages narrow this down to the pool that mined the block
+        REQ.protected = False      # block and transaction pages of the Bitcoin explorer narrow this down to the pool that mined the block
         try:
             if path == "/auth/discord":
                 nxt = urllib.request.unquote(params.get("next", "/"))
