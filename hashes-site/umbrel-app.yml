@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.113"
+version: "1.9.114"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -35,6 +35,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Main page: the Candidate block (Hashing now on ...) is now clickable on Bitcoin and opens the block that is being hashed on mempool.space (the next block of the mempool, mempool.space/mempool-block/0); on Litecoin it opens the same page on litecoinspace.org.
   Mining pool page: the line under the blocks now says that clicking a block shows more information about the mined block.
   Mining pool page: click a block of a pool and a Mining card opens under the blocks, in the site's design, with the pool, the coinbase text, who the reward was paid to, the reward and the transactions, plus a link to the full block page. Needs the updated Bitcoin / Bitcoin BLAKE2b explorer apps for the coinbase text and payout addresses.
   How to read the blocks: the DATUM Compatible (orange glow) text now says "Miners mining with OCEAN get non-custodial payouts directly from the coinbase transaction" (CONVOY on the BLAKE2b chain).
