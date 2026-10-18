@@ -154,6 +154,32 @@
   .pool-blocks .below { display: grid; justify-items: center; gap: 6px; }
   .pool-blocks .below .datum-badge { font-size: calc(10.5px * var(--k, 1)); letter-spacing: .02em; padding: 4px 7px; white-space: nowrap; }
   @media (max-width: 640px) { .pool-blocks { --s: 92px; --k: 1; } }
+  /* a block opened on a pool's page: the pool information of that block (pool, coinbase text, who the reward was paid to) in a card under the row */
+  .pool-blocks .block-wrap { cursor: pointer; border-radius: 20px; transition: background .15s, box-shadow .15s; }
+  .pool-blocks .block-wrap.sel { background: rgba(160, 170, 230, .07); box-shadow: 0 0 0 1px var(--line-strong); }
+  .pool-blocks .block-wrap:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  .pool-info { box-sizing: border-box; width: min(820px, 100%); justify-self: center; position: relative; padding: 18px 22px 16px; border: 1px solid var(--line); border-radius: 28px; background: radial-gradient(ellipse 80% 70% at 50% 0%, rgba(70, 78, 140, .18), rgba(70, 78, 140, 0) 75%), rgba(10, 12, 24, .55); display: grid; gap: 12px; text-align: left; }
+  .pool-info[hidden] { display: none; }
+  .pool-info .pi-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .pool-info .pi-title { margin: 0; display: grid; gap: 4px; min-width: 0; }
+  .pool-info .pi-title small { color: var(--muted); font: 500 11.5px/1.2 var(--sans); letter-spacing: .09em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+  .pool-info .pi-title b { font: 600 14px/1.1 var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--text); }
+  .pool-info .pi-x { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line-strong); background: rgba(10, 12, 24, .55); color: var(--text); font: 400 18px/1 var(--sans); cursor: pointer; display: grid; place-items: center; transition: border-color .15s, color .15s; }
+  .pool-info .pi-x:hover { border-color: var(--link); color: var(--link); }
+  .pool-info .pi-x:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  .pool-info dl { margin: 0; display: grid; grid-template-columns: minmax(96px, 150px) minmax(0, 1fr); border-top: 1px solid var(--line); }
+  .pool-info dt, .pool-info dd { white-space: normal; margin: 0; padding: 11px 0; border-bottom: 1px solid rgba(69, 77, 104, .35); min-width: 0; }
+  .pool-info dt { color: var(--muted); font: 500 13.5px/1.5 var(--sans); padding-right: 12px; }
+  .pool-info dd { color: var(--text); font: 400 14px/1.5 var(--sans); overflow-wrap: anywhere; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  .pool-info dd.mono, .pool-info .mono { font: 400 13px/1.6 var(--mono); letter-spacing: .01em; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; word-break: break-all; }
+  .pool-info dd.col { display: grid; gap: 6px; justify-items: start; }
+  .pool-info .pi-pay { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+  .pool-info .pi-pay span { color: var(--muted); font: 400 12.5px/1.4 var(--sans); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pool-info .pi-wait { color: var(--muted); font-style: normal; }
+  .pool-info .pi-open { justify-self: start; color: var(--link); font: 500 13.5px/1.2 var(--sans); text-decoration: none; }
+  .pool-info .pi-open:hover { text-decoration: underline; }
+  .pool-info .datum-badge { font-size: 11px; padding: 4px 8px; white-space: nowrap; }
+  @media (max-width: 520px) { .pool-info { padding: 14px 16px 14px; border-radius: 22px; } .pool-info dl { grid-template-columns: minmax(0, 1fr); } .pool-info dt { padding: 10px 0 0; border-bottom: 0; font-size: 12px; } .pool-info dd { padding: 2px 0 10px; } }
   .pool-empty { flex: 1 0 100%; grid-column: 1 / -1; margin: 0; text-align: center; color: var(--muted); font: 400 13.5px/1.6 var(--sans); max-width: 60ch; justify-self: center; }
   /* the page that lists every mining pool, to pick one */
   .pools-find input:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
@@ -329,6 +355,7 @@
   <div class="pool-load" id="pool-load" role="status" aria-live="polite" hidden><div class="bar"><i></i></div><span id="pool-load-t"></span></div>
   <div class="pool-slider" id="pool-slider"><button type="button" class="pool-slide prev" id="pool-prev" aria-label="Show earlier blocks of this pool" hidden>‹</button><div class="pool-blocks" id="pool-blocks" tabindex="0" role="region" aria-label="The blocks of this mining pool, in one row: scroll sideways to see them all"></div><button type="button" class="pool-slide next" id="pool-next" aria-label="Show more blocks of this pool" hidden>›</button></div>
   <p class="pool-pos" id="pool-pos" aria-live="polite" hidden></p>
+  <section class="pool-info" id="pool-info" aria-live="polite" hidden></section>
   <p class="msource" id="pool-source"></p>
 </section>
 
@@ -1550,6 +1577,37 @@
     if (poolQFor !== netId + '|' + name.toLowerCase()) { poolQFor = netId + '|' + name.toLowerCase(); poolQ = ''; $('pool-filter').value = ''; }   // a pool opened anew starts without a search
     renderPoolBlocks(name);
   }
+  // ---- the pool information of one block: click a block on a pool's page and a Mining card opens under the row (no new tab) ----
+  var poolSel = null, poolSelFor = '', poolBlockData = {}, poolInfo = {};
+  const INFO_SITE = (net) => (net === 'sha256' || net === 'blake2b') ? MINING_SITES[net] : null;   // these two explorers answer /api/v1/mining/block/<hash>
+  function showPoolInfo(open) {
+    const box = $('pool-info'), rail = $('pool-blocks'); if (!box || !rail) return;
+    rail.querySelectorAll('.block-wrap[data-bk]').forEach((el) => { const on = el.dataset.bk === String(poolSel); el.classList.toggle('sel', on); el.setAttribute('aria-expanded', on); });
+    const rec = poolSel != null ? poolBlockData[poolSel] : null;
+    if (!rec || !rail.querySelector('.block-wrap.sel')) { box.hidden = true; return; }
+    const { b, name, d, href } = rec, site = INFO_SITE(netId), k = netId + '|' + (b.hash ?? b.height), got = poolInfo[k], tk = network()?.ticker ?? 'BTC';
+    if (site && b.hash && got === undefined) {
+      poolInfo[k] = null;   // asked: waiting for the answer
+      getJson(site, '/block/' + b.hash, 20000).then((r) => { poolInfo[k] = r; }, () => { poolInfo[k] = false; }).then(() => { if (poolSel != null && poolBlockData[poolSel]?.b === b) showPoolInfo(false); });
+    }
+    const row = (t, v, cls = '') => v ? `<dt>${t}</dt><dd${cls ? ` class="${cls}"` : ''}>${v}</dd>` : '';
+    const miner = got && got.miner ? row('Miner', esc(got.miner)) : '';
+    const when = b.timestamp ? new Date(b.timestamp * 1000).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' : '';
+    const waiting = site && b.hash && got == null, failed = got === false;
+    const coin = got ? `<span class="mono">${esc(got.coinbaseText || '-')}</span>` : waiting ? '<em class="pi-wait">Reading the coinbase from your explorer…</em>' : failed ? '<em class="pi-wait">Your explorer did not answer with the coinbase. Update the explorer app.</em>' : '';
+    const paid = got ? (got.paidTo?.length ? got.paidTo.map((x) => `<div class="pi-pay"><span class="mono">${esc(x.address)}</span><span>${(x.sats / 1e8).toLocaleString('en-US', { maximumFractionDigits: 8 })} ${esc(tk)}</span></div>`).join('') : '<span class="pi-wait">no payout address in the coinbase</span>') : '';
+    box.innerHTML = `<div class="pi-head"><p class="pi-title"><small>Block ${fmt(b.height)}${when ? ' · ' + when : ''}</small><b>Mining</b></p><button type="button" class="pi-x" id="pool-info-x" aria-label="Close the block information">×</button></div>
+      <dl>${row('Pool', `${esc(name)}${d ? DATUM_BADGE[d] : ''}`)}${miner}${row('Coinbase text', coin)}${row('Paid to', paid, 'col')}${row('Reward', got && got.reward ? `${(got.reward / 1e8).toLocaleString('en-US', { maximumFractionDigits: 8 })} ${esc(tk)}` : '')}${row('Transactions', b.txCount ? fmt(b.txCount) : '')}</dl>
+      ${href ? `<a class="pi-open" href="${href}" target="_blank" rel="noopener">Open the full block page ↗</a>` : ''}`;
+    const was = box.hidden; box.hidden = false;
+    $('pool-info-x').addEventListener('click', () => { poolSel = null; showPoolInfo(false); rail.querySelector('.block-wrap')?.focus?.({ preventScroll: true }); });
+    if (open && was) box.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+  { const r = $('pool-blocks'); if (r) {
+    const pick = (e, el) => { poolSel = String(poolSel) === el.dataset.bk ? null : el.dataset.bk; showPoolInfo(true); };
+    r.addEventListener('click', (e) => { const el = e.target.closest('.block-wrap[data-bk]'); if (!el || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return; e.preventDefault(); pick(e, el); });   // a modified click (new tab) still opens the explorer
+    r.addEventListener('keydown', (e) => { const el = e.target.closest?.('.block-wrap[data-bk][role="button"]'); if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(e, el); } });
+  } }
   const poolBlocksOnPage = (name) => (chain().blocks ?? []).filter((b) => (b.pool ?? '').trim().toLowerCase() === name.toLowerCase());
   // the one-row slider of a pool's blocks: arrows that move a screenful, and a line saying which blocks are in view
   function poolSlideUpdate() {
@@ -1578,15 +1636,18 @@
       ? list.map((b0) => {
         const full = onPage.find((x) => x.height === b0.height), b = full ?? { medianFee: 0, feeRange: [0, 0], ...b0, weight: b0.weight ?? (b0.size ?? 0) * 3 };
         const d = datumLabel({ pool: name }), tag = link && (b.hash || b.height) ? 'a' : 'div';
+        poolBlockData[b.height] = { b, name, d, href: link && (b.hash || b.height) ? link + (b.hash ?? b.height) : '' };
         let cb = cube({ ...b, timestamp: b.timestamp ?? t, txCount: b.txCount ?? 0, size: b.size ?? 0 }, true);
         if (!full && !(b0.medianFee > 0)) cb = cb.replace(/<span class="fee">[^<]*<\/span><span class="range">[^<]*<\/span>/, '');   // the pool's own list gave no fees: show none rather than a made-up zero
-        return `<${tag} class="block-wrap${link && tag === 'a' ? ' linkable' : ''}${d ? ' ' + ({ verified: 'datum-verified', compatible: 'datum', sv2: 'datum', p2pool: 'datum', centralised: 'datum-central' })[d] : ''}"${tag === 'a' ? ` href="${link}${b.hash ?? b.height}" target="_blank" rel="noopener"` : ''}${d ? ` title="${(netId === 'monero' && XMR_TITLE[d]) || (netId === 'dogecoin' && DOGE_TITLE[d]) || DATUM_TITLE[d]}"` : ''}>
+        return `<${tag} class="block-wrap${link && tag === 'a' ? ' linkable' : ''}${d ? ' ' + ({ verified: 'datum-verified', compatible: 'datum', sv2: 'datum', p2pool: 'datum', centralised: 'datum-central' })[d] : ''}"${tag === 'a' ? ` href="${link}${b.hash ?? b.height}" target="_blank" rel="noopener"` : ' role="button" tabindex="0"'} data-bk="${b.height}" aria-expanded="false"${d ? ` title="${(netId === 'monero' && XMR_TITLE[d]) || (netId === 'dogecoin' && DOGE_TITLE[d]) || DATUM_TITLE[d]}"` : ''}>
           <div class="above height"><b>${fmt(b.height)}</b></div>${cb}<div class="below">${esc(name)}${d ? DATUM_BADGE[d] : ''}</div></${tag}>`;
       }).join('')
       : q && all.length ? `<p class="pool-empty">No block of ${esc(name)} matches "${esc(poolQ.trim())}". Search by block height or by block hash.</p>`
       : (poolWindow[key] && !poolBlocksBusy[key]) ? `<p class="pool-empty">${esc(name)} has not mined a block since the last difficulty adjustment (block ${fmt(poolEpoch[key] ?? 0)}) yet. The page keeps watching: its next block appears here.</p>`
       : `<p class="pool-empty">No block of ${esc(name)} among the ones this page has seen yet. The page keeps watching: the next one it finds appears here.</p>`;
+    if (poolSelFor !== key) { poolSel = null; poolSelFor = key; }
     if (keepName === rail.dataset.pool) rail.scrollLeft = keepX; else rail.scrollLeft = 0;
+    showPoolInfo(false);
     rail.classList.toggle('fresh', keepName !== rail.dataset.pool);   // only a pool that has just been opened fades its blocks in, not every update of the same list
     poolSlideUpdate();
     $('pool-source').textContent = q && all.length ? `${fmt(list.length)} of the ${fmt(all.length)} blocks of ${name} match.` : poolWindow[key] && !got?.length ? ''

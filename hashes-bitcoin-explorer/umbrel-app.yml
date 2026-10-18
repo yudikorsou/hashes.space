@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-bitcoin-explorer
 category: crypto
 name: Bitcoin Explorer
-version: "1.18.7"
+version: "1.18.8"
 tagline: A Bitcoin block explorer on your own Bitcoin node, pruned or not
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/frontend/public/coins/bitcoin.png
 description: >-
@@ -33,6 +33,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  New endpoint /api/v1/mining/block/<hash|height>: the pool information of one block (pool, the text in the coinbase and who the block reward was paid to). The pool page on hashes.space opens it when someone clicks a block.
   New period "epoch" on /api/v1/mining/pools, /mining/solo, /mining/pool-hashrate and /mining/hashrate: the blocks since the last difficulty adjustment (the current 2016-block period), which starts over at each new adjustment. The pools and solo answers also give epochStart, nextAdjustment and epochBlocks.
   The pool blocks endpoint /api/v1/mining/pool/<slug>/blocks/epoch now returns every block a pool mined since the last difficulty adjustment (the first block of the current 2016-block period) and starts over at each new adjustment. /blocks/14d is kept as an alias.
   A mining pool's block list now covers its last 14 days: /api/v1/mining/pool/<slug>/blocks/14d returns every block the pool mined in the last difficulty period, with its weight, median fee and fee range, so the Find Mempool pool profile page can show them all as miniature blocks.

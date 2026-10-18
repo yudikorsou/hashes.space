@@ -17,6 +17,7 @@ Reads everything from the node's RPC, pruned or not, and serves:
   /api/v1/mining/pool-hashrate/<period>  the hashrate of the mining pools together: the network's hashrate times the share of blocks that pools mined, per day
   /api/v1/mining/solo/<period>      the hashrate of the miners that use no pool: blocks of solo services ("solo" in the pool's name) and blocks with no pool tag or known payout address, times the network's hashrate
   /api/v1/mining/pool/<slug>/blocks   the latest blocks of one pool (the page's pool view); .../blocks/epoch: every block of the pool since the last difficulty adjustment, with fees
+  /api/v1/mining/block/<hash|height>  the pool information of one block: pool, coinbase text and who the reward was paid to (the pool page on hashes.space opens it)
   /api/v1/difficulty-adjustment       where the chain is in its difficulty period, and the change the period is heading for
   /api/v1/fees/recommended            fastest / half-hour / hour / economy / minimum fee rates, from your own mempool
   /api/v1/halving                     blocks and time to the next halving
@@ -1677,6 +1678,28 @@ def pool_of_hash(block_hash):
     return POOLS.find(bytes.fromhex(cb["vin"][0].get("coinbase", "")).decode("latin-1"), addrs)
 
 
+def block_mining(ident):
+    """the pool information of one block, for the pool page on hashes.space: the pool (and the miner it names), the text in the coinbase,
+    and who the block reward was paid to, read from the coinbase transaction alone (cheap, whatever the size of the block)"""
+    h = NODE.call("getblockhash", int(ident)) if ident.isdigit() else ident
+    if not HEX64.fullmatch(h):
+        raise ValueError("not a block")
+    b = NODE.call("getblock", h, 1, timeout=120)
+    cb = NODE.call("getrawtransaction", b["tx"][0], True, h)
+    raw = cb["vin"][0].get("coinbase", "")
+    text = bytes.fromhex(raw).decode("latin-1")
+    paid = {}
+    for o in cb.get("vout", []):
+        a = o.get("scriptPubKey", {}).get("address")
+        if a:
+            paid[a] = paid.get(a, 0) + round(float(o["value"]) * 1e8)
+    pool, miner = POOLS.find_full(text, list(paid))
+    return {"id": b["hash"], "height": int(b["height"]), "timestamp": int(b["time"]), "pool": pool, "miner": miner or "",
+            "coinbaseText": "".join(c if 32 <= ord(c) < 127 else "\u00b7" for c in text), "coinbaseRaw": raw,
+            "reward": round(sum(float(o["value"]) for o in cb.get("vout", [])) * 1e8),
+            "paidTo": [{"address": a, "sats": s} for a, s in paid.items()]}
+
+
 def tx_page(txid, block_hash):
     try:
         tx = NODE.call("getrawtransaction", txid, 2, *([block_hash] if block_hash else []))
@@ -1758,6 +1781,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(STATS.pool_blocks(m.group(1), epoch=True, budget=6), 5)
             if m:
                 return self.json(STATS.pool_blocks(m.group(1)), 60)
+            m = re.fullmatch(r"/api/v1/mining/block/([0-9]+|[0-9a-fA-F]{64})", path)
+            if m:
+                return self.json(block_mining(m.group(1)), 3600)
             m = re.fullmatch(r"/api/v1/block/([0-9]+|[0-9a-fA-F]{64})/stats", path)
             if m:
                 return self.json(block_statistics(m.group(1)), 60)
