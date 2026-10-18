@@ -2046,7 +2046,7 @@ def block_page(ident):
     return page("Block " + str(b["height"]), block_layout(b["height"], b.get("previousblockhash"), b.get("nextblockhash"), pool,
                 time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime(b["time"])) + " (" + ago(b["time"]) + ")", h, tiles,
                 [("Header", hdr)], conf=b.get("confirmations", 0))
-                + ("" if REQ.protected else block_animation(b, h)) + block_diagrams(b) + block_stats_card(h))
+                + ("" if REQ.protected else block_animation(b, h)) + block_stats_card(h))
 
 
 def pool_of_hash(block_hash):
