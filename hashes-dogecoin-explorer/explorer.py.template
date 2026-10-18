@@ -13,6 +13,7 @@ transactions and the mempool. Serves:
   /api/blocks/tip/height
   /fee-sorting, /coinbase-merkle, /block-assembly, /block-candidate   the four blocks of the Find Mempool page, one page each (and as .json): the block your node would build
   /api/v1/mining/hashrate/<period>  global hashrate and difficulty, from your node (period: blocks, 24h, 14d, 1m, 6m, 1y; "blocks" = the last 1,440 blocks, read with DigiShield's per-block difficulty)
+  /api/v1/mining/pool/<slug>/blocks the blocks one pool mined in the last day (1,440 blocks), for the pool page on hashes.space
   /api/v1/mining/pools/<period>     blocks per mining pool over the period (a sample of the blocks for the long ones)
   /api/v1/mining/pool-hashrate/<period>  the hashrate of the mining pools together: the network's hashrate times the share of blocks that pools mined
   /api/v1/mining/solo/<period>      the hashrate of the miners that use no pool: blocks whose coinbase names no known pool, times the network's hashrate (an upper bound)
@@ -515,6 +516,30 @@ def pools_range(tip, rng):
     return {"pools": [{"poolId": i + 1, "name": n, "slug": re.sub(r"[^a-z0-9]", "", n.lower()), "rank": i + 1, "blockCount": max(1, round(c * scale)), "emptyBlocks": 0}
                       for i, (n, c) in enumerate(ranked)],
             "blockCount": tip - first + 1, "sampled": stride > 1, "lastEstimatedHashrate": rpc("getnetworkhashps", DAY)}
+
+
+_pool_block_cache = {}
+
+
+def pool_blocks(slug):
+    """the blocks one pool mined in the last 1,440 blocks (a day), newest first, in mempool's /api/v1/blocks format: the pool page on hashes.space draws them"""
+    tip = int(rpc("getblockcount"))
+    first = tip - DAY + 1
+    heights = sorted((h for h, n in list(_pool_by_height.items()) if h >= first and re.sub(r"[^a-z0-9]", "", n.lower()) == slug), reverse=True)[:600]
+    todo = [h for h in heights if h not in _pool_block_cache]
+    for i in range(0, len(todo), 100):
+        chunk = todo[i:i + 100]
+        hashes = rpc_batch([("getblockhash", [h]) for h in chunk])
+        blocks = rpc_batch([("getblock", [bh, 1]) for bh in hashes if bh])
+        by_hash = {b["hash"]: b for b in blocks if b}
+        for h, bh in zip(chunk, hashes):
+            b = by_hash.get(bh)
+            if b:
+                _pool_block_cache[h] = {"id": bh, "height": h, "timestamp": b["time"], "tx_count": len(b["tx"]), "size": b["size"], "weight": b["size"] * 4,
+                                        "previousblockhash": b.get("previousblockhash")}
+    for h in [h for h in _pool_block_cache if h < first]:
+        del _pool_block_cache[h]
+    return [dict(_pool_block_cache[h], extras={"pool": {"name": _pool_by_height[h]}}) for h in heights if h in _pool_block_cache]
 
 
 def hashrate_range(tip, rng):
@@ -1768,6 +1793,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(_state["mempool"] or mempool_blocks(), 5)
             if path == "/api/v1/mempool/top":
                 return self.json(mempool_top(), 8)
+            m = re.fullmatch(r"/api/v1/mining/pool/([a-z0-9-]+)/blocks", path)
+            if m:
+                return self.json(pool_blocks(m.group(1)), 30)
             m = re.fullmatch(r"/api/v1/mining/(hashrate|pools|pool-hashrate|solo)/(\w+)", path)
             if m:
                 data = _mining[m.group(1)].get(m.group(2))
