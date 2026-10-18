@@ -27,6 +27,7 @@ Reads everything from the node's RPC, pruned or not, and serves:
   /api/v1/chain-tips                  chain forks and stale blocks (getchaintips); /forks is the page
   /api/v1/tx/<txid>/projection        where a mempool transaction lands (block, ETA), its CPFP package and whether it can be replaced
   /api/v1/address/<address>           balance and unspent outputs of one address (scantxoutset: slow, runs in the background, cached)
+  /fee-auction           the waiting transactions as bids: ranked by fee rate, where they land and the price of the next block (/fee-auction.json: the same as data)
   /package-sorting       how your node fills the block: packages of transactions ranked by fee rate (/package-sorting.json: the same as data)
   /block-assembly        the block your node would build right now: the coinbase, the picked transactions, the limits and the 80-byte header (/block-assembly.json: the same as data)
   /api/v1/block-template              the header of the block being mined now (getblocktemplate): previous block, merkle root of the template, bits, time; the nonce stays null
@@ -251,6 +252,7 @@ class ChainStats:
         self.tip, self.fine, self.coarse, self.now = None, [], [], (0, 0)
         self.ready, self.pruned_at, self.error = False, None, ""
         self.live_blocks, self.live = {}, None     # block hash -> the block as shown; the latest live view
+        self.auction = None                # the mempool as bids for the fee auction page: counts, the best bids, the fee-rate bands and the first block
 
     def header(self, h):
         hit = self.headers.get(h)
@@ -370,7 +372,7 @@ class ChainStats:
     def refresh_live_mempool(self):
         pool = self.rpc.call("getrawmempool", True, timeout=180)
         items = []
-        for e in pool.values():
+        for txid, e in pool.items():
             v = e.get("vsize") or e.get("size") or 0
             if not v:
                 continue
@@ -380,13 +382,13 @@ class ChainStats:
             # its worth to a miner is the best of its own rate and its packages' rates
             rate = max(base / v, float(f.get("ancestor", 0)) * 1e8 / max(1, e.get("ancestorsize", v)),
                        float(f.get("descendant", 0)) * 1e8 / max(1, e.get("descendantsize", v)))
-            items.append((rate, v, base))
+            items.append((rate, v, base, txid))
         items.sort(key=lambda x: -x[0])
         blocks, cur, size = [], [], 0
         def flush():
-            rates = [r for r, _, _ in cur]
+            rates = [r for r, _, _, _ in cur]
             blocks.append({"nTx": len(cur), "blockVSize": size, "medianFee": round(percentiles(rates)[3], 2),
-                           "feeRange": [round(x, 2) for x in percentiles(rates)], "totalFees": round(sum(b for _, _, b in cur))})
+                           "feeRange": [round(x, 2) for x in percentiles(rates)], "totalFees": round(sum(b for _, _, b, _ in cur))})
         for it in items:
             if size + it[1] > 1_000_000 and cur:
                 flush()
@@ -397,6 +399,7 @@ class ChainStats:
             size += it[1]
         if cur and len(blocks) < 8:
             flush()
+        self.auction = auction_snapshot(items, blocks)
         return blocks, len(pool)
 
     def refresh_live(self):
@@ -996,6 +999,110 @@ def package_page():
     return page("Package sorting", body)
 
 
+def auction_snapshot(items, blocks):
+    """the mempool as the fee auction page shows it (items: (fee rate, vsize, fee, txid), best first; blocks: the projected blocks)"""
+    n = len(items)
+    bands, cum, k = [[0, 0, None] for _ in FA_BANDS], 0, 0
+    for r, v, _, _ in items:
+        while k < len(FA_BANDS) - 1 and r < FA_BANDS[k][0]:
+            k += 1
+        bands[k][0] += 1
+        bands[k][1] += v
+        if bands[k][2] is None:
+            bands[k][2] = cum // 1_000_000 + 1
+        cum += v
+    first = blocks[0] if blocks else {"nTx": 0, "blockVSize": 0, "medianFee": 0, "feeRange": [0, 0, 0, 0, 0, 0, 0]}
+    return {"at": int(time.time()), "n": n, "vsize": cum, "top": [(round(r, 1), v, round(b), t) for r, v, b, t in items[:8]],
+            "bars": [round(items[int(i * (n - 1) / 6)][0], 1) for i in range(7)] if n >= 2 else [],
+            "bands": [tuple(b) for b in bands],
+            "b1": {"nTx": first["nTx"], "vsize": first["blockVSize"], "med": first["medianFee"], "lo": first["feeRange"][0], "hi": first["feeRange"][-1]}}
+
+
+# ---------- the fee auction page: every waiting transaction bids a fee rate for the next block ----------
+# Read from your node's own mempool (getrawmempool, refreshed by the explorer every 20 seconds): the bids ranked by fee rate, where they land
+# (block 1, 2, 3...) and the lowest bid that still makes the next block, the price of the space in it.
+
+FA_BANDS = [(100, None, "100 sat/vB and up"), (50, 100, "50 to 100"), (20, 50, "20 to 50"), (10, 20, "10 to 20"), (5, 10, "5 to 10"), (2, 5, "2 to 5"), (1, 2, "1 to 2"), (0, 1, "below 1")]
+
+
+def auction_parts():
+    a = STATS.auction
+    if not a:
+        raise RuntimeError("no mempool data yet")
+    n, total_v = a["n"], a["vsize"]
+    t = STATS.live or {}
+    b1 = a["b1"]
+    try:
+        rec = recommended_fees()
+    except Exception:  # noqa: BLE001
+        rec = None
+    top = a["top"]
+    hi, med, lo = (a["bars"][0], a["bars"][3], a["bars"][6]) if len(a["bars"]) == 7 else (0, 0, 0)
+    chips = ("<span class=chip><b>" + "{:,}".format(n) + "</b> transactions waiting</span><span class=chip><b>" + "{:,.2f}".format(total_v / 1e6) + "</b> MvB of them</span>"
+             "<span class=chip>next block needs <b>" + "{:,.1f}".format(b1["lo"]) + "</b> sat/vB</span>")
+    toprows = "".join("<li><a class=mono href='/tx/" + x[3] + "'>" + _short(x[3], 10, 6) + "</a><span>" + "{:,.1f}".format(x[0]) + " sat/vB</span><span>" + "{:,}".format(x[1]) + " vB</span></li>" for x in top[:5])
+    recrow = ("<div class=basub>Fees to aim for: fastest <b>" + "{:,.1f}".format(rec["fastestFee"]) + "</b> · half an hour <b>" + "{:,.1f}".format(rec["halfHourFee"]) + "</b> · an hour <b>" + "{:,.1f}".format(rec["hourFee"])
+              + "</b> · economy <b>" + "{:,.1f}".format(rec["economyFee"]) + "</b> sat/vB</div>") if rec else ""
+    steps = (_step("1", "Everyone bids", "a block has room for about 1,000,000 virtual bytes, and every waiting transaction offers a fee to get a place in it",
+                   "<div class=babig>" + "{:,}".format(n) + " <small>transactions waiting</small></div><div class=basub>" + "{:,.2f}".format(total_v / 1e6) + " MvB of transactions for blocks of 1 MvB: about "
+                   + "{:,.1f}".format(total_v / 1e6) + " blocks' worth</div>", "s1")
+             + _step("2", "Read every bid", "the bid is the fee rate: the fee divided by the size, in satoshis per virtual byte",
+                     "<div class=babig>" + "{:,.0f}".format(hi) + " <small>sat/vB: the highest bid</small></div><div class=basub>median " + "{:,.1f}".format(med) + " · lowest " + "{:,.1f}".format(lo) + " sat/vB</div><ol class=batop5>" + toprows + "</ol>", "s2")
+             + _step("3", "The highest bids win", "miners take the best-paying packages first, so the bids are lined up from the top",
+                     "<div class=babig>" + "{:,}".format(b1["nTx"]) + " <small>transactions in block 1</small></div><div class=basub>" + "{:,}".format(b1["vsize"]) + " vB · median " + "{:,.1f}".format(b1["med"]) + " sat/vB</div>", "s3")
+             + _step("4", "The price of the next block", "the lowest bid that still fits in block 1 is the price of its space; everything below waits for a later block",
+                     "<div class=babig>" + "{:,.1f}".format(b1["lo"]) + " <small>sat/vB to get in</small></div>" + recrow, "s4"))
+    rows = "".join("<tr><td>" + lab + "</td><td class=r>" + "{:,}".format(c) + "</td><td class=r>" + "{:,.0f}".format(v) + "</td><td class=r>" + ("block " + str(bn) if bn else "-") + "</td></tr>"
+                   for (_, _, lab), (c, v, bn) in zip(FA_BANDS, a["bands"]) if c)
+    details = ("<h2>Who waits where</h2><div class=batbl><table><tr><th>Fee rate</th><th class=r>Transactions</th><th class=r>Size (vB)</th><th class=r>First lands in</th></tr>" + rows + "</table></div>")
+    return {"chips": chips, "steps": steps, "details": details, "n": n, "bars": a["bars"], "cut": b1["lo"], "med": b1["med"], "hi": b1["hi"], "ntx": b1["nTx"], "at": a["at"]}
+
+
+FA_JS = r"""(function(){var D=__DATA__,busy=false,still=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now(),last={n:D.n};
+function $(i){return document.getElementById(i)}
+function ease(u){u=Math.max(0,Math.min(1,u));return 1-Math.pow(1-u,3)}
+function num(v){return v>=100?Math.round(v).toLocaleString('en'):v.toFixed(1).replace(/\.0$/,'')}
+var P=9000,ORD=[3,0,5,2,4,1,6],bars=$('fabars');
+function build(){bars.innerHTML='';var mx=Math.max.apply(null,D.bars)||1;D.bars.forEach(function(v,i){var e=document.createElement('div');e.className='fb';e.innerHTML='<i style="height:'+Math.max(10,Math.round(Math.sqrt(v/mx)*100))+'%"></i><u>'+num(v)+'</u>';bars.appendChild(e)});
+$('fahead').textContent='~'+num(D.med)+' sat/vB';$('farange').textContent=num(D.bars[0])+' → '+num(D.bars[6])+' sat/vB';$('facount').textContent=D.n.toLocaleString('en')+' unconfirmed transactions'}
+function stepOn(n){[].forEach.call(document.querySelectorAll('.bast'),function(e){e.classList.toggle('on',e.classList.contains('s'+n))})}
+function frame(now){var t=still?7000:(now-t0)%P,out=t>P-600?1-(t-(P-600))/600:1,els=bars.children,w=100/7,step=2,cap=D.n.toLocaleString('en')+' unconfirmed transactions';
+for(var i=0;i<els.length;i++){var from=ORD[i],k=ease((t-1500-i*250)/900),pos=from+(i-from)*k;els[i].style.transform='translateX('+(pos*100)+'%)';els[i].style.opacity=Math.min(1,t/400)*out;
+var win=D.bars[i]>=D.cut;els[i].classList.toggle('win',t>3800&&win);els[i].classList.toggle('wait',t>3800&&!win);els[i].lastChild.style.opacity=k}
+if(t>=1500)step=3;if(t>=3800){step=4;cap='clearing price '+num(D.cut)+' sat/vB'}
+$('facount').textContent=cap;$('facut').style.opacity=t>=3800?1:0;stepOn(step);if(!still)requestAnimationFrame(frame)}
+function tick(){if(busy||document.hidden)return;busy=true;fetch('/fee-auction.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+$('chips').innerHTML=d.chips+'<span class=chip id=upd></span>';$('steps').innerHTML=d.steps;$('details').innerHTML=d.details;D=d;build();
+if(last.n!==d.n){var a=document.querySelector('.bast.s1');if(a)a.classList.add('flash')}last={n:d.n};
+$('upd').innerHTML='live · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})}).catch(function(){var u=$('upd');if(u)u.textContent='reconnecting…'}).then(function(){busy=false})}
+build();setInterval(tick,8000);document.addEventListener('visibilitychange',tick);requestAnimationFrame(frame);
+})();"""
+
+FA_CSS = """
+.fapanel{width:100%;max-width:340px;display:grid;justify-items:center;gap:6px;background:#1b1d2c;border:1px solid var(--line);border-radius:14px;padding:18px 14px 14px;box-shadow:0 12px 34px rgba(0,0,0,.35)}
+.fapanel .fahead{font:700 22px/1.2 system-ui;color:#fff}.fapanel .farange{color:var(--muted);font-size:14px}.fapanel .facount{color:#e5e8f6;font-size:14px;text-align:center;min-height:21px}
+.fabarsw{position:relative;width:100%;height:150px;margin:8px 0 4px}.fabars{position:absolute;inset:0}
+.fb{position:absolute;left:0;top:0;bottom:0;width:calc(100%/7);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;padding:0 5px;will-change:transform}
+.fb i{display:block;width:100%;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,#e8ebf5,#9aa3c4)}.fb u{text-decoration:none;font:600 10.5px ui-monospace,Menlo,monospace;color:var(--muted)}
+.fb.win i{background:linear-gradient(180deg,#9ad9e8,#1bd8f4)}.fb.wait i{background:linear-gradient(180deg,#59607d,#3a3f5a)}.fb.win u{color:#7be8ff}
+.facut{opacity:0;transition:opacity .4s;color:#7be8ff;font-size:12px}
+"""
+
+
+def auction_page():
+    d = auction_parts()
+    left = ("<div class=fapanel><span class=fahead id=fahead></span><span class=farange id=farange></span><div class=fabarsw><div class=fabars id=fabars aria-hidden=true></div></div>"
+            "<span class=facount id=facount></span><span class=facut id=facut>cyan bars make the next block</span>"
+            "<p class=bacap>The bids of your node's mempool, lined up from the highest, as the page shows it. Nothing has been mined yet.</p></div>")
+    body = ("<style>" + ASM_CSS + FA_CSS + "</style><div class=bhero><h1>Fee auction</h1><span id=chips style='display:contents'>" + d["chips"] + "<span class=chip id=upd><i></i> live</span></span></div>"
+            "<section class='card bastage'>" + left + "<div class=baright><h2>How the waiting transactions compete for the next block</h2><p>Block space is limited, so every transaction bids with its fee rate and the highest bids win the next block.</p>"
+            "<div class=basts id=steps>" + d["steps"] + "</div></div></section>"
+            "<section class=card id=details>" + d["details"] + "</section>"
+            "<p class=muted style='text-align:center;margin:0'>Read from your own node's mempool. It refreshes by itself every few seconds.</p>"
+            "<script>" + FA_JS.replace("__DATA__", json.dumps(d, separators=(",", ":"))) + "</script>")
+    return page("Fee auction", body)
+
+
 def difficulty_adjustment():
     """Where the chain is in its difficulty period (2016 blocks), as mempool's /api/v1/difficulty-adjustment."""
     tip = int(NODE.call("getblockcount"))
@@ -1499,7 +1606,7 @@ def page(title, body):
     return ("<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
             "<title>" + html.escape(title) + " · " + NAME + " explorer</title><style>" + CSS + "</style></head><body>"
             "<header><a class=brand href='/'>" + html.escape(NAME) + " <span>explorer</span></a>"
-            "<a href='/package-sorting' class=muted>Package sorting</a><a href='/block-assembly' class=muted>Block assembly</a><a href='/forks' class=muted>Forks</a><form action='/search'><input name=q placeholder='Block height, block hash, transaction id or address' aria-label=Search>"
+            "<a href='/fee-auction' class=muted>Fee auction</a><a href='/package-sorting' class=muted>Package sorting</a><a href='/block-assembly' class=muted>Block assembly</a><a href='/forks' class=muted>Forks</a><form action='/search'><input name=q placeholder='Block height, block hash, transaction id or address' aria-label=Search>"
             "<button>Search</button></form></header><main>" + body + "</main>"
             "<footer>Read from your own " + ("Bitcoin Knots" if CHAIN == "blake2b" else "Bitcoin") + " node · hashes.space</footer></body></html>")
 
@@ -2080,6 +2187,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, page("Address", "<h1>Address</h1><section class=card>" + verify_box() + "</section>"))
             if m:
                 return self.send(200, address_page(m.group(1)))
+            if path == "/fee-auction":
+                return self.send(200, auction_page())
+            if path == "/fee-auction.json":
+                return self.json(auction_parts(), 5)
             if path == "/package-sorting":
                 return self.send(200, package_page())
             if path == "/package-sorting.json":
