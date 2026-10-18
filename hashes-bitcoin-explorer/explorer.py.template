@@ -27,6 +27,7 @@ Reads everything from the node's RPC, pruned or not, and serves:
   /api/v1/chain-tips                  chain forks and stale blocks (getchaintips); /forks is the page
   /api/v1/tx/<txid>/projection        where a mempool transaction lands (block, ETA), its CPFP package and whether it can be replaced
   /api/v1/address/<address>           balance and unspent outputs of one address (scantxoutset: slow, runs in the background, cached)
+  /package-sorting       how your node fills the block: packages of transactions ranked by fee rate (/package-sorting.json: the same as data)
   /block-assembly        the block your node would build right now: the coinbase, the picked transactions, the limits and the 80-byte header (/block-assembly.json: the same as data)
   /api/v1/block-template              the header of the block being mined now (getblocktemplate): previous block, merkle root of the template, bits, time; the nonce stays null
   /api/v1/ws             mempool's WebSocket: {"action":"want","data":["blocks","mempool-blocks"]}
@@ -865,6 +866,136 @@ def assembly_page():
     return page("Block assembly", body)
 
 
+# ---------- the package sorting page: how your node fills the block it would build ----------
+# Bitcoin Core builds a block template from packages: a transaction is taken together with the unconfirmed parents it needs (child pays for parent),
+# a package is ranked by the fee rate of the whole, and the best packages fill the block first. All of it is read from your node's getblocktemplate
+# ("depends" tells which transactions of the template another one needs) and the size of its mempool.
+
+def _step(n, title, cap, body, cls):
+    return ("<div class='bast " + cls + "'><span class=ban>" + n + "</span><div class=batt><b>" + title + "</b><em>" + cap + "</em></div><div class=bastb>" + body + "</div></div>")
+
+
+def package_parts():
+    d = block_template()
+    t = TEMPLATE.get("raw") or {}
+    txs = t.get("transactions", [])
+    n = len(txs)
+    vs = [max(1, (int(x.get("weight", 0)) + 3) // 4) for x in txs]
+    fee = [int(x.get("fee", 0)) for x in txs]
+    deps = [[int(i) - 1 for i in x.get("depends", []) if 0 < int(i) <= n] for x in txs]
+    anc_cache = {}
+
+    def ancestors(i):
+        if i in anc_cache:
+            return anc_cache[i]
+        seen, stack = set(), list(deps[i])
+        while stack:
+            j = stack.pop()
+            if j not in seen:
+                seen.add(j)
+                stack.extend(deps[j])
+        anc_cache[i] = seen
+        return seen
+    pk = []                                   # per transaction of the template: (package fee rate, transactions in the package, own fee rate, fee rate of its parents)
+    for i in range(n):
+        a = ancestors(i) if deps[i] else set()
+        pf, pv = fee[i] + sum(fee[j] for j in a), vs[i] + sum(vs[j] for j in a)
+        af, av = sum(fee[j] for j in a), sum(vs[j] for j in a)
+        pk.append((pf / pv, 1 + len(a), fee[i] / vs[i], (af / av) if av else 0.0))
+    with_parents = [i for i in range(n) if deps[i]]
+    # the clearest child-pays-for-parent packages: the parents alone pay much less than the whole package
+    boosted = sorted((i for i in with_parents if pk[i][3] and pk[i][0] > pk[i][3] * 1.25), key=lambda i: -pk[i][0])
+    ex, seen_pairs = [], set()
+    for i in boosted:
+        key = (round(pk[i][3], 1), round(pk[i][2], 1))
+        if key not in seen_pairs:
+            seen_pairs.add(key)
+            ex.append(i)
+        if len(ex) == 3:
+            break
+    try:
+        waiting = int(NODE.call("getmempoolinfo").get("size", 0))
+    except Exception:  # noqa: BLE001
+        waiting = n
+    wused = int(d["weight"]) + 324
+    wlimit = int(t.get("weightlimit", 4_000_000))
+    wpct = "{:.1f}".format(wused / wlimit * 100)
+    cut = min((pk[i][0] for i in range(n)), default=0.0)
+    best = max((pk[i][0] for i in range(n)), default=0.0)
+    chips = ("<span class=chip>Block being mined <b>" + "{:,}".format(d["height"]) + "</b></span><span class=chip><b>" + "{:,}".format(waiting) + "</b> waiting in your mempool</span>"
+             "<span class=chip><b>" + "{:,}".format(n) + "</b> fit the next block</span>")
+    exrows = "".join("<li><span class=mono>" + "{:,.1f}".format(pk[i][3]) + "</span> sat/vB parent + <span class=mono>" + "{:,.1f}".format(pk[i][2]) + "</span> sat/vB child = <b>" + "{:,.1f}".format(pk[i][0]) + " sat/vB</b> together"
+                     + " <a class=mono href='/tx/" + txs[i]["txid"] + "'>" + _short(txs[i]["txid"], 8, 4) + "</a></li>" for i in ex)
+    rank = sorted(range(n), key=lambda i: (-pk[i][0], i))[:6]
+    rankrows = "".join("<li><a class=mono href='/tx/" + txs[i]["txid"] + "'>" + _short(txs[i]["txid"], 10, 6) + "</a><span>" + "{:,.1f}".format(pk[i][0]) + " sat/vB</span><span>" + ("package of " + str(pk[i][1]) if pk[i][1] > 1 else "single transaction") + "</span></li>" for i in rank)
+    steps = (_step("1", "Look at the mempool", "your node keeps every transaction that is waiting for a block",
+                   "<div class=babig>" + "{:,}".format(waiting) + " <small>transactions waiting</small></div><div class=basub>the next block has room for about " + "{:,}".format(n) + " of them</div>", "s1")
+             + _step("2", "Group them into packages", "a transaction is taken together with the unconfirmed parents it needs, so a cheap parent can ride along with a child that pays well",
+                     "<div class=babig>" + "{:,}".format(len(with_parents)) + " <small>of the " + "{:,}".format(n) + " have unconfirmed parents</small></div>"
+                     + ("<ul class=batop5>" + exrows + "</ul>" if exrows else "<div class=basub>No cheap parent is riding along with a child right now.</div>"), "s2")
+             + _step("3", "Rank by package fee rate", "a package is ranked by the fee rate of the whole: its total fee divided by its total size",
+                     "<div class=babig>" + "{:,.1f}".format(best) + " <small>sat/vB: the best package</small></div><ol class=batop5>" + rankrows + "</ol>", "s3")
+             + _step("4", "Fill the block", "the best packages go in first until the block is full; the rest wait for the next one",
+                     "<div class=basub>Weight " + "{:,}".format(wused) + " of " + "{:,}".format(wlimit) + " (" + wpct + "%)</div><div class=bafill><i style='width:" + wpct + "%'></i></div>"
+                     "<div class=basub>The last package that fitted paid <b>" + "{:,.1f}".format(cut) + " sat/vB</b>: that is about what a transaction needs to pay to make the next block.</div>"
+                     + ("<div class=basub>" + "{:,}".format(max(0, waiting - n)) + " transactions pay less and wait.</div>" if waiting > n else ""), "s4"))
+    # what the animated block shows: the real child-pays-for-parent packages (parent, child, whole), then the best single transaction
+    items = [{"lo": round(pk[i][3], 1), "hi": round(pk[i][2], 1), "rate": round(pk[i][0], 1)} for i in ex]
+    if len(items) < 3:
+        singles = [i for i in range(n) if not deps[i]]
+        for i in sorted(singles, key=lambda i: -pk[i][0])[: 3 - len(items)]:
+            items.append({"lo": None, "hi": round(pk[i][2], 1), "rate": round(pk[i][0], 1)})
+    return {"chips": chips, "steps": steps, "items": items, "ntx": n, "waiting": waiting, "fill": round(wused / wlimit * 100, 1), "cut": round(cut, 1), "height": d["height"]}
+
+
+PK_JS = r"""(function(){var D=__DATA__,busy=false,still=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now(),last={ntx:D.ntx};
+function $(i){return document.getElementById(i)}
+function ease(u){u=Math.max(0,Math.min(1,u));return u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2}
+function rate(v){return v>=100?Math.round(v):v.toFixed(1)}
+var P=11000,ROW=22,NS='http://www.w3.org/2000/svg',g=$('pkg');
+function build(){g.innerHTML='';D.items.forEach(function(it,i){var e=document.createElementNS(NS,'g');e.setAttribute('class','pkx');
+var h='';if(it.lo!==null)h+='<line class="lnk" x1="22" y1="8" x2="50" y2="8"/><rect class="tx lo" x="0" y="0" width="22" height="16" rx="2"/><text x="11" y="8.5">'+rate(it.lo)+'</text><rect class="tx hi" x="28" y="0" width="22" height="16" rx="2"/><text x="39" y="8.5">'+rate(it.hi)+'</text><rect class="br" x="-2" y="-2" width="54" height="20" rx="3"/>';
+else h+='<rect class="tx mid" x="0" y="0" width="50" height="16" rx="2"/><text x="25" y="8.5">'+rate(it.hi)+'</text>';
+h+='<text class="rt" x="54" y="8.5">'+rate(it.rate)+' sat/vB</text>';e.innerHTML=h;e.dataset.r=it.rate;g.appendChild(e)})}
+function stepOn(n){[].forEach.call(document.querySelectorAll('.bast'),function(e){e.classList.toggle('on',e.classList.contains('s'+n))})}
+function frame(now){var t=still?9000:(now-t0)%P,out=t>P-700?1-(t-(P-700))/700:1,els=g.children,n=els.length,order=[].map.call(els,function(e,i){return i}),sorted=order.slice().sort(function(a,b){return D.items[b].rate-D.items[a].rate}),cap='1 Packages',step=2,fillu=0;
+if(t>=2300)cap='2 Rank by fee rate',step=3;if(t>=5000)cap='3 Fill the block',step=4;if(t>=9000)cap='Block filled · '+Math.round(D.fill)+'%';
+for(var i=0;i<n;i++){var rank=sorted.indexOf(i),a=ease((t-2800-0)/1200),y0=i*ROW+4,y1=rank*ROW+4,y=y0+(y1-y0)*a,x=0,o=ease((t-200-i*350)/500);
+var go=5200+rank*1300,u=ease((t-go)/900);if(t>=go){x=u*132;y=y+((6+rank*20)-y)*u}
+var rt=els[i].querySelector('.rt');rt.style.opacity=t>=1500&&t<go?1:0;
+els[i].setAttribute('transform','translate('+x.toFixed(1)+','+y.toFixed(1)+')');els[i].style.opacity=(t<go+900?o:o)*out;if(t>go+900&&u>=1)fillu=Math.max(fillu,rank+1)}
+$('pkblk').setAttribute('class',t>=5000?'blk on':'blk');var fh=Math.round(86*Math.min(1,D.fill/100)*Math.min(1,fillu/n));$('pkfill').setAttribute('height',fh);$('pkfill').setAttribute('y',89-fh);$('pkcap').textContent=cap;$('pksub').textContent=t>=5000?(t>=9000?'cutoff '+rate(D.cut)+' sat/vB':'best fee rate first'):t>=2300?'best fee rate first':'package = parent + child';
+stepOn(step);if(!still)requestAnimationFrame(frame)}
+function tick(){if(busy||document.hidden)return;busy=true;fetch('/package-sorting.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+$('chips').innerHTML=d.chips+'<span class=chip id=upd></span>';$('steps').innerHTML=d.steps;D=d;build();
+if(last.ntx!==d.ntx){var a=document.querySelector('.bast.s1');if(a)a.classList.add('flash')}last={ntx:d.ntx};
+$('upd').innerHTML='live · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})}).catch(function(){var u=$('upd');if(u)u.textContent='reconnecting…'}).then(function(){busy=false})}
+build();setInterval(tick,6000);document.addEventListener('visibilitychange',tick);requestAnimationFrame(frame);
+})();"""
+
+PK_CSS = """
+.pkpanel{width:100%;max-width:340px;display:grid;justify-items:center;gap:8px;background:#1b1d2c;border:1px solid var(--line);border-radius:14px;padding:16px 14px 14px;box-shadow:0 12px 34px rgba(0,0,0,.35)}
+.pkpanel h3{margin:0;font:600 17px/1.2 system-ui;color:#fff}.pkpanel .pksub{color:var(--muted);font-size:13px}
+.pksvg{width:100%;height:auto;overflow:visible}.pksvg .blk{fill:rgba(255,255,255,.03);stroke:#5b617f;stroke-width:.8;stroke-dasharray:3 2}.pksvg .blk.on{stroke:var(--link);stroke-dasharray:none}
+.pksvg .tx{stroke:none}.pksvg .tx.lo{fill:#3a3f5a}.pksvg .tx.hi{fill:#2f7d58}.pksvg .tx.mid{fill:#3f5fa5}.pksvg text{font:600 8px ui-monospace,Menlo,monospace;fill:#dfe3f5;text-anchor:middle;dominant-baseline:middle}
+.pksvg .lnk{stroke:#6b7192;stroke-width:1}.pksvg .br{fill:none;stroke:#9aa3c4;stroke-width:.7;stroke-dasharray:2 1.5;opacity:.8}.pksvg .rt{fill:#7be8ff;text-anchor:start;font-size:7px}
+.pksvg .fillr{fill:rgba(95,140,20,.55)}
+"""
+
+
+def package_page():
+    d = package_parts()
+    left = ("<div class=pkpanel><h3 id=pkcap>1 Packages</h3><svg class=pksvg viewBox='0 0 190 92' aria-hidden=true focusable=false><rect id=pkblk class=blk x=125 y=2 width=62 height=88 rx=3 />"
+            "<rect id=pkfill class=fillr x=126 y=89 width=60 height=0 /><g id=pkg></g></svg><span class=pksub id=pksub>package = parent + child</span>"
+            "<p class=bacap>Your node's packages, ranked and put into the block as the page shows it. Nothing has been mined yet.</p></div>")
+    body = ("<style>" + ASM_CSS + PK_CSS + "</style><div class=bhero><h1>Package sorting</h1><span id=chips style='display:contents'>" + d["chips"] + "<span class=chip id=upd><i></i> live</span></span></div>"
+            "<section class='card bastage'>" + left + "<div class=baright><h2>How your node fills the next block</h2><p>It does not take transactions one by one. It takes the best packages first, so a cheap parent is carried by a child that pays well.</p>"
+            "<div class=basts id=steps>" + d["steps"] + "</div></div></section>"
+            "<p class=muted style='text-align:center;margin:0'>Read from your own node's block template and mempool. It refreshes by itself every few seconds.</p>"
+            "<script>" + PK_JS.replace("__DATA__", json.dumps(d, separators=(",", ":"))) + "</script>")
+    return page("Package sorting", body)
+
+
 def difficulty_adjustment():
     """Where the chain is in its difficulty period (2016 blocks), as mempool's /api/v1/difficulty-adjustment."""
     tip = int(NODE.call("getblockcount"))
@@ -1368,7 +1499,7 @@ def page(title, body):
     return ("<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
             "<title>" + html.escape(title) + " · " + NAME + " explorer</title><style>" + CSS + "</style></head><body>"
             "<header><a class=brand href='/'>" + html.escape(NAME) + " <span>explorer</span></a>"
-            "<a href='/block-assembly' class=muted>Block assembly</a><a href='/forks' class=muted>Forks</a><form action='/search'><input name=q placeholder='Block height, block hash, transaction id or address' aria-label=Search>"
+            "<a href='/package-sorting' class=muted>Package sorting</a><a href='/block-assembly' class=muted>Block assembly</a><a href='/forks' class=muted>Forks</a><form action='/search'><input name=q placeholder='Block height, block hash, transaction id or address' aria-label=Search>"
             "<button>Search</button></form></header><main>" + body + "</main>"
             "<footer>Read from your own " + ("Bitcoin Knots" if CHAIN == "blake2b" else "Bitcoin") + " node · hashes.space</footer></body></html>")
 
@@ -1949,6 +2080,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, page("Address", "<h1>Address</h1><section class=card>" + verify_box() + "</section>"))
             if m:
                 return self.send(200, address_page(m.group(1)))
+            if path == "/package-sorting":
+                return self.send(200, package_page())
+            if path == "/package-sorting.json":
+                return self.json(package_parts(), 5)
             if path == "/block-assembly":
                 return self.send(200, assembly_page())
             if path == "/block-assembly.json":

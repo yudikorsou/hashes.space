@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-bitcoin-explorer
 category: crypto
 name: Bitcoin Explorer
-version: "1.18.11"
+version: "1.18.12"
 tagline: A Bitcoin block explorer on your own Bitcoin node, pruned or not
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/frontend/public/coins/bitcoin.png
 description: >-
@@ -33,6 +33,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  New page /package-sorting: how your node fills the block it would build, read live from its block template and mempool: the waiting transactions, packages of a cheap parent with a child that pays well, the packages ranked by fee rate, and the block being filled up to the weight limit. Open it from the Create new block block on hashes.space.
   New page /block-assembly: the block your node would build right now, read live from your node's getblocktemplate. Four steps (coinbase with the subsidy and fees, the transactions picked by fee rate, the weight and sigop limits, the 80-byte header with the merkle root), an animated block and the header field by field. Open it from the Block assembly block on hashes.space.
   Block page: the Mining card (pool, coinbase text, paid to) is removed. The pool is still named at the top of the block and the pool pages on hashes.space show the pool information when a block is clicked.
   Bitcoin BLAKE2b explorer: payout addresses, coinbase and the whole block are no longer behind Get verified for any pool; everyone sees them. On the Bitcoin explorer only blocks mined by OCEAN still ask for DATUM Verified.
