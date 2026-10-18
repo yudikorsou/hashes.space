@@ -3240,7 +3240,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   // Monero: an Onion Monero Blockchain Explorer's JSON API (backend XmrchainSource), polled. Tried in order: your own explorer
   // (the hashes Monero Explorer app on your Umbrel, published on the internet) first, then xmrchain.net. Change the first address
   // to where you publish yours. If none answers (or a browser blocks it), the chain stays simulated.
-  const CANDIDATE_LINK = { sha256: 'https://mempool.space/mempool-block/0', scrypt: 'https://litecoinspace.org/mempool-block/0' };   // the block being hashed now is the next block of the mempool: Bitcoin and Litecoin open it on mempool.space / litecoinspace.org
+  const CANDIDATE_LINK = { sha256: 'https://mempool.space/mempool-block/0', blake2b: 'https://mempool.guide/mempool-block/0', scrypt: 'https://litecoinspace.org/mempool-block/0' };   // the block being hashed now is the next block of the mempool: Bitcoin opens it on mempool.space, Bitcoin BLAKE2b on mempool.guide, Litecoin on litecoinspace.org
   const DOGE_EXPLORER = 'https://doge.hashes.space';   // your Dogecoin Explorer: the four Dogecoin blocks open its pages /fee-sorting, /coinbase-merkle, /block-assembly and /block-candidate
   const XMR_EXPLORERS = ['https://xmr.hashes.space', 'https://xmrchain.net'];
   let XMR_BASE = XMR_EXPLORERS[XMR_EXPLORERS.length - 1];
