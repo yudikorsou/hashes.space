@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-bitcoin-explorer
 category: crypto
 name: Bitcoin Explorer
-version: "1.18.15"
+version: "1.18.16"
 tagline: A Bitcoin block explorer on your own Bitcoin node, pruned or not
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/frontend/public/coins/bitcoin.png
 description: >-
@@ -33,6 +33,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Block page: the block hash is now the main element, a large card right under the title with the leading zeros dimmed, the rest in bold white and a Copy button.
   Fix: the Block assembly page could crash the explorer (a bad gateway) on a block version with the top bit set, as version-bit signalling gives. The header now handles it, and any page error shows a readable message instead.
   Node details are gone from the explorer: no more node sync, pruned/full, peers, the Live banner, the Can be replaced row or the Read from your own node lines. Only blockchain information is shown.
   New page /fee-auction: your node's mempool as an auction. Every waiting transaction bids a fee rate for the next block: the bids ranked from the highest, where they land (block 1, 2, 3...), the lowest bid that still makes the next block and the fees to aim for. Open it from the Fee Auction block on hashes.space.
