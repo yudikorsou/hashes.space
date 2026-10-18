@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-bitcoin-explorer
 category: crypto
 name: Bitcoin Explorer
-version: "1.18.9"
+version: "1.18.10"
 tagline: A Bitcoin block explorer on your own Bitcoin node, pruned or not
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/frontend/public/coins/bitcoin.png
 description: >-
@@ -33,6 +33,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Block page: the Mining card (pool, coinbase text, paid to) is removed. The pool is still named at the top of the block and the pool pages on hashes.space show the pool information when a block is clicked.
   Bitcoin BLAKE2b explorer: payout addresses, coinbase and the whole block are no longer behind Get verified for any pool; everyone sees them. On the Bitcoin explorer only blocks mined by OCEAN still ask for DATUM Verified.
   New endpoint /api/v1/mining/block/<hash|height>: the pool information of one block (pool, the text in the coinbase and who the block reward was paid to). The pool page on hashes.space opens it when someone clicks a block.
   New period "epoch" on /api/v1/mining/pools, /mining/solo, /mining/pool-hashrate and /mining/hashrate: the blocks since the last difficulty adjustment (the current 2016-block period), which starts over at each new adjustment. The pools and solo answers also give epochStart, nextAdjustment and epochBlocks.

@@ -1662,12 +1662,10 @@ def block_page(ident):
              ("Reward", btc(fees + subsidy), "subsidy " + btc(subsidy) + " + fees", None),
              ("Fullness", "{:.1f}%".format(full), "of the weight limit", full),
              ("Size", "{:,} B".format(b["size"]), "{:,} weight units".format(b["weight"]) + (" · {:,} B stripped".format(b["strippedsize"]) if "strippedsize" in b else ""), None)]
-    mining = [("Pool", html.escape(pool)), ("Coinbase text", "<span class=mono>" + html.escape("".join(c if 32 <= ord(c) < 127 else "·" for c in text)) + "</span>"),
-              ("Paid to", ("<span class=mono>" + html.escape(", ".join(dict.fromkeys(addrs)) or "-") + "</span>") if is_verified() else verify_box())]
     hdr = [("Difficulty", difficulty_text(b))] + header_rows(b)
     return page("Block " + str(b["height"]), block_layout(b["height"], b.get("previousblockhash"), b.get("nextblockhash"), pool,
                 time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime(b["time"])) + " (" + ago(b["time"]) + ")", h, tiles,
-                [("Mining", mining), ("Header", hdr)], conf=b.get("confirmations", 0))
+                [("Header", hdr)], conf=b.get("confirmations", 0))
                 + ("" if REQ.protected else block_animation(b, h)) + block_diagrams(b) + block_stats_card(h))
 
 
