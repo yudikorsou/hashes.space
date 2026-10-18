@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-btcb2-explorer
 category: crypto
 name: Bitcoin BLAKE2b Explorer
-version: "1.17.13"
+version: "1.17.14"
 tagline: A block explorer for the Bitcoin BLAKE2b chain, on your own Bitcoin Knots node
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/frontend/public/coins/bitcoin-blake2b.png
 description: >-
@@ -36,6 +36,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Node details are gone from the explorer: no more node sync, pruned/full, peers, the Live banner, the Can be replaced row or the Read from your own node lines. Only blockchain information is shown.
   New page /fee-auction: your node's mempool as an auction. Every waiting transaction bids a fee rate for the next block: the bids ranked from the highest, where they land (block 1, 2, 3...), the lowest bid that still makes the next block and the fees to aim for. Open it from the Fee Auction block on hashes.space.
   New page /package-sorting: how your node fills the block it would build, read live from its block template and mempool: the waiting transactions, packages of a cheap parent with a child that pays well, the packages ranked by fee rate, and the block being filled up to the weight limit. Open it from the Create new block block on hashes.space.
   New page /block-assembly: the block your node would build right now, read live from your node's getblocktemplate. Four steps (coinbase with the subsidy and fees, the transactions picked by fee rate, the weight and sigop limits, the 80-byte header with the merkle root), an animated block and the header field by field. Open it from the Block assembly block on hashes.space.

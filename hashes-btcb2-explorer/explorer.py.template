@@ -864,7 +864,6 @@ def assembly_page():
             "<section class='card bastage'>" + left + "<div class=baright><h2>The block your node would build right now</h2><p>Nobody has mined it yet. Four steps, top to bottom, give the block miners will start hashing.</p>"
             "<div class=basts id=steps>" + d["steps"] + "</div></div></section>"
             "<section class=card id=details>" + d["details"] + "</section>"
-            "<p class=muted style='text-align:center;margin:0'>Read from your own node's block template (getblocktemplate). It refreshes by itself every few seconds.</p>"
             "<script>" + ASM_JS.replace("__DATA__", json.dumps(d, separators=(",", ":"))) + "</script>")
     return page("Block assembly", body)
 
@@ -994,7 +993,6 @@ def package_page():
     body = ("<style>" + ASM_CSS + PK_CSS + "</style><div class=bhero><h1>Package sorting</h1><span id=chips style='display:contents'>" + d["chips"] + "<span class=chip id=upd><i></i> live</span></span></div>"
             "<section class='card bastage'>" + left + "<div class=baright><h2>How your node fills the next block</h2><p>It does not take transactions one by one. It takes the best packages first, so a cheap parent is carried by a child that pays well.</p>"
             "<div class=basts id=steps>" + d["steps"] + "</div></div></section>"
-            "<p class=muted style='text-align:center;margin:0'>Read from your own node's block template and mempool. It refreshes by itself every few seconds.</p>"
             "<script>" + PK_JS.replace("__DATA__", json.dumps(d, separators=(",", ":"))) + "</script>")
     return page("Package sorting", body)
 
@@ -1098,7 +1096,6 @@ def auction_page():
             "<section class='card bastage'>" + left + "<div class=baright><h2>How the waiting transactions compete for the next block</h2><p>Block space is limited, so every transaction bids with its fee rate and the highest bids win the next block.</p>"
             "<div class=basts id=steps>" + d["steps"] + "</div></div></section>"
             "<section class=card id=details>" + d["details"] + "</section>"
-            "<p class=muted style='text-align:center;margin:0'>Read from your own node's mempool. It refreshes by itself every few seconds.</p>"
             "<script>" + FA_JS.replace("__DATA__", json.dumps(d, separators=(",", ":"))) + "</script>")
     return page("Fee auction", body)
 
@@ -1608,7 +1605,7 @@ def page(title, body):
             "<header><a class=brand href='/'>" + html.escape(NAME) + " <span>explorer</span></a>"
             "<a href='/fee-auction' class=muted>Fee auction</a><a href='/package-sorting' class=muted>Package sorting</a><a href='/block-assembly' class=muted>Block assembly</a><a href='/forks' class=muted>Forks</a><form action='/search'><input name=q placeholder='Block height, block hash, transaction id or address' aria-label=Search>"
             "<button>Search</button></form></header><main>" + body + "</main>"
-            "<footer>Read from your own " + ("Bitcoin Knots" if CHAIN == "blake2b" else "Bitcoin") + " node · hashes.space</footer></body></html>")
+            "<footer>hashes.space</footer></body></html>")
 
 
 def btc(sats):
@@ -1680,9 +1677,8 @@ def tx_extras(txid):
         return []
     where = ("Block " + str(pr["projectedBlock"] + 1) + " of the projection · about " + str(pr["etaMinutes"]) + " min") if pr["projectedBlock"] is not None else \
         "Not in the first " + str(len(STATE["mempool"])) + " blocks; needs more than " + "{:g}".format(pr["minFeeOfLastProjected"] or 0) + " sat/vB"
-    rbf = "Yes: signals replaceability (BIP125)" if pr["signalsRbf"] else ("Yes: this node replaces without signalling (full RBF)" if pr["nodeReplacesWithoutSignal"] else "No: does not signal replaceability")
     rows = [("Projected", where), ("Effective fee rate", "{:g}".format(pr["effectiveFeeRate"]) + " sat/vB" + (" (the package it belongs to pays more)" if pr["effectiveFeeRate"] > pr["feeRate"] else "")),
-            ("Unconfirmed parents / children", str(pr["ancestors"]) + " / " + str(pr["descendants"])), ("Can be replaced", rbf), ("In the mempool for", ago(time.time() - pr["age"]).replace(" ago", ""))]
+            ("Unconfirmed parents / children", str(pr["ancestors"]) + " / " + str(pr["descendants"])), ("In the mempool for", ago(time.time() - pr["age"]).replace(" ago", ""))]
     return rows
 
 
@@ -1707,22 +1703,21 @@ def home():
         except Exception as exc:  # noqa: BLE001
             err = err or str(exc)
     state = ("<div class='card err'>The explorer is not serving the page's live stream yet: " + html.escape(err) + ". The Find Mempool page shows simulated blocks until this clears.</div>"
-             if err else "<div class='card ok'>Live: the Find Mempool page reads its " + NAME + " blocks from this node.</div>")
+             if err else "")
     rows = "".join(
         "<tr><td><a href='/block/" + b["id"] + "'>" + "{:,}".format(b["height"]) + "</a></td><td class=muted>" + ago(b["timestamp"]) + "</td><td>"
         + html.escape(b["extras"]["pool"]["name"]) + "</td><td class=r>" + "{:,}".format(b["tx_count"]) + "</td><td class=r>" + "{:,.2f}".format(b["size"] / 1e6) + " MB</td><td class=r>"
         + "~" + "{:g}".format(round(b["extras"]["medianFee"], 1)) + " sat/vB</td><td class=r>" + btc(b["extras"]["totalFees"]) + "</td></tr>" for b in blocks)
     prow = "".join("<tr><td>" + ("Next block" if i == 0 else "+" + str(i)) + "</td><td class=r>" + "{:,}".format(p["nTx"]) + "</td><td class=r>"
                    + "{:,.2f}".format(p["blockVSize"] / 1e6) + " MvB</td><td class=r>~" + "{:g}".format(p["medianFee"]) + " sat/vB</td></tr>" for i, p in enumerate(projected))
-    stats = [("Block height", "{:,}".format(info.get("blocks", 0))), ("Mempool", "{:,} txs".format(count)),
-             ("Node sync", "{:.2f}%".format(info.get("verificationprogress", 0) * 100)), ("Node", "pruned" if info.get("pruned") else "full")]
+    stats = [("Block height", "{:,}".format(info.get("blocks", 0))), ("Mempool", "{:,} txs".format(count))]
     try:                                   # what else the node knows: the difficulty period, fees, the halving and its peers
         da, fees, hv, net = difficulty_adjustment(), recommended_fees(), halving(), network()
         stats += [("Next difficulty", "{:+.2f}%".format(da["difficultyChange"]) + " in " + "{:,}".format(da["remainingBlocks"]) + " blocks"),
                   ("Difficulty period", "{:.1f}% done".format(da["progressPercent"])),
                   ("Fees now", "{:g}".format(fees["fastestFee"]) + " / " + "{:g}".format(fees["hourFee"]) + " / " + "{:g}".format(fees["economyFee"]) + " sat/vB"),
                   ("Next halving", "{:,}".format(hv["remainingBlocks"]) + " blocks"),
-                  ("Peers", "{:,}".format(net.get("connections") or 0)), ("Mempool size", "{:,.1f} MvB".format(net["mempool"]["vsize"] / 1e6))]
+                  ("Mempool size", "{:,.1f} MvB".format(net["mempool"]["vsize"] / 1e6))]
     except Exception:  # noqa: BLE001
         pass
     return page("Latest blocks", "<h1>" + html.escape(NAME) + "</h1>" + state + "<div class=stats>"
