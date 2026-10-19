@@ -1468,6 +1468,7 @@
     <a href="#cpu" id="tab-cpu" hidden>Find CPUs</a>
     <a href="#asic" id="tab-asic" hidden>Find ASIC</a>
     <a href="#dashboard" id="tab-dashboard">Find Mempool</a>
+    <a href="#about" id="tab-about">About hashes.space</a>
     <a href="#calc" id="tab-calc" hidden>Calculate hashrate</a>   <!-- reached from the button on the hashrate chart, not from the menu -->
     <a href="#learn" id="tab-learn" hidden>Academy</a>   <!-- Academy is parked for now; the page stays in the build but has no menu entry -->
     <a href="#fleet" id="tab-fleet" hidden>Fleet</a>
@@ -1735,6 +1736,10 @@
   <div class="lv-voice lv-voicebar"><span id="lv-vlabel"></span> <select id="lv-vsel" aria-label="Narrator voice"></select></div>
 </div>
 
+</section>
+<!-- About hashes.space: a page of its own, reached from the tab next to Find Mempool; empty for now -->
+<section class="learn about-page" id="about-page" aria-labelledby="about-title" hidden>
+  <h2 id="about-title" class="sr-only">About hashes.space</h2>
 </section>
 <!-- How to read the blocks: a page of its own, reached from the link beside the search bar -->
 <section class="learn blocks-page" id="blocks-page" hidden>
@@ -4419,14 +4424,15 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
 
   function showView(v) {
     if (v === 'learn-blocks') v = 'blocks';
-    view = ['calc', 'poolcalc', 'blocks', 'learn', 'pool', 'pools', 'xmrsplit', 'solomine'].includes(v) ? v : 'dashboard';
+    view = ['calc', 'poolcalc', 'blocks', 'learn', 'about', 'pool', 'pools', 'xmrsplit', 'solomine'].includes(v) ? v : 'dashboard';
     ['asic', 'cpu', 'dashboard', 'settings', 'fleet'].forEach((k) => { $('view-' + k).hidden = view !== k; $('tab-' + k).classList.toggle('on', view === k); });
-    $('chain-area').hidden = view === 'learn' || view === 'blocks';            // the proof-of-work bar stands on the mempool and calculator pages
+    $('chain-area').hidden = view === 'learn' || view === 'blocks' || view === 'about';            // the proof-of-work bar stands on the mempool and calculator pages
     document.querySelector('.strip').hidden = view !== 'dashboard';
     document.getElementById('learn').hidden = view !== 'learn';
     document.getElementById('blocks-page').hidden = view !== 'blocks';
+    document.getElementById('about-page').hidden = view !== 'about';
     if (view === 'learn' || view === 'blocks') { if (window.learnBuildMinis) window.learnBuildMinis(); window.scrollTo(0, 0); }
-    for (const [t, v] of [['tab-dashboard', 'dashboard'], ['tab-calc', 'calc'], ['tab-learn', 'learn']]) $(t).classList.toggle('on', view === v);
+    for (const [t, v] of [['tab-dashboard', 'dashboard'], ['tab-about', 'about'], ['tab-calc', 'calc'], ['tab-learn', 'learn']]) $(t).classList.toggle('on', view === v);
     $('tab-dashboard').classList.toggle('on', view === 'dashboard' || view === 'pool' || view === 'pools' || view === 'xmrsplit' || view === 'solomine');
     if (typeof renderMiningStats === 'function') renderMiningStats();
     if (typeof renderPoolPage === 'function') renderPoolPage();
