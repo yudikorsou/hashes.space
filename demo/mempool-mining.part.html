@@ -1767,6 +1767,14 @@
       const ts = c.blocks.map((b) => (+b.timestamp > 1e12 ? +b.timestamp / 1000 : +b.timestamp)).filter((x) => x > 0).sort((x, y) => y - x);
       const gaps = ts.length > 1 ? ts[0] - ts[ts.length - 1] : 0, n = Math.max(0, ts.length - 1);
       mean = (gaps + 3 * target) / (n + 3);
+      // Dogecoin (DigiShield) and Monero (LWMA) set the difficulty again at every block: with the blocks' own difficulty the pace is
+      // the work done per second (the work of the blocks after the oldest one over their time), and the next block takes about the newest block's work
+      const dd = c.blocks.filter((b) => +b.difficulty > 0 && +b.timestamp > 0).sort((x, y) => y.height - x.height);
+      if ((net === 'dogecoin' || net === 'monero') && dd.length >= 4) {
+        const t0 = (x) => (+x.timestamp > 1e12 ? +x.timestamp / 1000 : +x.timestamp), span = t0(dd[0]) - t0(dd[dd.length - 1]);
+        const work = dd.slice(0, -1).reduce((a, b) => a + +b.difficulty, 0);
+        if (span > 0 && work > 0) mean = (+dd[0].difficulty) / (work / span);
+      }
     }
     mean = Math.min(Math.max(mean, target / 10), target * 10);
     return { t, mean, at: t + mean, from: d ? (exact ? 'node' : 'old') : 'page' };
@@ -1791,6 +1799,7 @@
     el.hidden = false;
     el.innerHTML = left > 0 ? `Next block in approx. <b>${fmtWait(left)}</b>` : `Next block <b>any moment now</b>`;
     const src = w.from === 'node' ? `from the pace of the last ${nb.data.blocksCounted} blocks and the difficulty of the next one` : w.from === 'old' ? 'from the pace of the last blocks (updating)' : 'a rough estimate from the blocks shown here';
-    el.title = `On average a block takes about ${fmtWait(w.mean)} to find now, ${src}. Blocks are found by chance, so the real wait can be much shorter or longer than this timer.`;
+    const adj = { dogecoin: 'Dogecoin sets its difficulty again at every block (DigiShield), so the next block is counted at its own difficulty.', monero: 'Monero sets its difficulty again at every block (LWMA), so the next block is counted at its own difficulty.', sha256: 'Bitcoin changes its difficulty every 2016 blocks; when the next block starts a new period, its new difficulty is counted.', blake2b: 'Bitcoin BLAKE2b changes its difficulty every 2016 blocks; when the next block starts a new period, its new difficulty is counted.' }[netId] || '';
+    el.title = `${adj} On average a block takes about ${fmtWait(w.mean)} to find now, ${src}. Blocks are found by chance, so the real wait can be much shorter or longer than this timer.`;
   }
   setInterval(renderNext, 1000); renderNext();
