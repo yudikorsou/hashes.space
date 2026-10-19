@@ -133,6 +133,19 @@
     86% { transform: translate(calc(-50% + var(--dx) * .10), calc(-50% + var(--dy) * .10)) scale(.8); opacity: .95; }
     100% { transform: translate(-50%, -50%) scale(.22); opacity: 0; }
   }
+  /* a block is mined: the winning hash comes out of the fan, travels to the new block, falls apart into its characters, and these build the block */
+  .block-wrap.awaiting > * { opacity: 0; }
+  .block-wrap.reveal > * { animation: reveal-in .6s ease-out both; }
+  @keyframes reveal-in { from { opacity: 0; } to { opacity: 1; } }
+  .hashfx { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: visible; }
+  .hashfx .wh { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: .35em; white-space: nowrap; transition: opacity .3s; }
+  .hashfx .wh small { font: 700 .72em/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: #bff5d0; text-shadow: 0 0 8px rgba(60,226,107,.9); }
+  .hashfx .wh .hx { display: flex; padding: .38em .7em; border-radius: 4px; background: rgba(12,16,26,.94); border: 1px solid rgba(60,226,107,.65); box-shadow: 0 0 14px rgba(60,226,107,.5); font: 700 1em/1.1 var(--mono); color: #eafff0; text-shadow: 0 0 8px rgba(60,226,107,.9); transition: background .3s, border-color .3s, box-shadow .3s; }
+  .hashfx .wh .hx i { font-style: normal; display: inline-block; }
+  .hashfx .wh .hx i.z { color: #3ce26b; }
+  .hashfx .wh.break .hx { background: transparent; border-color: transparent; box-shadow: none; }
+  .hashfx .wh.break small { opacity: 0; transition: opacity .25s; }
+  .gate.emit .fan3d { filter: drop-shadow(0 0 20px rgba(60,226,107,.85)) drop-shadow(0 0 8px rgba(255,255,255,.5)); transition: filter .25s; }
   .cube.forming .front { animation: face-form .9s ease-out both; }
   .cube.forming .top, .cube.forming .side { animation: edge-form .9s ease-out both; }
   @keyframes face-form { 0% { opacity: .22; filter: brightness(1.6) saturate(.55); } 55% { opacity: .85; } 100% { opacity: 1; filter: none; } }
@@ -361,7 +374,7 @@
     .topbar { padding-inline: 16px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .fan .rotor, .enter, .cube.hit, .block-wrap.found .cube, .bits span, .cube.forming .front, .cube.forming .top, .cube.forming .side { animation: none; }
+    .fan .rotor, .enter, .block-wrap.reveal > *, .cube.hit, .block-wrap.found .cube, .bits span, .cube.forming .front, .cube.forming .top, .cube.forming .side { animation: none; }
     .bits { display: none; }
   }
 
@@ -3214,6 +3227,59 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
     cube.classList.add('forming');
     setTimeout(() => { layer.remove(); cube.classList.remove('forming'); }, 1300);
   }
+  // the winning hash of a new block comes out of the fan, moves to the block, falls apart into its characters, and the block builds itself from them
+  function winningHash(wrap, b) {
+    const strip = document.querySelector('.strip'), mined = $('mined'), cube = wrap?.querySelector('.cube');
+    const gate = strip?.querySelector('.gate'), fan = strip?.querySelector('.gate .fan.mid') || gate;
+    const hash = String(b?.hash || '').toLowerCase();
+    if (!cube || !fan || STILL.matches || !/^[0-9a-f]{20,}$/.test(hash) || !mined?.offsetWidth || typeof wrap.animate !== 'function') return false;
+    wrap.classList.remove('enter');
+    const mr = mined.getBoundingClientRect(), cr = cube.getBoundingClientRect();
+    if (cr.right < mr.left + 4 || cr.left > mr.right - 4) return false;      // the newest block is scrolled out of sight: no show
+    wrap.classList.add('awaiting');
+    const sr = strip.getBoundingClientRect(), s = mr.width / mined.offsetWidth || 1;
+    const mid = (r) => [r.left + r.width / 2 - sr.left, r.top + r.height / 2 - sr.top];
+    const plate = wrap.querySelector('.above b') || cube;
+    const [tx, ty] = mid(plate.getBoundingClientRect()), [fx, fy] = mid(fan.getBoundingClientRect());
+    const zeros = (hash.match(/^0*/) || [''])[0].length;
+    const shown = hash.slice(0, 22) + '…' + hash.slice(-4);
+    const layer = document.createElement('div');
+    layer.className = 'hashfx'; layer.setAttribute('aria-hidden', 'true');
+    const wh = document.createElement('div');
+    wh.className = 'wh'; wh.style.fontSize = (11 * s).toFixed(2) + 'px'; wh.style.left = tx + 'px'; wh.style.top = ty + 'px';
+    wh.innerHTML = '<small>Block hash</small><div class="hx">' + [...shown].map((ch, i) => '<i' + (i < zeros ? ' class="z"' : '') + '>' + ch + '</i>').join('') + '</div>';
+    layer.append(wh); strip.append(layer);
+    const base = 'translate(-50%,-50%)';
+    let done = false;
+    const finish = () => { if (done) return; done = true; wrap.classList.remove('awaiting'); layer.remove(); gate.classList.remove('emit'); };
+    setTimeout(finish, 4500);      // never leave the block hidden
+    gate.classList.add('emit');
+    wh.animate([
+      { transform: base + ' translate(' + (fx - tx) + 'px,' + (fy - ty) + 'px) scale(.15)', opacity: 0 },
+      { transform: base + ' translate(' + ((fx - tx) * .7) + 'px,' + ((fy - ty) * .7) + 'px) scale(.45)', opacity: 1, offset: .22 },
+      { transform: base + ' translate(0,0) scale(1)', opacity: 1 }
+    ], { duration: 1100, easing: 'cubic-bezier(.25,.7,.25,1)', fill: 'forwards' });
+    setTimeout(() => gate.classList.remove('emit'), 900);
+    setTimeout(() => {                              // the hash falls apart: every character flies into the block
+      wh.classList.add('break');
+      const [cx, cy] = mid(cube.getBoundingClientRect());
+      [...wh.querySelectorAll('i')].forEach((el) => {
+        const [x, y] = mid(el.getBoundingClientRect());
+        el.animate([
+          { transform: 'translate(0,0) scale(1)', opacity: 1 },
+          { transform: 'translate(' + ((cx - x) * .5) + 'px,' + ((cy - y) * .5 - 8 * s) + 'px) scale(1.15)', opacity: 1, offset: .5 },
+          { transform: 'translate(' + (cx - x) + 'px,' + (cy - y) + 'px) scale(.2)', opacity: 0 }
+        ], { duration: 750, delay: Math.round(Math.random() * 260), easing: 'cubic-bezier(.45,.05,.6,1)', fill: 'forwards' });
+      });
+      setTimeout(() => {                            // and the block builds itself from them
+        wrap.classList.remove('awaiting'); wrap.classList.add('reveal');
+        cube.classList.add('forming');
+        setTimeout(() => { cube.classList.remove('forming'); wrap.classList.remove('reveal'); }, 1000);
+      }, 420);
+      setTimeout(finish, 1300);
+    }, 1450);
+    return true;
+  }
   function renderMined(animateFirst) {
     const c = chain(), live = !!c.live, url = EXPLORER[netId];
     // live blocks link to their explorer page; simulated ones have made-up hashes, so no link
@@ -3225,7 +3291,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
       <div class="above height"><b>${fmt(b.height)}</b></div>${cube(b, true)}<div class="below">${esc(b.pool ?? '')}${datum ? DATUM_BADGE[datum] : ''}</div></${tag.split(' ')[0]}>`;
     }).join('');
     mineEl.scrollLeft = keep;
-    if (animateFirst) bitsSettle(mineEl.firstElementChild);
+    if (animateFirst && !winningHash(mineEl.firstElementChild, c.blocks[0])) bitsSettle(mineEl.firstElementChild);
     scheduleClip();
     $('tip').textContent = 'tip ' + fmt(c.tipHeight);
     $('src-label').textContent = netId === 'own' ? `${network().chain} · ${network().source}` : live ? `${network().chain} · live from ${network().source}` : c.connecting ? `Connecting to ${network().source}…` : `${network().chain} · simulated (${network().source} not reachable from this page)`;
