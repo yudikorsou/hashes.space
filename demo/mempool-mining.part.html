@@ -154,6 +154,10 @@
   .pool-blocks .below { display: grid; justify-items: center; gap: 6px; }
   .pool-blocks .below .datum-badge { font-size: calc(10.5px * var(--k, 1)); letter-spacing: .02em; padding: 4px 7px; white-space: nowrap; }
   @media (max-width: 640px) { .pool-blocks { --s: 92px; --k: 1; } }
+  /* a block of a pool is only as wide as the cube: a long badge (Datum Compatible) wraps inside it instead of widening the block, which pushed the cube out of its place and under the next block */
+  .pool-blocks .block-wrap { grid-template-columns: minmax(0, 1fr); }
+  .pool-blocks .below { min-width: 0; max-width: 100%; }
+  @media (max-width: 640px) { .pool-blocks .below .datum-badge { white-space: normal; font-size: 9.5px; line-height: 1.2; padding: 3px 6px; } }
   /* a block opened on a pool's page: the pool information of that block (pool, coinbase text, who the reward was paid to) in a card under the row */
   .pool-blocks .block-wrap { cursor: pointer; border-radius: 20px; transition: background .15s, box-shadow .15s; }
   .pool-blocks .block-wrap.sel { background: rgba(160, 170, 230, .07); box-shadow: 0 0 0 1px var(--line-strong); }

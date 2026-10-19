@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.148"
+version: "1.9.149"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -35,6 +35,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Phone: on a mining pool's page the blocks no longer run into each other: a long badge such as Datum Compatible now wraps inside its block instead of widening it, which had pushed the cube out of place and under the next block.
   Phone: in the information of a mined block, the payout addresses now wrap inside the box with their amount underneath, instead of running out of it.
   The Blockchain on Find Mempool now holds every block since the last difficulty adjustment: Bitcoin and Bitcoin BLAKE2b back to the first block of the current 2016-block period, Dogecoin and Monero (which adjust at every block) the last day. Swipe back and older blocks load as you go; searching a block height in that range loads it and scrolls to it.
   Phone: tapping the search bar (or any text field) no longer zooms the page in; the page stays as it is while you type.
