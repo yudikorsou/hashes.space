@@ -1036,7 +1036,7 @@
     .strip > .half.mined { width: calc((100vw - 24px) / var(--z) - 506px); min-width: 120px; }
     .strip > .strip-head.right { grid-column: 2 / 4; justify-self: start; margin-left: 4px; font-size: 9.5px; letter-spacing: .05em; }
     /* the fan keeps its 3D tilt, as on the desktop (a little narrower to leave room for the blocks); the blades turn around their own centre, which also works in mobile Safari */
-    .gate { --fh: 94px; width: 62px; }
+    .gate { --fh: 84px; width: 62px; height: 204px; align-self: start; }   /* 204 px = twice the height of the middle of the blocks, so the fan is level with them */
     .gate .fan .rotor { transform-box: fill-box; transform-origin: center; animation: spin 1.1s linear infinite; }
     .strip .half.projected { display: flex; gap: 4px; padding: 6px 4px; overflow: visible; scroll-snap-type: none; justify-content: flex-start; }
     .strip .projected > :first-child { margin-left: 0; }

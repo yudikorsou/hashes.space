@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.135"
+version: "1.9.136"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -35,6 +35,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Phones: the fan is a little smaller and sits exactly in the middle between "Inside the miners" and "The blockchain", level with the blocks.
   Main page: the block number under "Hashing now on" now sits in a small plate like the numbers on the mined blocks, without moving the animations, the fan or the blocks.
   Phones: the fan between "Inside the miners" and "The blockchain" is 3D again, tilted and spinning like on the web version. The version line at the bottom of the page is gone again.
   Phones: "The blockchain" now shows two blocks next to the fan, with the fan between the two sections, all in view when the page opens (swipe the blocks for older ones).
