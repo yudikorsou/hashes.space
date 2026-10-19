@@ -10,6 +10,7 @@ on to it unchanged, and adds the two endpoints the hashes.space Find Mempool pag
   /api/v1/mining/pools/<period>      how the period's blocks were paid out
   /api/v1/mining/pool-hashrate/<period>  the hashrate of the P2Pool miners (the only pool whose blocks the chain shows): network hashrate times the share of P2Pool blocks
   /api/v1/mining/solo/blocks         the P2Pool miners (decentralised solo mining) read block by block: Monero retargets every block (a 120 s target)
+  /api/v1/mining/pool/p2pool/blocks  the P2Pool blocks of the last day, one by one, for the P2Pool pool profile on hashes.space
   /api/v1/mining/p2pool/blocks       the P2Pool page: hashrate per slice of blocks, the latest P2Pool blocks and how each paid its miners
   (period: 24h, 14d, 1m, 6m or 1y; 1w is still answered for older versions of the page)
 
@@ -203,7 +204,7 @@ def pools_range(tip, rng):
     pools = []
     if shared:
         n = max(1, round(shared * scale))
-        pools.append({"name": "P2Pool", "blockCount": n,
+        pools.append({"name": "P2Pool", "slug": "p2pool", "blockCount": n,
                       "miners": [{"name": str(round(payouts / shared)) + " miners paid per block", "blockCount": n}]})
     single = len(seen) - shared
     if single:
@@ -357,7 +358,7 @@ def p2pool_window(tip):
     listed = min(single, sum(x["hashrate"] for x in reports) / med) if med else 0
     solo_share = max(0.0, single - listed)
     listed_share, solo_share_ = listed, solo_share
-    pools = {"pools": ([{"name": "P2Pool", "blockCount": len(shared), "hashrate": p2p,
+    pools = {"pools": ([{"name": "P2Pool", "slug": "p2pool", "blockCount": len(shared), "hashrate": p2p,
                          "miners": [{"name": str(round(sum(len(_coin[h]) for h in shared) / len(shared))) + " miners paid per block", "blockCount": len(shared)}]}] if shared else [])
              + ([{"name": "Large pools (as they report)", "blockCount": round((len(heights) - len(shared)) * listed_share / (1 - share)) if share < 1 else 0, "hashrate": med * listed_share},
                  {"name": "Solominers estimate", "blockCount": round((len(heights) - len(shared)) * solo_share_ / (1 - share)) if share < 1 else 0, "hashrate": med * solo_share_}] if len(heights) > len(shared) else []),
@@ -1220,6 +1221,30 @@ def block_template():
     return data
 
 
+_p2p_meta = {}    # height -> the block's hash, transaction count and size
+
+
+def p2pool_blocks():
+    """the P2Pool blocks of the last day (the window the worker reads), newest first, in mempool's /api/v1/blocks format: the pool page on hashes.space draws them"""
+    with _lock:
+        heights = sorted((h for h in list(_coin) if len(_coin[h]) > 1 and h in _headers), reverse=True)
+    out = []
+    for h in heights:
+        if h not in _p2p_meta:
+            try:
+                hd = rpc("get_block_header_by_height", {"height": h})["block_header"]
+                _p2p_meta[h] = {"id": hd["hash"], "tx_count": int(hd.get("num_txes", 0)) + 1, "size": int(hd.get("block_size", 0)), "prev": hd.get("prev_hash")}
+            except Exception as exc:
+                log("p2pool block header " + str(h) + ": " + str(exc))
+                continue
+        m = _p2p_meta[h]
+        out.append({"id": m["id"], "height": h, "timestamp": _headers[h][0], "tx_count": m["tx_count"], "size": m["size"], "weight": m["size"],
+                    "previousblockhash": m["prev"], "extras": {"pool": {"name": "P2Pool"}}})
+    for h in [h for h in _p2p_meta if h not in _coin]:
+        del _p2p_meta[h]
+    return out
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "hashes.space"
@@ -1239,6 +1264,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(body)
 
     def mining(self, path):
+        if path == "/api/v1/mining/pool/p2pool/blocks":
+            return self.send_json(200, p2pool_blocks(), 30)
         m = re.fullmatch(r"/api/v1/mining/(hashrate|pools|pool-hashrate|solo|p2pool)/(\w+)", path)
         if not m:
             return self.send_json(404, {"error": "unknown endpoint"}, 0)
