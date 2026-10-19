@@ -5761,7 +5761,7 @@ window.__coins = COIN_LOGOS;
         if (arr.length >= poolBlocks[key].length) poolBlocks[key] = arr;
         poolWindow[key] = full;
         if (again()) renderPoolBlocks(name);
-        if (!full || arr.length === prev) break;
+        if ((!full && net !== 'dogecoin') || arr.length === prev) break;   // Dogecoin: the explorer reads the blocks in the background, so ask again while the list grows
         prev = arr.length; await new Promise((ok) => setTimeout(ok, 2500));
       }
     } catch { /* no list from there: the blocks on this page stand */ }

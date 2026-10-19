@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.122"
+version: "1.9.123"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -35,6 +35,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Dogecoin pool profiles: the page asks the Dogecoin Explorer again while the pool's block list is still being read, so the blocks fill in.
   Dogecoin pool profiles: the Mining card of a block now also shows a Payout transactions row: the pool's batch payouts inside that block, each opening to the list of addresses that received DOGE and how much.
   Dogecoin pool profiles: a click on a block opens the Mining card with the payout addresses of that block (from your Dogecoin Explorer), like Bitcoin. Monero blocks still open the Monero Explorer, as Monero hides who is paid.
   Dogecoin and Monero pool profiles: a block opens the block page of the Dogecoin Explorer or the Monero Explorer in a new tab (the Mining card is for Bitcoin and Bitcoin BLAKE2b), and the line under the blocks says so.
