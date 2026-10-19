@@ -1752,6 +1752,58 @@
     requestAnimationFrame(frame);
   })();
 
+
+  // ---------- the blockchain: every block since the last difficulty adjustment ----------
+  // Bitcoin and Bitcoin BLAKE2b: since the first block of the current 2016-block period. Dogecoin (DigiShield) and Monero (LWMA) set the
+  // difficulty again at every block, so there is no period: the window is the last day, the same one the pool pages use.
+  // The newest blocks come with the live feed; the older ones are read from the explorer 15 at a time as the page is swiped back, or
+  // all the way to a block that is searched for.
+  const WINDOW_BLOCKS = { dogecoin: 1440, monero: 720 };
+  function windowStart(id, c) {
+    const tip = c.tipHeight || 0;
+    if (id === 'sha256' || id === 'blake2b') return tip - tip % 2016;
+    if (WINDOW_BLOCKS[id]) return Math.max(1, tip - WINDOW_BLOCKS[id] + 1);
+    return 0;
+  }
+  const PERIOD_STEP = 15;
+  async function readOlder(id, from, count) {   // up to `count` blocks from height `from` downward, newest first
+    const c = chains[id];
+    if (id === 'monero') return c.loadXmr ? c.loadXmr(from, count) : [];
+    const r = await getJson(MINING_SITES[id], '/period-blocks/' + from, 25000);
+    return (r.blocks || []).map(mapBlock);
+  }
+  var olderFail = {};
+  // reads older blocks until `want` more are there (or, with `target`, until that height is); false when the window's start is reached
+  async function loadOlder(id, want, target) {
+    const c = chains[id]; if (!c || !c.live || (olderFail[id] && Date.now() - olderFail[id] < 60000)) return;
+    if (c.olderP) { if (target == null) return; try { await c.olderP; } catch { /* the next round */ } }
+    let done; c.olderP = new Promise((res) => { done = res; }); let got = 0;
+    try {
+      for (;;) {
+        const ws = windowStart(id, c), low = lowestOf(c);
+        if (low <= ws || (target == null && got >= want) || (target != null && low <= target)) break;
+        const par = target != null ? 4 : 2, from0 = low - 1, want0 = Math.min(PERIOD_STEP, from0 - ws + 1);
+        const parts = await Promise.all(Array.from({ length: par }, (_, k) => {
+          const from = from0 - k * PERIOD_STEP; return from < ws ? Promise.resolve([]) : readOlder(id, from, Math.min(PERIOD_STEP, from - ws + 1)).catch((e) => { throw e; });
+        }));
+        let progress = 0;
+        for (let k = 0; k < parts.length; k++) {   // only the unbroken run from the top: a part that stopped short leaves the rest for the next round
+          const list = parts[k], from = from0 - k * PERIOD_STEP, need = Math.min(PERIOD_STEP, from - ws + 1);
+          if (!list.length) break;
+          mergeMore(c, list); progress += list.length; got += list.length;
+          if (Math.min(...list.map((b) => b.height)) > from - need + 1 && list.length < need) break;
+        }
+        if (!progress) break;
+        if (id === netId && target == null) appendMore(c);   // a search draws the row once, when it has read down to the block
+      }
+    } catch (e) { olderFail[id] = Date.now() } finally { c.olderP = null; done(); }
+  }
+  window.loadDownTo = async (id, h) => { for (let i = 0; i < 40 && lowestOf(chains[id]) > h; i++) { await loadOlder(id, 0, h); if (lowestOf(chains[id]) > h) { if (olderFail[id] && Date.now() - olderFail[id] < 60000) break; await new Promise((r) => setTimeout(r, 50)); } } if (id === netId) renderMined(false); };
+  $('mined').addEventListener('scroll', () => {
+    const m = $('mined'); if (m.scrollWidth - m.scrollLeft - m.clientWidth < 900) loadOlder(netId, 30);
+  }, { passive: true });
+  setInterval(() => { const m = $('mined'); if (view === 'dashboard' && m.scrollWidth - m.scrollLeft - m.clientWidth < 900) loadOlder(netId, 30); }, 4000);
+  window.windowStart = windowStart;
   // ---------- "Next block in approx.": the average wait for the next block, counted down from the last one ----------
   // The explorers answer /api/v1/mining/next-block: the pace of the last blocks (their work per second, newest blocks weigh most)
   // against the work the next block takes. Block finding is a chance process (memoryless), so this is an average, never a promise.

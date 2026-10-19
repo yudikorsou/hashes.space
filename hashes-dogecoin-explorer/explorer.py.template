@@ -13,6 +13,7 @@ transactions and the mempool. Serves:
   /api/blocks/tip/height
   /fee-sorting, /coinbase-merkle, /block-assembly, /block-candidate   the four blocks of the Find Mempool page, one page each (and as .json): the block your node would build
   /api/v1/mining/hashrate/<period>  global hashrate and difficulty, from your node (period: blocks, 24h, 14d, 1m, 6m, 1y; "blocks" = the last 1,440 blocks, read with DigiShield's per-block difficulty)
+  /api/v1/mining/period-blocks/<height>  up to 15 blocks from that height down, to a day back (the blockchain on hashes.space swipes back through them)
   /api/v1/mining/next-block         when the next block is expected: the average wait, from the pace of the last 480 blocks and the next block's difficulty
   /api/v1/mining/block/<id>         one block's pool, coinbase text and every payout address, for the pool page on hashes.space
   /api/v1/mining/pool/<slug>/blocks the blocks one pool mined in the last day (1,440 blocks), for the pool page on hashes.space
@@ -437,6 +438,25 @@ def mempool_json(b):
     return {"id": b["hash"], "height": b["height"], "timestamp": b["time"], "tx_count": b["nTx"], "size": b["size"], "weight": b["size"] * 4,
             "previousblockhash": b["prev"], "extras": {"medianFee": r, "feeRange": [r, r], "totalFees": b["fees"], "reward": b["fees"] + SUBSIDY,
                                                       "pool": {"name": b["pool"]}, "coinbaseRaw": b["coinbaseHex"]}}
+
+
+PERIOD_BLOCKS = 1440          # Dogecoin sets its difficulty at every block (DigiShield): the blockchain on hashes.space goes back a day, the window the pool pages use
+
+
+def period_blocks(frm, limit=15, budget=8.0):
+    """up to `limit` blocks from height `frm` downward, never further back than PERIOD_BLOCKS from the tip, in mempool's block format"""
+    tip = int(rpc("getblockcount"))
+    start = max(1, tip - PERIOD_BLOCKS + 1)
+    deadline, out, h = time.time() + budget, [], min(frm, tip)
+    while h >= start and len(out) < limit and (not out or time.time() < deadline):
+        try:
+            v = mempool_json(block_by_hash(rpc("getblockhash", h)))
+            v.pop("previousblockhash", None)
+            out.append(v)
+        except Exception:  # noqa: BLE001
+            pass
+        h -= 1
+    return {"tip": tip, "periodStart": start, "blocks": out}
 
 
 # ---------- the next block: when it is expected ----------
@@ -1964,6 +1984,9 @@ class Handler(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/api/v1/mining/block/([0-9]+|[0-9a-fA-F]{64})", path)
             if m:
                 return self.json(block_mining(m.group(1)), 3600)
+            m = re.fullmatch(r"/api/v1/mining/period-blocks/([0-9]+)", path)
+            if m:
+                return self.json(period_blocks(int(m.group(1))), 30)
             if path == "/api/v1/mining/next-block":
                 return self.json(next_block(), 10)
             m = re.fullmatch(r"/api/v1/mining/(hashrate|pools|pool-hashrate|solo)/(\w+)", path)

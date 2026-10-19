@@ -3309,17 +3309,46 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
     }, 1450);
     return true;
   }
+  // every block since the last difficulty adjustment: the newest few come with the live feed, the older ones are read as the page is swiped back
+  // (mining part: windowStart and loadOlder); blocks that leave the newest few stay in c.more
+  const lowestOf = (c) => Math.min(...[...c.blocks, ...(c.more || [])].map((b) => b.height), Infinity);
+  const winStart = (c) => (typeof windowStart === 'function' ? windowStart(netId, c) : 0);
+  function shownBlocks(c) {
+    const ws = winStart(c), low = c.blocks.length ? c.blocks[c.blocks.length - 1].height : 0;
+    return c.blocks.concat((c.more || []).filter((b) => b.height < low)).filter((b) => b.height >= ws);
+  }
+  function mergeMore(c, add) {
+    const m = new Map((c.more || []).map((b) => [b.height, b]));
+    for (const b of add) m.set(b.height, b);
+    c.more = [...m.values()].sort((x, y) => y.height - x.height);
+  }
+  // blocks read later are added at the end of the row, so the row is not drawn again (the place the person swiped to stays)
+  function appendMore(c) {
+    const mineEl = $('mined'), shown = shownBlocks(c), have = mineEl.children.length, live = !!c.live, url = EXPLORER[netId];
+    if (shown.length < have) return renderMined(false);
+    mineEl.insertAdjacentHTML('beforeend', shown.slice(have).map((b, k) => blockHtml(b, have + k, false, live, url)).join(''));
+    scheduleClip();
+  }
   function renderMined(animateFirst) {
     const c = chain(), live = !!c.live, url = EXPLORER[netId];
     // live blocks link to their explorer page; simulated ones have made-up hashes, so no link
     const mineEl = $('mined'), keep = mineEl.scrollLeft;
-    mineEl.innerHTML = c.blocks.map((b, i) => {
+    const shown = shownBlocks(c);
+    mineEl.innerHTML = shown.map((b, i) => blockHtml(b, i, animateFirst, live, url)).join('');
+    mineEl.scrollLeft = keep;
+    renderMinedRest(animateFirst, c, mineEl);
+  }
+  // one block of the blockchain half
+  function blockHtml(b, i, animateFirst, live, url) {
+    {
       const tag = live && url ? `a href="${url}${b.hash}" target="_blank" rel="noopener"` : 'div';
       const datum = datumLabel(b);
       return `<${tag} class="block-wrap ${animateFirst && i === 0 ? 'enter' : ''}${datum ? ' ' + ({ verified: 'datum-verified', compatible: 'datum', sv2: 'datum', p2pool: 'datum', centralised: 'datum-central' })[datum] : ''}"${datum ? ` title="${(netId === 'monero' && XMR_TITLE[datum]) || (netId === 'dogecoin' && DOGE_TITLE[datum]) || DATUM_TITLE[datum]}"` : ''}>
       <div class="above height"><b>${fmt(b.height)}</b></div>${cube(b, true)}<div class="below">${esc(b.pool ?? '')}${datum ? DATUM_BADGE[datum] : ''}</div></${tag.split(' ')[0]}>`;
-    }).join('');
-    mineEl.scrollLeft = keep;
+    }
+  }
+  function renderMinedRest(animateFirst, c, mineEl) {
+    const live = !!c.live;
     if (animateFirst) { if (!winningHash(mineEl.firstElementChild, c.blocks[0])) bitsSettle(mineEl.firstElementChild); }
     else if (hashFx && !hashFx.over && !hashFx.shown && String(c.blocks[0]?.hash || '').toLowerCase() === hashFx.hash) fxAttach(mineEl.firstElementChild);   // drawn again while the show runs
     scheduleClip();
@@ -3371,11 +3400,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
     const get = async (p) => { const r = await fetch(XMR_BASE + '/api' + p, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); const j = await r.json(); return j.data ?? j; };
     const rate = (t) => (t.tx_size ? t.tx_fee / t.tx_size / 1000 : 0);
     const pct = (v) => { const s = [...v].sort((a, b) => a - b); return s.length ? [s[0], s[s.length >> 1], s[s.length - 1]] : [0, 0]; };
-    const poll = async () => {
-      try {
-        const [{ blocks }, pool] = await Promise.all([get('/transactions?page=0&limit=8'), get('/mempool?limit=2000').catch(() => ({ txs: [] }))]);
-        // a block never names its pool, but P2Pool pays every one of its miners in the block's own coinbase: a coinbase with
-        // more than one output is a P2Pool block, a single payout is any other pool or a solo miner (looked up once per block)
+    const mapXmr = async (blocks) => {
         const p2pool = async (b) => {
           const cb = (b.txs ?? []).find((t) => t.coinbase); if (!cb) return undefined;
           if (!(cb.tx_hash in xmrCoinbase)) {
@@ -3386,8 +3411,23 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
         const kinds = await Promise.all(blocks.map(p2pool));
         const mapped = blocks.map((b, i) => { const txs = (b.txs ?? []).filter((t) => !t.coinbase), r = txs.map(rate);
           return { height: b.height, hash: b.hash, timestamp: b.timestamp, txCount: txs.length, size: b.size, weight: Math.min(4e6, b.size / XMR_MEDIAN * 4e6), medianFee: pct(r)[1] ?? 0, feeRange: pct(r), pool: kinds[i] ? 'P2Pool' : '', p2pool: kinds[i] }; });
+        return mapped;
+    };
+    // older blocks of the period: the explorer's pages of blocks, further back (the blockchain on hashes.space swipes through them)
+    c.loadXmr = async (from, count) => {
+      const L = 24, page = Math.floor(Math.max(0, c.tipHeight - from) / L);
+      const { blocks } = await get('/transactions?page=' + page + '&limit=' + L);
+      return (await mapXmr(blocks)).filter((x) => x.height <= from).slice(0, count);
+    };
+    const poll = async () => {
+      try {
+        const [{ blocks }, pool] = await Promise.all([get('/transactions?page=0&limit=8'), get('/mempool?limit=2000').catch(() => ({ txs: [] }))]);
+        // a block never names its pool, but P2Pool pays every one of its miners in the block's own coinbase: a coinbase with
+        // more than one output is a P2Pool block, a single payout is any other pool or a solo miner (looked up once per block)
+        const mapped = await mapXmr(blocks);
         const isNew = c.live && mapped[0]?.height > c.tipHeight;
-        c.blocks = mapped; c.tipHeight = mapped[0]?.height ?? c.tipHeight;
+        { const before = c.blocks; c.blocks = mapped; if (c.live) mergeMore(c, before.filter((b) => !mapped.some((x) => x.hash === b.hash))); else c.more = []; }
+        c.tipHeight = mapped[0]?.height ?? c.tipHeight;
         const txs = (pool.txs ?? []).sort((a, b) => rate(b) - rate(a)), proj = [];
         let cur = [], bytes = 0;
         const flush = () => { const r = cur.map(rate); proj.push({ index: proj.length, nTx: cur.length, vsize: bytes / XMR_MEDIAN * 1e6, bytes, medianFee: pct(r)[1] ?? 0, feeRange: pct(r) }); cur = []; bytes = 0; };
@@ -3418,11 +3458,15 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
     let newBlock = false;
     const wasLive = c.live, prevTip = c.tipHeight, prevTop = c.blocks[0]?.hash;
     if (Array.isArray(msg.blocks) && msg.blocks.length) {
+      const before = c.blocks;
       c.blocks = msg.blocks.map(mapBlock).sort((a, b) => b.height - a.height).slice(0, 8);
+      if (wasLive) mergeMore(c, before.filter((b) => !c.blocks.some((x) => x.hash === b.hash))); else c.more = [];   // the made-up blocks of a chain that was not live yet are not kept
       c.tipHeight = c.blocks[0].height;
     }
     if (msg.block && !c.blocks.some((b) => b.hash === msg.block.id)) {
+      const before = c.blocks;
       c.blocks = [mapBlock(msg.block), ...c.blocks].slice(0, 8);
+      if (wasLive) mergeMore(c, before.filter((b) => !c.blocks.some((x) => x.hash === b.hash))); else c.more = [];   // the made-up blocks of a chain that was not live yet are not kept
       c.tipHeight = Math.max(c.tipHeight, msg.block.height);
       newBlock = true;
       if (typeof window.onLiveBlock === 'function') { try { window.onLiveBlock(id, c.blocks[0]); } catch {} }
@@ -3538,7 +3582,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
       if (activeOpt >= blockOpts.length) activeOpt = 0;
       const row = (o, i) => {
         if (o.kind === 'height') {
-          const here = !!blockOnPage(o.h), link = chain().live && EXPLORER[netId];
+          const here = !!blockOnPage(o.h) || canLoadBlock(o.h), link = chain().live && EXPLORER[netId];
           const what = here ? 'On this page: scroll to it' : link ? `Open it on ${network().source}` : 'Not among the blocks on this page';
           return `<li role="option" id="net-opt-${i}" data-height="${o.h}" class="${i === activeOpt ? 'active' : ''}"><span class="net-id"><span class="algo ${network().algo}">Block</span></span>
             <span class="dd-text"><b>${fmt(o.h)} <em>${esc(network().ticker)}</em></b><small>${esc(what)}</small></span><span></span></li>`;
@@ -3579,12 +3623,20 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
     activeOpt = 0;
     openBlock();
   });
-  function goToBlock(h) {
+  // a block of the window (since the last difficulty adjustment) that is not drawn yet can be read and then shown
+  const canLoadBlock = (h) => typeof window.loadDownTo === 'function' && chain().live && h <= chain().tipHeight && h >= winStart(chain());
+  async function goToBlock(h) {
     if (typeof view !== 'undefined' && view !== 'dashboard' && $('tab-dashboard')) { location.hash = '#dashboard'; }
+    if (!blockOnPage(h) && canLoadBlock(h)) {
+      $('net-menu').innerHTML = `<li class="none">Loading block ${fmt(h)}…</li>`;
+      const id = netId; await window.loadDownTo(id, h);
+      if (id !== netId) return;
+    }
     const wrap = blockOnPage(h);
     if (wrap) {
       closeMenu(false);
-      wrap.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+      const row = $('mined');   // only the row of blocks is scrolled (scrollIntoView would also move the page around it)
+      row.scrollTo({ left: Math.max(0, wrap.offsetLeft - (row.clientWidth - wrap.offsetWidth) / 2), behavior: 'smooth' });
       wrap.classList.remove('found'); void wrap.offsetWidth; wrap.classList.add('found');
       setTimeout(() => wrap.classList.remove('found'), 2600);
       return;
@@ -5925,6 +5977,58 @@ window.__coins = COIN_LOGOS;
     requestAnimationFrame(frame);
   })();
 
+
+  // ---------- the blockchain: every block since the last difficulty adjustment ----------
+  // Bitcoin and Bitcoin BLAKE2b: since the first block of the current 2016-block period. Dogecoin (DigiShield) and Monero (LWMA) set the
+  // difficulty again at every block, so there is no period: the window is the last day, the same one the pool pages use.
+  // The newest blocks come with the live feed; the older ones are read from the explorer 15 at a time as the page is swiped back, or
+  // all the way to a block that is searched for.
+  const WINDOW_BLOCKS = { dogecoin: 1440, monero: 720 };
+  function windowStart(id, c) {
+    const tip = c.tipHeight || 0;
+    if (id === 'sha256' || id === 'blake2b') return tip - tip % 2016;
+    if (WINDOW_BLOCKS[id]) return Math.max(1, tip - WINDOW_BLOCKS[id] + 1);
+    return 0;
+  }
+  const PERIOD_STEP = 15;
+  async function readOlder(id, from, count) {   // up to `count` blocks from height `from` downward, newest first
+    const c = chains[id];
+    if (id === 'monero') return c.loadXmr ? c.loadXmr(from, count) : [];
+    const r = await getJson(MINING_SITES[id], '/period-blocks/' + from, 25000);
+    return (r.blocks || []).map(mapBlock);
+  }
+  var olderFail = {};
+  // reads older blocks until `want` more are there (or, with `target`, until that height is); false when the window's start is reached
+  async function loadOlder(id, want, target) {
+    const c = chains[id]; if (!c || !c.live || (olderFail[id] && Date.now() - olderFail[id] < 60000)) return;
+    if (c.olderP) { if (target == null) return; try { await c.olderP; } catch { /* the next round */ } }
+    let done; c.olderP = new Promise((res) => { done = res; }); let got = 0;
+    try {
+      for (;;) {
+        const ws = windowStart(id, c), low = lowestOf(c);
+        if (low <= ws || (target == null && got >= want) || (target != null && low <= target)) break;
+        const par = target != null ? 4 : 2, from0 = low - 1, want0 = Math.min(PERIOD_STEP, from0 - ws + 1);
+        const parts = await Promise.all(Array.from({ length: par }, (_, k) => {
+          const from = from0 - k * PERIOD_STEP; return from < ws ? Promise.resolve([]) : readOlder(id, from, Math.min(PERIOD_STEP, from - ws + 1)).catch((e) => { throw e; });
+        }));
+        let progress = 0;
+        for (let k = 0; k < parts.length; k++) {   // only the unbroken run from the top: a part that stopped short leaves the rest for the next round
+          const list = parts[k], from = from0 - k * PERIOD_STEP, need = Math.min(PERIOD_STEP, from - ws + 1);
+          if (!list.length) break;
+          mergeMore(c, list); progress += list.length; got += list.length;
+          if (Math.min(...list.map((b) => b.height)) > from - need + 1 && list.length < need) break;
+        }
+        if (!progress) break;
+        if (id === netId && target == null) appendMore(c);   // a search draws the row once, when it has read down to the block
+      }
+    } catch (e) { olderFail[id] = Date.now() } finally { c.olderP = null; done(); }
+  }
+  window.loadDownTo = async (id, h) => { for (let i = 0; i < 40 && lowestOf(chains[id]) > h; i++) { await loadOlder(id, 0, h); if (lowestOf(chains[id]) > h) { if (olderFail[id] && Date.now() - olderFail[id] < 60000) break; await new Promise((r) => setTimeout(r, 50)); } } if (id === netId) renderMined(false); };
+  $('mined').addEventListener('scroll', () => {
+    const m = $('mined'); if (m.scrollWidth - m.scrollLeft - m.clientWidth < 900) loadOlder(netId, 30);
+  }, { passive: true });
+  setInterval(() => { const m = $('mined'); if (view === 'dashboard' && m.scrollWidth - m.scrollLeft - m.clientWidth < 900) loadOlder(netId, 30); }, 4000);
+  window.windowStart = windowStart;
   // ---------- "Next block in approx.": the average wait for the next block, counted down from the last one ----------
   // The explorers answer /api/v1/mining/next-block: the pace of the last blocks (their work per second, newest blocks weigh most)
   // against the work the next block takes. Block finding is a chance process (memoryless), so this is an average, never a promise.

@@ -19,6 +19,7 @@ Reads everything from the node's RPC, pruned or not, and serves:
   /api/v1/mining/pool/<slug>/blocks   the latest blocks of one pool (the page's pool view); .../blocks/epoch: every block of the pool since the last difficulty adjustment, with fees
   /api/v1/mining/block/<hash|height>  the pool information of one block: pool, coinbase text and who the reward was paid to (the pool page on hashes.space opens it)
   /api/v1/difficulty-adjustment       where the chain is in its difficulty period, and the change the period is heading for
+  /api/v1/mining/period-blocks/<height>  up to 15 blocks from that height down to the first block of the difficulty period (the blockchain on hashes.space swipes back through them)
   /api/v1/mining/next-block           when the next block is expected: the average wait, worked out from the pace of the last 288 blocks and the next block's difficulty
   /api/v1/fees/recommended            fastest / half-hour / hour / economy / minimum fee rates, from your own mempool
   /api/v1/halving                     blocks and time to the next halving
@@ -248,6 +249,7 @@ class ChainStats:
         self.headers = {}                  # height -> (time, chainwork, hashes per block, difficulty)
         self.pool_of = {}                  # height -> pool name
         self.pool_rows = {}                # height -> the block as the pool view lists it
+        self.period_cache = {}             # height -> the block as period_blocks lists it
         self.history = {}                  # height -> block size, fees and fee rates (getblockstats), for the charts
         self.miner_of = {}                 # height -> the miner the pool names in the coinbase ("" when it names none)
         self.share_day = load_shares()     # day number -> [blocks mined by pools, blocks that day]: kept on disk, so it outlives what a pruned node can still read
@@ -322,6 +324,50 @@ class ChainStats:
         for h in [h for h in self.pool_of if h < tip - POOL_BLOCKS]:
             del self.pool_of[h]
             self.miner_of.pop(h, None)
+
+    # ---- every block of the difficulty period, for the blockchain on hashes.space: swipe back to the first block after the last adjustment ----
+    def period_view(self, h):
+        """one block of the current period as the page shows it (read lighter than block_view: the node's block statistics instead of every transaction)"""
+        hit = self.period_cache.get(h)
+        if hit:
+            return hit
+        try:
+            bh = self.rpc.call("getblockhash", h)
+            b = self.rpc.call("getblock", bh, 1, timeout=120)
+            cb = self.rpc.call("getrawtransaction", b["tx"][0], True, bh, timeout=120)
+            raw = cb["vin"][0].get("coinbase", "")
+            addrs = [o.get("scriptPubKey", {}).get("address") for o in cb.get("vout", []) if o.get("scriptPubKey", {}).get("address")]
+            pool = POOLS.find(bytes.fromhex(raw).decode("latin-1"), addrs)
+        except Exception:  # noqa: BLE001
+            return None                        # pruned, or the node is busy: left out for now
+        extras = {"medianFee": 0, "feeRange": [0, 0], "totalFees": 0}
+        try:
+            st = self.rpc.call("getblockstats", h, ["feerate_percentiles", "minfeerate", "maxfeerate", "totalfee"], timeout=120)
+            pc = st.get("feerate_percentiles") or [0, 0, 0, 0, 0]
+            extras = {"medianFee": pc[2], "feeRange": [st.get("minfeerate", 0), pc[0], pc[1], pc[2], pc[3], pc[4], st.get("maxfeerate", 0)], "totalFees": int(st.get("totalfee", 0))}
+        except Exception:  # noqa: BLE001
+            pass
+        extras["pool"] = {"name": pool}
+        extras["coinbaseRaw"] = raw
+        view = {"id": bh, "height": h, "timestamp": int(b["time"]), "tx_count": int(b["nTx"]), "size": int(b["size"]),
+                "weight": int(b.get("weight", int(b["size"]) * 4)), "extras": extras}
+        self.period_cache[h] = view
+        return view
+
+    def period_blocks(self, frm, limit=15, budget=8.0):
+        """up to `limit` blocks from height `frm` downward, never below the first block of the current period; what is not read within
+        `budget` seconds follows on the next request"""
+        tip = int(self.rpc.call("getblockcount"))
+        start = tip - tip % EPOCH
+        for h in [h for h in self.period_cache if h < start]:
+            del self.period_cache[h]
+        deadline, out, h = time.time() + budget, [], min(frm, tip)
+        while h >= start and len(out) < limit and (not out or time.time() < deadline):
+            v = self.period_view(h)
+            if v:
+                out.append(v)
+            h -= 1
+        return {"tip": tip, "periodStart": start, "blocks": out}
 
     # ---- the live block stream: the newest blocks and the blocks the mempool would build, straight from the node ----
     # The same shape as mempool's websocket ("blocks" and "mempool-blocks"), so the page reads either one.
@@ -2260,6 +2306,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(assembly_parts(), 5)
             if path == "/api/v1/block-template":
                 return self.json(block_template(), 8)
+            m = re.fullmatch(r"/api/v1/mining/period-blocks/([0-9]+)", path)
+            if m:
+                return self.json(STATS.period_blocks(int(m.group(1))), 30)
             if path == "/api/v1/mining/next-block":
                 return self.json(next_block(), 10)
             if path == "/api/v1/difficulty-adjustment":
