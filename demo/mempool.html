@@ -3227,15 +3227,26 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
     cube.classList.add('forming');
     setTimeout(() => { layer.remove(); cube.classList.remove('forming'); }, 1300);
   }
-  // the winning hash of a new block comes out of the fan, moves to the block, falls apart into its characters, and the block builds itself from them
+  // the block hash of a new block comes out of the fan, moves to the block, falls apart into its characters, and the block builds itself from them
+  //   renderMined draws the blocks again at any moment (every message and timer): the show then carries on with the new first block
+  let hashFx = null;
+  function fxAttach(wrap) {
+    if (!hashFx || !wrap) return;
+    hashFx.wrap = wrap; hashFx.cube = wrap.querySelector('.cube');
+    wrap.classList.remove('enter');
+    if (!hashFx.shown) wrap.classList.add('awaiting');
+  }
   function winningHash(wrap, b) {
     const strip = document.querySelector('.strip'), mined = $('mined'), cube = wrap?.querySelector('.cube');
     const gate = strip?.querySelector('.gate'), fan = strip?.querySelector('.gate .fan.mid') || gate;
     const hash = String(b?.hash || '').toLowerCase();
+    if (hashFx && hashFx.hash === hash && !hashFx.over) { fxAttach(wrap); return true; }   // the same block drawn again while its show runs
     if (!cube || !fan || STILL.matches || !/^[0-9a-f]{20,}$/.test(hash) || !mined?.offsetWidth || typeof wrap.animate !== 'function') return false;
     wrap.classList.remove('enter');
     const mr = mined.getBoundingClientRect(), cr = cube.getBoundingClientRect();
     if (cr.right < mr.left + 4 || cr.left > mr.right - 4) return false;      // the newest block is scrolled out of sight: no show
+    if (hashFx && !hashFx.over) hashFx.end();                                   // a block was mined before the last show was over
+    const me = hashFx = { hash, wrap, cube, shown: false, over: false, layer: null };
     wrap.classList.add('awaiting');
     const sr = strip.getBoundingClientRect(), s = mr.width / mined.offsetWidth || 1;
     const mid = (r) => [r.left + r.width / 2 - sr.left, r.top + r.height / 2 - sr.top];
@@ -3243,40 +3254,45 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
     const [tx, ty] = mid(plate.getBoundingClientRect()), [fx, fy] = mid(fan.getBoundingClientRect());
     const zeros = (hash.match(/^0*/) || [''])[0].length;
     const shown = hash.slice(0, 22) + '…' + hash.slice(-4);
-    const layer = document.createElement('div');
+    const layer = me.layer = document.createElement('div');
     layer.className = 'hashfx'; layer.setAttribute('aria-hidden', 'true');
     const wh = document.createElement('div');
     wh.className = 'wh'; wh.style.fontSize = (11 * s).toFixed(2) + 'px'; wh.style.left = tx + 'px'; wh.style.top = ty + 'px';
     wh.innerHTML = '<small>Block hash</small><div class="hx">' + [...shown].map((ch, i) => '<i' + (i < zeros ? ' class="z"' : '') + '>' + ch + '</i>').join('') + '</div>';
     layer.append(wh); strip.append(layer);
-    const base = 'translate(-50%,-50%)';
-    let done = false;
-    const finish = () => { if (done) return; done = true; wrap.classList.remove('awaiting'); layer.remove(); gate.classList.remove('emit'); };
-    setTimeout(finish, 4500);      // never leave the block hidden
+    const base = 'translate(-50%,-50%)', timers = [];
+    const later = (f, ms) => timers.push(setTimeout(f, ms));
+    me.end = () => {
+      if (me.over) return; me.over = true; timers.forEach(clearTimeout);
+      me.wrap?.classList.remove('awaiting', 'reveal'); me.cube?.classList.remove('forming'); layer.remove(); gate.classList.remove('emit');
+    };
+    later(me.end, 4500);      // never leave the block hidden
     gate.classList.add('emit');
     wh.animate([
       { transform: base + ' translate(' + (fx - tx) + 'px,' + (fy - ty) + 'px) scale(.15)', opacity: 0 },
       { transform: base + ' translate(' + ((fx - tx) * .7) + 'px,' + ((fy - ty) * .7) + 'px) scale(.45)', opacity: 1, offset: .22 },
       { transform: base + ' translate(0,0) scale(1)', opacity: 1 }
     ], { duration: 1100, easing: 'cubic-bezier(.25,.7,.25,1)', fill: 'forwards' });
-    setTimeout(() => gate.classList.remove('emit'), 900);
-    setTimeout(() => {                              // the hash falls apart: every character flies into the block
+    later(() => gate.classList.remove('emit'), 900);
+    later(() => {                                   // the hash falls apart: every character flies into the block
+      if (!me.cube?.isConnected) return me.end();
       wh.classList.add('break');
-      const [cx, cy] = mid(cube.getBoundingClientRect());
+      const sr2 = strip.getBoundingClientRect(), mid2 = (r) => [r.left + r.width / 2 - sr2.left, r.top + r.height / 2 - sr2.top];
+      const [cx, cy] = mid2(me.cube.getBoundingClientRect());
       [...wh.querySelectorAll('i')].forEach((el) => {
-        const [x, y] = mid(el.getBoundingClientRect());
+        const [x, y] = mid2(el.getBoundingClientRect());
         el.animate([
           { transform: 'translate(0,0) scale(1)', opacity: 1 },
           { transform: 'translate(' + ((cx - x) * .5) + 'px,' + ((cy - y) * .5 - 8 * s) + 'px) scale(1.15)', opacity: 1, offset: .5 },
           { transform: 'translate(' + (cx - x) + 'px,' + (cy - y) + 'px) scale(.2)', opacity: 0 }
         ], { duration: 750, delay: Math.round(Math.random() * 260), easing: 'cubic-bezier(.45,.05,.6,1)', fill: 'forwards' });
       });
-      setTimeout(() => {                            // and the block builds itself from them
-        wrap.classList.remove('awaiting'); wrap.classList.add('reveal');
-        cube.classList.add('forming');
-        setTimeout(() => { cube.classList.remove('forming'); wrap.classList.remove('reveal'); }, 1000);
+      later(() => {                                 // and the block builds itself from them
+        me.shown = true; me.wrap.classList.remove('awaiting'); me.wrap.classList.add('reveal');
+        me.cube.classList.add('forming');
+        later(() => { me.cube?.classList.remove('forming'); me.wrap?.classList.remove('reveal'); }, 1000);
       }, 420);
-      setTimeout(finish, 1300);
+      later(me.end, 1300);
     }, 1450);
     return true;
   }
@@ -3291,7 +3307,8 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
       <div class="above height"><b>${fmt(b.height)}</b></div>${cube(b, true)}<div class="below">${esc(b.pool ?? '')}${datum ? DATUM_BADGE[datum] : ''}</div></${tag.split(' ')[0]}>`;
     }).join('');
     mineEl.scrollLeft = keep;
-    if (animateFirst && !winningHash(mineEl.firstElementChild, c.blocks[0])) bitsSettle(mineEl.firstElementChild);
+    if (animateFirst) { if (!winningHash(mineEl.firstElementChild, c.blocks[0])) bitsSettle(mineEl.firstElementChild); }
+    else if (hashFx && !hashFx.over && !hashFx.shown && String(c.blocks[0]?.hash || '').toLowerCase() === hashFx.hash) fxAttach(mineEl.firstElementChild);   // drawn again while the show runs
     scheduleClip();
     $('tip').textContent = 'tip ' + fmt(c.tipHeight);
     $('src-label').textContent = netId === 'own' ? `${network().chain} · ${network().source}` : live ? `${network().chain} · live from ${network().source}` : c.connecting ? `Connecting to ${network().source}…` : `${network().chain} · simulated (${network().source} not reachable from this page)`;
