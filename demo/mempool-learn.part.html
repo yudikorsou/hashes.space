@@ -70,9 +70,9 @@
   .mini .block-wrap { width: auto; min-width: calc(var(--s) + var(--d)); }
   .mini .block-wrap { cursor: default; }
   .mini .cube { animation: datum-glow 4s ease-in-out infinite; --glow: 255,77,77; }
-  .mini.compatible .cube { --glow: 247,147,26; } .mini.verified .cube { --glow: 60,226,107; } .mini.p2pool .cube { --glow: 247,147,26; }
+  .mini.compatible .cube { --glow: 247,147,26; } .mini.sv2y .cube { --glow: 255,214,10; } .mini.verified .cube { --glow: 60,226,107; } .mini.p2pool .cube { --glow: 247,147,26; }
   .glow-row p { font-size: 13.5px !important; line-height: 1.6 !important; }
-  .glow-row b.red { color: #ff7a6e; } .glow-row b.green { color: var(--matrix); } .glow-row b.orange { color: var(--orange); }
+  .glow-row b.red { color: #ff7a6e; } .glow-row b.green { color: var(--matrix); } .glow-row b.orange { color: var(--orange); } .glow-row b.yellow { color: #ffd60a; }
 
   /* How to read the blocks: two parts, the miners (before the fan) and the blockchain (behind it) */
   .bp-head { width: min(100%, 860px); display: grid; gap: 14px; justify-items: center; text-align: center; margin: 6px 0 8px; }
@@ -141,6 +141,7 @@
     <section><h4>Bitcoin<small>SHA-256 · our own Bitcoin node</small></h4>
       <div class="glow-row"><div class="mini" data-net="sha256" data-kind="verified" data-pool="Solo miner" aria-hidden="true"></div><p><b class="green">Decentralised (green glow)</b> Decentralised blocks are blocks that are created by solominers or mining pools that only accept miners that use Stratum V2 or DATUM Gateway with node software that includes filters for CSAM and other illicit/illegal content. These miners construct their own block templates by running their own node and receive non-custodial payouts directly from the coinbase transaction.</p></div>
       <div class="glow-row"><div class="mini" data-net="sha256" data-kind="compatible" data-pool="OCEAN" aria-hidden="true"></div><p><b class="orange">DATUM Compatible (orange glow)</b> The block was mined by <b>OCEAN</b>, a pool that lets its miners build their own block templates with their own node.  Miners mining with OCEAN get non-custodial payouts directly from the coinbase transaction. The pool is compatible for miners to create decentralised blocks yet can also be used by miners that do not create their own block templates.</p></div>
+      <div class="glow-row"><div class="mini" data-net="sha256" data-kind="sv2y" data-pool="Braiins Pool" aria-hidden="true"></div><p><b class="yellow">Stratum V2 Compatible (yellow glow)</b> The block was mined by <b>Braiins</b>, a pool that lets its miners build their own block templates with their own node. Miners mining with Stratum V2 get custodial payouts by third-party pool operators. The pool is compatible for miners to create decentralised blocks yet can also be used by miners that do not create their own block templates.</p></div>
       <div class="glow-row"><div class="mini" data-net="sha256" data-kind="central" data-pool="Any other pool" aria-hidden="true"></div><p><b class="red">Centralised (red glow)</b> The pool builds the block template, so the pool decides which transactions go in and which stay out, and it pays out miners in the pool as a third-party service.</p></div>
     </section>
     <section><h4>Bitcoin BLAKE2b<small>BLAKE2b · our own Bitcoin Knots node</small></h4>
@@ -169,8 +170,8 @@
     monero:   { unit: 'nXMR/B', fee: 20, range: '20 - 320', size: '86 kB',  tx: '38',    h: '3,512,904' },
     dogecoin: { unit: 'koinu/B', fee: 1, range: '1 - 12',  size: '212 kB', tx: '641',   h: '6,402,177' },
   };
-  const BADGE = { p2pool: '<span class="datum-badge">◆ Decentralised</span>', verified: '<span class="datum-badge verified">✓ Decentralised</span>', compatible: '<span class="datum-badge">◆ DATUM Compatible</span>', central: '<span class="datum-badge central">Centralised</span>' };
-  const CLS = { p2pool: ' datum', verified: ' datum-verified', compatible: ' datum', central: ' datum-central' };
+  const BADGE = { p2pool: '<span class="datum-badge">◆ Decentralised</span>', verified: '<span class="datum-badge verified">✓ Decentralised</span>', compatible: '<span class="datum-badge">◆ DATUM Compatible</span>', sv2y: '<span class="datum-badge sv2 yellow">◆ Stratum V2 Compatible</span>', central: '<span class="datum-badge central">Centralised</span>' };
+  const CLS = { p2pool: ' datum', verified: ' datum-verified', compatible: ' datum', sv2y: ' datum-sv2', central: ' datum-central' };
   function build() {
     document.querySelectorAll('.learn .mini').forEach((el) => {
       const d = DATA[el.dataset.net], k = el.dataset.kind, coin = (window.__coins || {})[el.dataset.net];
