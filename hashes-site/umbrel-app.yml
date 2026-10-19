@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.158"
+version: "1.9.159"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -35,6 +35,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  The Decentralised (green glow) block is now also in the colour guide for Monero and Dogecoin.
   New wording for the Decentralised (green glow) explanation in the colour guide, on Bitcoin and Bitcoin BLAKE2b.
   Braiins Pool blocks on Bitcoin now glow yellow with a "Stratum V2 Compatible" label, and the colour guide has a new yellow glow block explaining it.
   The orange glow explanation now reads "DATUM Compatible (orange glow)" instead of "Stratum V2 or DATUM Compatible (orange glow)".
