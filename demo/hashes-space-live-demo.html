@@ -801,6 +801,14 @@
   .txt.hdr i { font-style: normal; color: rgba(255,255,255,.72); }
   .txt.hdr b { font-weight: 600; font-variant-numeric: tabular-nums; }
   @media (max-width: 640px) { .txt.hdr { font-size: 8px; padding: 6px 5px 4px; } .front:has(.cube-coin) .txt.hdr { padding-top: 16px; } .txt.hdr .opt { display: none; } .sortbars { height: 18px; } }
+  /* PHONE: the Block assembly animation of Monero and Dogecoin lists 6-7 fields in a 92 px block, so its last rows (the merkle root) ran under the byte bar and the values ran off the right edge:
+     smaller type, tighter lines and a slimmer bar make every field fit above it */
+  @media (max-width: 720px) {
+    .txt.hdr.xmrasm, .txt.hdr.hdrasm:not(.candasm) { padding-top: 17px; padding-bottom: 12px; gap: 0; }
+    .xmrasm .hf, .hdrasm:not(.candasm) .hf { font-size: 6.6px; line-height: 1.08; gap: 3px; }
+    .xmrasm .hb, .hdrasm:not(.candasm) .hb { top: 6px; right: 6px; font-size: 7.5px; }
+    .xmrasm ~ .hseg, .hdrasm:not(.candasm) ~ .hseg { bottom: 4px; height: 5px; left: 6px; right: 6px; }
+  }
   @media (prefers-reduced-motion: reduce) { .sortbars i { animation: none; transform: none; } }
   .datum-badge { display: inline-block; max-width: 100%; text-align: center; font: 600 10.5px/1.25 var(--sans); letter-spacing: .04em; text-transform: uppercase; color: #f7931a; border: 1px solid rgba(247,147,26,.55); background: rgba(247,147,26,.1); border-radius: 999px; padding: 4px 8px; }
   .strip .below .datum-badge { font-size: calc(10.5px * var(--k, 1)); letter-spacing: .02em; padding: 4px 7px; white-space: nowrap; }   /* one line, as wide as the block above it */
