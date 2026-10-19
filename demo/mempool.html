@@ -54,6 +54,7 @@
   .half { position: relative; display: flex; gap: 40px; min-width: 0; padding: 6px 40px 6px 20px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: rgba(160,170,230,.35) transparent; }
   .half { scroll-snap-type: x mandatory; scroll-padding: 0 40px 0 20px; }   /* blocks come to rest beside the divider, never half past it */
   .mined { scroll-padding-left: 48px; }
+  @media (min-width: 521px) { .strip > .half.projected { padding-top: 46px; margin-top: -40px; } }   /* room above the blocks for the label and the plate of the block being hashed (the half clips what sticks out); the row keeps its place */
   .strip .half.mined { padding-left: 56px; }   /* room between the fan and the newest block, where the bits of a new block come in */
   .mined > .block-wrap { scroll-snap-align: start; }
   .projected > .block-wrap { scroll-snap-align: end; }
@@ -97,8 +98,8 @@
   /* the height is a small plate on the block, in the faces and the lettering of the block itself */
   .height b { display: inline-block; padding: 3px 8px; border-radius: 3px; background: #232838; border: 1px solid rgba(255,255,255,.10); border-top-color: rgba(255,255,255,.16);
     box-shadow: -2px 2px 0 0 rgba(25,28,39,.9); font: 600 12.5px/1.15 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: .01em; color: #e8ebf5; }
-  .mining .above .height b { padding: 0 5px; font-size: inherit; line-height: 1.2; letter-spacing: .03em; box-shadow: -1px 1px 0 0 rgba(25,28,39,.9); }   /* the same plate as on the mined blocks, but no taller than the lettering beside it, so the animations keep their places */
-  .mining .above { margin-bottom: -1px; display: flex; align-items: center; gap: 4px 6px; justify-content: center; width: 0; overflow: visible; white-space: nowrap; color: var(--text); font-weight: 600; font-size: calc(12px * var(--k, 1)); letter-spacing: .06em; text-transform: uppercase; }   /* one line, as wide as the block it sits on */
+  .mining .above { height: 1.3em; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px;   /* one line high, as before: the plate of the height grows upward, so the block keeps its place */
+    width: 0; overflow: visible; white-space: nowrap; color: var(--text); font-weight: 600; font-size: calc(12px * var(--k, 1)); letter-spacing: .06em; text-transform: uppercase; }   /* one line, as wide as the block it sits on */
   /* 3D block: front face + mempool-style dark top and left faces */
   .cube { position: relative; width: var(--s); height: var(--s); margin: var(--d) var(--d) 0 0; }
   .face { position: absolute; }
@@ -1043,7 +1044,8 @@
     .strip .half.mined { gap: 8px; padding: 6px; scroll-padding: 0 6px; scrollbar-width: none; } .strip .half.mined::-webkit-scrollbar { display: none; }
     .strip .half.mined > .block-wrap { scroll-snap-align: start; }
     .projected .above { min-height: 26px; }
-    .strip .mining .above { margin-bottom: -6px; width: 100%; white-space: normal; flex-wrap: wrap; align-items: flex-end; line-height: 1.15; overflow-wrap: normal; }
+    .strip .mining .above .height b { padding: 0 5px; font-size: inherit; line-height: 1.2; letter-spacing: .03em; box-shadow: -1px 1px 0 0 rgba(25,28,39,.9); }   /* on a phone the plate is no taller than the lettering beside it, so the animations keep their places */
+    .strip .mining .above { height: auto; justify-content: center; flex-direction: row; gap: 4px 6px; margin-bottom: -6px; width: 100%; white-space: normal; flex-wrap: wrap; align-items: flex-end; line-height: 1.15; overflow-wrap: normal; }
     .strip .above, .strip .below, .strip .datum-badge { overflow-wrap: normal; word-break: normal; hyphens: none; }
     .strip .below { max-width: 100%; }
     .strip .below .datum-badge { white-space: normal; font-size: 9px; line-height: 1.2; letter-spacing: 0; padding: 3px 4px; }
