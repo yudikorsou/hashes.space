@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.151"
+version: "1.9.152"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -35,6 +35,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  The Braiins logo beside its pool name is now smaller so it fits like the other pool logos.
   Mining pool pages on Bitcoin now show the pool logo beside the name for ViaBTC, AntPool, SpiderPool, MARA, Luxor, OCEAN, BTC.com, Braiins and Binance Pool, with transparent backgrounds.
   The F2Pool logo now sits beside the name on its mining pool page on Bitcoin, Bitcoin BLAKE2b and Dogecoin.
   Phone: on a mining pool's page the blocks no longer run into each other: a long badge such as Datum Compatible now wraps inside its block instead of widening it, which had pushed the cube out of place and under the next block.
