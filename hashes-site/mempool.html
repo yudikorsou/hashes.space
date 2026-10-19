@@ -5915,6 +5915,18 @@ window.__coins = COIN_LOGOS;
   loadMining();
   renderNetworks();
   renderProjected();
+  // open the page with #test-block to see the show of a mined block at once, over and over: a made-up block on top of the chain, taken away again (nothing else changes)
+  if (location.hash === '#test-block') {
+    const demoBlock = () => {
+      const c = chain(); if (!c.blocks.length) return;
+      const top = c.blocks[0], hex = '0123456789abcdef'; let h = '0'.repeat((top.hash.match(/^0*/) || [''])[0].length);
+      while (h.length < 64) h += hex[Math.random() * 16 | 0];
+      const fake = { ...top, height: top.height + 1, hash: h, timestamp: Math.floor(Date.now() / 1000) };
+      c.blocks = [fake, ...c.blocks].slice(0, 8); renderMined(true);
+      setTimeout(() => { c.blocks = c.blocks.filter((b) => b !== fake); renderMined(false); }, 9000);
+    };
+    setTimeout(demoBlock, 3000); setInterval(demoBlock, 14000);
+  }
   renderMined(false);
   telemetry();
   // start on Find ASIC: pick a miner from the ones powered on in the local network
