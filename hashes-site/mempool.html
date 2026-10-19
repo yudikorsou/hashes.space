@@ -5746,7 +5746,7 @@ window.__coins = COIN_LOGOS;
   async function fetchPoolBlocks(name, slug) {
     const net = netId, key = net + '|' + name.toLowerCase(); if (poolBlocksBusy[key]) return;
     poolBlocksBusy[key] = true; poolBlocksAt[key] = Date.now(); if (poolBlocks[key] === undefined) poolBlocks[key] = [];
-    const map = (r) => (Array.isArray(r) ? r : []).map((b) => ({ height: b.height, hash: b.id, timestamp: b.timestamp, txCount: b.tx_count, size: b.size, weight: b.weight, medianFee: b.extras?.medianFee, feeRange: b.extras?.feeRange?.length ? b.extras.feeRange : [0, 0] }));
+    const map = (r) => (Array.isArray(r) ? r : []).map((b) => ({ height: b.height, hash: b.id, timestamp: b.timestamp, txCount: b.tx_count, size: b.size, weight: b.weight, medianFee: b.extras?.medianFee ?? 0, feeRange: b.extras?.feeRange?.length ? b.extras.feeRange : [0, 0] }));
     const again = () => netId === net && poolView && poolView.toLowerCase() === name.toLowerCase();
     let full = net === 'sha256' || net === 'blake2b', prev = -1;
     try {
