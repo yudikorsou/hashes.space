@@ -152,7 +152,7 @@
     <section><h4>Monero<small>RandomX · our own Monero node</small></h4>
       <p>A Monero block never names its pool, so the glow comes from how the block reward was paid.</p>
       <div class="glow-row"><div class="mini" data-net="monero" data-kind="verified" data-pool="Solo miner" aria-hidden="true"></div><p><b class="green">Decentralised (green glow)</b> Decentralised blocks are blocks that are constructed by solominers, a decentralised peer-to-peer network of nodes that includes filters for CSAM and other illicit/illegal content. These miners construct their own block templates by running their own node and receive non-custodial payouts directly from the coinbase transaction.</p></div>
-      <div class="glow-row"><div class="mini" data-net="monero" data-kind="p2pool" data-pool="P2Pool" aria-hidden="true"></div><p><b class="orange">Decentralised (orange glow)</b> The block was mined on <b>P2Pool</b>. P2Pool is a decentralised pool: every miner runs their own Monero node and builds their own block, and the reward is paid straight to all the miners inside the block itself. The blocks on P2Pool do not include filters for CSAM or illicit/illegal content.</p></div>
+      <div class="glow-row"><div class="mini" data-net="monero" data-kind="p2pool" data-pool="P2Pool" aria-hidden="true"></div><p><b class="orange">Decentralised (orange glow)</b> The block was mined on <b>P2Pool</b>. P2Pool is a decentralised pool: every miner runs their own Monero node and builds their own block, and the reward is paid straight to all the miners inside the block itself. Monero nodes do not include filters for CSAM or illicit/illegal content.</p></div>
       <div class="glow-row"><div class="mini" data-net="monero" data-kind="central" data-pool="" aria-hidden="true"></div><p><b class="red">Centralised (red glow)</b> A Monero block that is mined by a <b>centralised pool</b>. The reward is paid to a single address, the pool, which builds the block template and pays its miners as a third-party service.</p></div>
     </section>
     <section><h4>Dogecoin<small>Scrypt · our own Dogecoin node</small></h4>
@@ -172,7 +172,7 @@
     monero:   { unit: 'nXMR/B', fee: 20, range: '20 - 320', size: '86 kB',  tx: '38',    h: '3,512,904' },
     dogecoin: { unit: 'koinu/B', fee: 1, range: '1 - 12',  size: '212 kB', tx: '641',   h: '6,402,177' },
   };
-  const BADGE = { p2pool: '<span class="datum-badge">◆ Decentralised</span>', verified: '<span class="datum-badge verified">✓ Decentralised</span>', compatible: '<span class="datum-badge">◆ DATUM Compatible</span>', sv2y: '<span class="datum-badge sv2 yellow">◆ Stratum V2 Compatible</span>', central: '<span class="datum-badge central">Centralised</span>' };
+  const BADGE = { p2pool: '<span class="datum-badge">◆ P2Pool</span>', verified: '<span class="datum-badge verified">✓ Decentralised</span>', compatible: '<span class="datum-badge">◆ DATUM Compatible</span>', sv2y: '<span class="datum-badge sv2 yellow">◆ Stratum V2 Compatible</span>', central: '<span class="datum-badge central">Centralised</span>' };
   const CLS = { p2pool: ' datum', verified: ' datum-verified', compatible: ' datum', sv2y: ' datum-sv2', central: ' datum-central' };
   function build() {
     document.querySelectorAll('.learn .mini').forEach((el) => {
