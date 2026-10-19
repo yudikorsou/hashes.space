@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.155"
+version: "1.9.156"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -35,6 +35,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  The orange glow explanation now reads "DATUM Compatible (orange glow)" instead of "Stratum V2 or DATUM Compatible (orange glow)".
   Mining pool pages on Dogecoin now show the pool logo beside the name for ViaBTC, AntPool, Luxor Labs, NiceHash, EMCD, Mining Dutch, Binance Pool and KuPool, with transparent backgrounds.
   The DxPool and CONVOY logos now sit beside the pool name on their mining pool pages on Bitcoin BLAKE2b, with transparent backgrounds.
   The Foundry USA logo now sits beside its name on its mining pool page on Bitcoin.
