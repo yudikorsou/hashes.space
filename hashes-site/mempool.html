@@ -949,6 +949,9 @@
   .pool-info dd { color: var(--text); font: 400 14px/1.5 var(--sans); overflow-wrap: anywhere; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
   .pool-info dd.mono, .pool-info .mono { font: 400 13px/1.6 var(--mono); letter-spacing: .01em; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; word-break: break-all; }
   .pool-info dd.col { display: grid; gap: 6px; justify-items: start; }
+  .pool-info .pi-batch { width: 100%; display: grid; gap: 6px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(11, 13, 23, .45); }
+  .pool-info .pi-batch summary { cursor: pointer; color: var(--text); font: 500 13.5px/1.4 var(--sans); }
+  .pool-info .pi-batch[open] { max-height: 340px; overflow: auto; }
   .pool-info .pi-pay { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
   .pool-info .pi-pay span { color: var(--muted); font: 400 12.5px/1.4 var(--sans); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .pool-info .pi-wait { color: var(--muted); font-style: normal; }
@@ -5667,8 +5670,9 @@ window.__coins = COIN_LOGOS;
     const waiting = site && b.hash && got == null, failed = got === false;
     const coin = got ? `<span class="mono">${esc(got.coinbaseText || '-')}</span>` : waiting ? '<em class="pi-wait">Reading the coinbase from your explorer…</em>' : failed ? '<em class="pi-wait">Your explorer did not answer with the coinbase. Update the explorer app.</em>' : '';
     const paid = got ? (got.paidTo?.length ? got.paidTo.map((x) => `<div class="pi-pay"><span class="mono">${esc(x.address)}</span><span>${(x.sats / 1e8).toLocaleString('en-US', { maximumFractionDigits: 8 })} ${esc(tk)}</span></div>`).join('') : '<span class="pi-wait">no payout address in the coinbase</span>') : '';
+    const batches = got && got.payouts?.length ? got.payouts.map((x) => `<details class="pi-batch"><summary>${fmt(x.count)} addresses paid · ${(x.sats / 1e8).toLocaleString('en-US', { maximumFractionDigits: 8 })} ${esc(tk)} · <span class="mono">${esc(x.txid.slice(0, 10))}…</span></summary>${x.outputs.map((y) => `<div class="pi-pay"><span class="mono">${esc(y.address)}</span><span>${(y.sats / 1e8).toLocaleString('en-US', { maximumFractionDigits: 8 })} ${esc(tk)}</span></div>`).join('')}</details>`).join('') : '';
     box.innerHTML = `<div class="pi-head"><p class="pi-title"><small>Block ${fmt(b.height)}${when ? ' · ' + when : ''}</small><b>Mining</b></p><button type="button" class="pi-x" id="pool-info-x" aria-label="Close the block information">×</button></div>
-      <dl>${row('Pool', `${esc(name)}${d ? DATUM_BADGE[d] : ''}`)}${miner}${row('Coinbase text', coin)}${row('Paid to', paid, 'col')}${row('Reward', got && got.reward ? `${(got.reward / 1e8).toLocaleString('en-US', { maximumFractionDigits: 8 })} ${esc(tk)}` : '')}${row('Transactions', b.txCount ? fmt(b.txCount) : '')}</dl>
+      <dl>${row('Pool', `${esc(name)}${d ? DATUM_BADGE[d] : ''}`)}${miner}${row('Coinbase text', coin)}${row('Paid to', paid, 'col')}${row('Payout transactions', batches, 'col')}${row('Reward', got && got.reward ? `${(got.reward / 1e8).toLocaleString('en-US', { maximumFractionDigits: 8 })} ${esc(tk)}` : '')}${row('Transactions', b.txCount ? fmt(b.txCount) : '')}</dl>
       ${href ? `<a class="pi-open" href="${href}" target="_blank" rel="noopener">Open the full block page ↗</a>` : ''}`;
     const was = box.hidden; box.hidden = false;
     $('pool-info-x').addEventListener('click', () => { poolSel = null; showPoolInfo(false); rail.querySelector('.block-wrap')?.focus?.({ preventScroll: true }); });

@@ -951,7 +951,20 @@ def block_mining(ident):
         a = address(o["script"])
         if a and valid_address(a):
             paid[a] = paid.get(a, 0) + o["value"]
-    return {"id": h, "height": b["height"], "timestamp": b["time"], "pool": b["pool"], "miner": "",
+    # a pool pays its miners out in batch transactions inside the blocks it mines: every transaction that pays ten or more outputs, with each address it pays
+    payouts = []
+    for t in b["txs"][1:]:
+        if len(t["vout"]) < 10:
+            continue
+        outs = {}
+        for o in t["vout"]:
+            a = address(o["script"])
+            if a and valid_address(a):
+                outs[a] = outs.get(a, 0) + o["value"]
+        if len(outs) >= 10:
+            payouts.append({"txid": t["txid"], "count": len(outs), "sats": sum(outs.values()), "outputs": [{"address": a, "sats": v} for a, v in sorted(outs.items(), key=lambda kv: -kv[1])[:400]]})
+    payouts.sort(key=lambda x: -x["count"])
+    return {"id": h, "height": b["height"], "timestamp": b["time"], "pool": b["pool"], "miner": "", "payouts": payouts[:10],
             "coinbaseText": "".join(c if 32 <= ord(c) < 127 else "\u00b7" for c in text), "coinbaseRaw": raw,
             "reward": sum(o["value"] for o in cb["vout"]), "paidTo": [{"address": a, "sats": v} for a, v in paid.items()]}
 
