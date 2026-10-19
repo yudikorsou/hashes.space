@@ -1026,9 +1026,9 @@
      than a miniature: the strip is wider than the phone and swipes sideways. Scaled with transform (the same on iOS Safari and Chrome; CSS zoom is not).
      444 + 73 + 236 = 753 px at full size. */
   @media (max-width: 520px) {
-    .strip { --s: 92px; --d: 14px; --z: .8; --H: 232px; grid-template-columns: calc(444px * var(--z)) calc(73px * var(--z)) calc(236px * var(--z)); grid-template-rows: auto calc(var(--H) * var(--z)); justify-content: start; column-gap: 0; padding: 18px 12px 10px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .strip { --s: 92px; --d: 14px; --z: .55; --H: 232px; grid-template-columns: calc(444px * var(--z)) calc(73px * var(--z)) calc(236px * var(--z)); grid-template-rows: auto calc(var(--H) * var(--z)); justify-content: start; column-gap: 0; padding: 18px 12px 10px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     .strip::-webkit-scrollbar { display: none; }
-    @media (min-width: 400px) { .strip { --z: .86; } } @media (min-width: 440px) { .strip { --z: .92; } }
+    @media (min-width: 375px) { .strip { --z: .59; } } @media (min-width: 400px) { .strip { --z: .63; } } @media (min-width: 420px) { .strip { --z: .67; } } @media (min-width: 440px) { .strip { --z: .71; } }
     .strip > .half, .strip > .gate { transform: scale(var(--z)); transform-origin: 0 0; align-self: start; justify-self: start; }
     .strip > .strip-head { width: auto; max-width: none; font-size: 10.5px; letter-spacing: .08em; margin: 0 0 12px; justify-self: center; }
     .strip > .strip-head.left, .strip > .strip-head.right { margin-left: 0; margin-right: 0; }
