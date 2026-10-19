@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-dogecoin-explorer
 category: crypto
 name: Dogecoin Explorer
-version: "1.7.3"
+version: "1.7.4"
 tagline: A Dogecoin block explorer on your own Dogecoin node
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/frontend/public/coins/dogecoin.png
 description: >-
@@ -33,6 +33,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Fix: the blocks of a pool did not load on a Dogecoin pool profile (Dogecoin Core wants a true/false when its blocks are read, and the pool lookup sent a number).
   Pool profiles: the block lookup now also lists the pool's payout transactions in the block (every transaction paying ten or more addresses, with each address and amount), next to the address the block reward went to.
   New /api/v1/mining/block/<id>: one block's pool, coinbase text and every payout address with its amount, so a click on a block of a pool profile on hashes.space shows the payout addresses.
   Block page: a new Paid to card lists every address the block reward was paid to (all outputs of the block's first transaction, with the amount and share of each, however many a pool pays).

@@ -531,7 +531,7 @@ def pool_blocks(slug):
     for i in range(0, len(todo), 100):
         chunk = todo[i:i + 100]
         hashes = rpc_batch([("getblockhash", [h]) for h in chunk])
-        blocks = rpc_batch([("getblock", [bh, 1]) for bh in hashes if bh])
+        blocks = rpc_batch([("getblock", [bh, True]) for bh in hashes if bh])
         by_hash = {b["hash"]: b for b in blocks if b}
         for h, bh in zip(chunk, hashes):
             b = by_hash.get(bh)
