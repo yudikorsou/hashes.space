@@ -988,13 +988,19 @@ def block_mining(ident):
     for t in b["txs"][1:]:
         if len(t["vout"]) < 10:
             continue
-        outs = {}
-        for o in t["vout"]:
-            a = address(o["script"])
+        try:
+            f = flow_of(t, prev_outputs([i["prev"] for i in t["vin"]]))
+        except Exception:  # noqa: BLE001
+            f = flow_of(t)
+        outs, back = {}, {}
+        for o in f["outs"]:
+            a = o["addr"]
             if a and valid_address(a):
-                outs[a] = outs.get(a, 0) + o["value"]
+                bucket = back if o.get("change") else outs
+                bucket[a] = bucket.get(a, 0) + o["value"]
         if len(outs) >= 10:
-            payouts.append({"txid": t["txid"], "count": len(outs), "sats": sum(outs.values()), "outputs": [{"address": a, "sats": v} for a, v in sorted(outs.items(), key=lambda kv: -kv[1])[:400]]})
+            payouts.append({"txid": t["txid"], "count": len(outs), "sats": sum(outs.values()), "change": [{"address": a, "sats": v} for a, v in back.items()],
+                            "outputs": [{"address": a, "sats": v} for a, v in sorted(outs.items(), key=lambda kv: -kv[1])[:400]]})
     payouts.sort(key=lambda x: -x["count"])
     return {"id": h, "height": b["height"], "timestamp": b["time"], "pool": b["pool"], "miner": "", "payouts": payouts[:10],
             "coinbaseText": "".join(c if 32 <= ord(c) < 127 else "\u00b7" for c in text), "coinbaseRaw": raw,
