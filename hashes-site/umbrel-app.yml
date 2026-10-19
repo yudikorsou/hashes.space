@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.140"
+version: "1.9.141"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -35,6 +35,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Fix: the block hash animation of a new block did not play when the node sent the new block inside its list of blocks (instead of as a block of its own), which is how your own explorers can send it. A higher tip on a live chain now always counts as a new block.
   Fix: on a live chain the block hash animation of a new block could be cut off, because the page draws the blocks again a few times when a block arrives (the new block then showed at once). The show now carries on through those redraws.
   Main page: when a new block is mined, its block hash (with the leading zeros lit up) now comes out of the fan, moves to the new block, falls apart into its characters, and these build the block, on the web version and on phones.
   Phones: the block number under "Hashing now on" now sits in the same plate, with the same lining and size, as the numbers on the mined blocks; the animations, the fan and the blocks keep their places.

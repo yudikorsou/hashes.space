@@ -3403,6 +3403,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   // one message of the live stream (a websocket frame, or an answer of your own node): blocks, new block, mempool blocks
   function applyLive(id, c, msg, onLive) {
     let newBlock = false;
+    const wasLive = c.live, prevTip = c.tipHeight, prevTop = c.blocks[0]?.hash;
     if (Array.isArray(msg.blocks) && msg.blocks.length) {
       c.blocks = msg.blocks.map(mapBlock).sort((a, b) => b.height - a.height).slice(0, 8);
       c.tipHeight = c.blocks[0].height;
@@ -3413,6 +3414,8 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
       newBlock = true;
       if (typeof window.onLiveBlock === 'function') { try { window.onLiveBlock(id, c.blocks[0]); } catch {} }
     }
+    // a node can also send the new block inside the list of blocks (not as a block of its own): a higher tip on a chain that was live is a new block too
+    if (!newBlock && wasLive && c.blocks[0] && c.blocks[0].hash !== prevTop && c.tipHeight > prevTip) newBlock = true;
     if (Array.isArray(msg['mempool-blocks'])) {
       c.projected = padProjected(msg['mempool-blocks'].slice(0, 6).map((b, index) => ({ index, nTx: b.nTx, vsize: c.doge ? b.blockSize : b.blockVSize, bytes: c.doge ? b.blockSize : undefined, medianFee: b.medianFee,
         feeRange: b.feeRange?.length ? b.feeRange : [b.medianFee, b.medianFee], totalFees: b.totalFees })), c);
