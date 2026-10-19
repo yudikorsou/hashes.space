@@ -184,6 +184,13 @@
   .pool-info .pi-open:hover { text-decoration: underline; }
   .pool-info .datum-badge { font-size: 11px; padding: 4px 8px; white-space: nowrap; }
   @media (max-width: 520px) { .pool-info { padding: 14px 16px 14px; border-radius: 22px; } .pool-info dl { grid-template-columns: minmax(0, 1fr); } .pool-info dt { padding: 10px 0 0; border-bottom: 0; font-size: 12px; } .pool-info dd { padding: 2px 0 10px; } }
+  /* on a phone each payout is an address that wraps inside the box, with its amount under it */
+  @media (max-width: 720px) {
+    .pool-info dd, .pool-info dd.col { min-width: 0; max-width: 100%; }
+    .pool-info .pi-pay { display: grid; gap: 1px; width: 100%; min-width: 0; padding: 4px 0; }
+    .pool-info .pi-pay span { white-space: normal; min-width: 0; max-width: 100%; }
+    .pool-info .pi-pay span.mono { font-size: 12.5px; line-height: 1.45; overflow-wrap: anywhere; word-break: break-all; }
+  }
   .pool-empty { flex: 1 0 100%; grid-column: 1 / -1; margin: 0; text-align: center; color: var(--muted); font: 400 13.5px/1.6 var(--sans); max-width: 60ch; justify-self: center; }
   /* the page that lists every mining pool, to pick one */
   .pools-find input:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
