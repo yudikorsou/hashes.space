@@ -1579,7 +1579,7 @@
   }
   // ---- the pool information of one block: click a block on a pool's page and a Mining card opens under the row (no new tab) ----
   var poolSel = null, poolSelFor = '', poolBlockData = {}, poolInfo = {};
-  const INFO_SITE = (net) => (net === 'sha256' || net === 'blake2b') ? MINING_SITES[net] : null;   // these two explorers answer /api/v1/mining/block/<hash>
+  const INFO_SITE = (net) => (net === 'sha256' || net === 'blake2b' || net === 'dogecoin') ? MINING_SITES[net] : null;   // these two explorers answer /api/v1/mining/block/<hash>
   function showPoolInfo(open) {
     const box = $('pool-info'), rail = $('pool-blocks'); if (!box || !rail) return;
     rail.querySelectorAll('.block-wrap[data-bk]').forEach((el) => { const on = el.dataset.bk === String(poolSel); el.classList.toggle('sel', on); el.setAttribute('aria-expanded', on); });

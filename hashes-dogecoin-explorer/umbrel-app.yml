@@ -33,6 +33,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  New /api/v1/mining/block/<id>: one block's pool, coinbase text and every payout address with its amount, so a click on a block of a pool profile on hashes.space shows the payout addresses.
   Block page: a new Paid to card lists every address the block reward was paid to (all outputs of the block's first transaction, with the amount and share of each, however many a pool pays).
   New /api/v1/mining/pool/<pool>/blocks: the blocks a pool mined in the last day, so a Dogecoin pool profile on hashes.space shows the blocks of the pool (and a click on a block opens its details).
   Mining statistics now follow Dogecoin's DigiShield: difficulty is retargeted at every block, so there is no difficulty period to count. The new period "blocks" (/api/v1/mining/{hashrate,pools,pool-hashrate,solo}/blocks) reads the last 1,440 blocks, takes each block's hashrate from its own difficulty (difficulty x 2^32 over the 60 s target), and gives every mining pool and the solo miners their share of those blocks times the median per-block hashrate.

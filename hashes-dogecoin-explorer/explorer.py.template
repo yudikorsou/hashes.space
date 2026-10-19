@@ -13,6 +13,7 @@ transactions and the mempool. Serves:
   /api/blocks/tip/height
   /fee-sorting, /coinbase-merkle, /block-assembly, /block-candidate   the four blocks of the Find Mempool page, one page each (and as .json): the block your node would build
   /api/v1/mining/hashrate/<period>  global hashrate and difficulty, from your node (period: blocks, 24h, 14d, 1m, 6m, 1y; "blocks" = the last 1,440 blocks, read with DigiShield's per-block difficulty)
+  /api/v1/mining/block/<id>         one block's pool, coinbase text and every payout address, for the pool page on hashes.space
   /api/v1/mining/pool/<slug>/blocks the blocks one pool mined in the last day (1,440 blocks), for the pool page on hashes.space
   /api/v1/mining/pools/<period>     blocks per mining pool over the period (a sample of the blocks for the long ones)
   /api/v1/mining/pool-hashrate/<period>  the hashrate of the mining pools together: the network's hashrate times the share of blocks that pools mined
@@ -935,6 +936,26 @@ def home():
 TX_PAGE = 20
 
 
+def block_mining(ident):
+    """the pool information of one block, for the pool page on hashes.space (the same shape as the Bitcoin explorers answer): the pool, the text in the coinbase
+    and every address the block reward was paid to, with the amount"""
+    h = rpc("getblockhash", int(ident)) if ident.isdigit() else ident
+    if not HEX64.fullmatch(h):
+        raise ValueError("not a block")
+    b = block_by_hash(h)
+    cb = b["txs"][0]
+    raw = b["coinbaseHex"]
+    text = bytes.fromhex(raw).decode("latin-1")
+    paid = {}
+    for o in cb["vout"]:
+        a = address(o["script"])
+        if a and valid_address(a):
+            paid[a] = paid.get(a, 0) + o["value"]
+    return {"id": h, "height": b["height"], "timestamp": b["time"], "pool": b["pool"], "miner": "",
+            "coinbaseText": "".join(c if 32 <= ord(c) < 127 else "\u00b7" for c in text), "coinbaseRaw": raw,
+            "reward": sum(o["value"] for o in cb["vout"]), "paidTo": [{"address": a, "sats": v} for a, v in paid.items()]}
+
+
 def payout_card(cb):
     """every output of the block's first transaction: all the addresses the block reward was paid to (a pool can pay many), each with its amount"""
     outs = [(address(o["script"]), o["value"]) for o in cb["vout"]]
@@ -1811,6 +1832,9 @@ class Handler(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/api/v1/mining/pool/([a-z0-9-]+)/blocks", path)
             if m:
                 return self.json(pool_blocks(m.group(1)), 30)
+            m = re.fullmatch(r"/api/v1/mining/block/([0-9]+|[0-9a-fA-F]{64})", path)
+            if m:
+                return self.json(block_mining(m.group(1)), 3600)
             m = re.fullmatch(r"/api/v1/mining/(hashrate|pools|pool-hashrate|solo)/(\w+)", path)
             if m:
                 data = _mining[m.group(1)].get(m.group(2))
