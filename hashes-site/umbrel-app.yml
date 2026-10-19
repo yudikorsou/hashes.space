@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.128"
+version: "1.9.129"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -35,6 +35,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Phones: the strip is sized again for wider phones, so the animations, the fan and the newest block of "The blockchain" are all in view when the page opens.
   Phones: the strip is a little smaller again so the newest block of "The blockchain" is already in view when the page opens; swipe sideways for the rest.
   Phones: the strip "Inside the miners" and "The blockchain" stays one row but is now much bigger (about 70% larger) and swipes sideways.
   Dogecoin pool profiles: a payout transaction now says how many miners were paid and the real total they received; the change that goes back to the pool's own wallet is listed apart (and left out of the total).
