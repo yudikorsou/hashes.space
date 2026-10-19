@@ -1751,3 +1751,46 @@
     }
     requestAnimationFrame(frame);
   })();
+
+  // ---------- "Next block in approx.": the average wait for the next block, counted down from the last one ----------
+  // The explorers answer /api/v1/mining/next-block: the pace of the last blocks (their work per second, newest blocks weigh most)
+  // against the work the next block takes. Block finding is a chance process (memoryless), so this is an average, never a promise.
+  const NEXT_TARGET = { sha256: 600, blake2b: 600, dogecoin: 60, monero: 120 };
+  const nextBy = {};   // net -> { data, tried }
+  function nextWhen(net) {
+    const c = chains[net], tipB = c && c.blocks && c.blocks[0]; if (!tipB) return null;
+    let t = +tipB.timestamp; if (t > 1e12) t /= 1000;
+    const nb = nextBy[net], d = nb && nb.data, target = NEXT_TARGET[net] || 600;
+    let mean, exact = false;
+    if (d && d.meanSeconds > 0) { mean = d.meanSeconds; exact = d.tip === tipB.height; }
+    else {   // no explorer answer: the gaps between the blocks this page shows, leaning on the chain's target while they are few
+      const ts = c.blocks.map((b) => (+b.timestamp > 1e12 ? +b.timestamp / 1000 : +b.timestamp)).filter((x) => x > 0).sort((x, y) => y - x);
+      const gaps = ts.length > 1 ? ts[0] - ts[ts.length - 1] : 0, n = Math.max(0, ts.length - 1);
+      mean = (gaps + 3 * target) / (n + 3);
+    }
+    mean = Math.min(Math.max(mean, target / 10), target * 10);
+    return { t, mean, at: t + mean, from: d ? (exact ? 'node' : 'old') : 'page' };
+  }
+  const fmtWait = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
+  async function loadNext(net) {
+    const nb = nextBy[net] || (nextBy[net] = {}); const now = Date.now();
+    if (nb.busy || now - (nb.tried || 0) < 5000) return; nb.busy = true; nb.tried = now;
+    try {
+      const hosts = [MINING_SITES[net], MINING_FALLBACK[net]].filter(Boolean); let r = null;
+      for (const h of hosts) { try { r = await getJson(h, '/next-block', 8000); if (r && r.meanSeconds > 0) break; r = null; } catch { /* the next host */ } }
+      if (r) { nb.data = r; nb.tried = Date.now(); nb.ok = true; } else nb.tried = Date.now() + 55000;   // none answers (an explorer not updated yet): the page's own estimate, asked again in a minute
+    } finally { nb.busy = false; }
+  }
+  function renderNext() {
+    const el = $('next-line'); if (!el) return;
+    const w = view === 'dashboard' && !chains[netId]?.connecting ? nextWhen(netId) : null;
+    if (!w) { el.hidden = true; return; }
+    const nb = nextBy[netId] || {}, chain = chains[netId];
+    if (chain.live && (!nb.tried || Date.now() - nb.tried > 60000 || (nb.data && nb.data.tip !== chain.blocks[0].height))) loadNext(netId);
+    const left = w.at - Date.now() / 1000;
+    el.hidden = false;
+    el.innerHTML = left > 0 ? `Next block in approx. <b>${fmtWait(left)}</b>` : `Next block <b>any moment now</b>`;
+    const src = w.from === 'node' ? `from the pace of the last ${nb.data.blocksCounted} blocks and the difficulty of the next one` : w.from === 'old' ? 'from the pace of the last blocks (updating)' : 'a rough estimate from the blocks shown here';
+    el.title = `On average a block takes about ${fmtWait(w.mean)} to find now, ${src}. Blocks are found by chance, so the real wait can be much shorter or longer than this timer.`;
+  }
+  setInterval(renderNext, 1000); renderNext();

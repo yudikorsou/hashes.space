@@ -19,6 +19,7 @@ Reads everything from the node's RPC, pruned or not, and serves:
   /api/v1/mining/pool/<slug>/blocks   the latest blocks of one pool (the page's pool view); .../blocks/epoch: every block of the pool since the last difficulty adjustment, with fees
   /api/v1/mining/block/<hash|height>  the pool information of one block: pool, coinbase text and who the reward was paid to (the pool page on hashes.space opens it)
   /api/v1/difficulty-adjustment       where the chain is in its difficulty period, and the change the period is heading for
+  /api/v1/mining/next-block           when the next block is expected: the average wait, worked out from the pace of the last 288 blocks and the next block's difficulty
   /api/v1/fees/recommended            fastest / half-hour / hour / economy / minimum fee rates, from your own mempool
   /api/v1/halving                     blocks and time to the next halving
   /api/v1/network                     the node: version, peers, mempool size and minimum fee, disk use, pruning
@@ -42,6 +43,7 @@ import hashlib
 import html
 import http.client
 import json
+import math
 import os
 import re
 import struct
@@ -1118,6 +1120,65 @@ def difficulty_adjustment():
     return {"progressPercent": round(done / EPOCH * 100, 2), "difficultyChange": round(change, 2), "estimatedRetargetDate": int((t_tip + left * avg) * 1000),
             "remainingBlocks": left, "remainingTime": int(left * avg * 1000), "previousRetarget": None if prev is None else round(prev, 2),
             "previousTime": t_start, "nextRetargetHeight": start + EPOCH, "timeAvg": int(avg * 1000), "expectedBlocks": round((t_tip - t_start) / 600.0, 1) if done else 0}
+
+
+
+# ---------- the next block: when it is expected ----------
+# Blocks are found by chance (every hash is an independent try), so no node can know the moment; the average wait is what can be worked out, and the
+# better the pace of the miners is known, the better that average is. It is estimated from several things together:
+#   1. the real pace of the miners: the hashes the last blocks took, over the time they took, the newest counting most (the weight halves every NEXT_HALF blocks)
+#      and the block timestamps taken end to end, so one block with a wrong clock does no harm
+#   2. the difficulty of the block that is being mined now (not the last one's): at a Bitcoin retarget it follows from the period's pace, on a chain that
+#      retargets every block it is the node's own number for the next block
+#   3. the chain's target, as a limit: an average outside a tenth to ten times the target is not believed
+# The block that comes next takes `w_next` hashes at that pace, so the average wait is w_next / pace. The error of the pace shrinks with the blocks that count.
+def next_block_estimate(blocks, w_next, half):
+    """blocks: [(time, hashes the block took)], oldest first. Returns (average wait in seconds, relative error, blocks that count) or None."""
+    num = den = wsum = w2 = 0.0
+    n = len(blocks)
+    for j in range(1, n):
+        wt = 0.5 ** ((n - 1 - j) / half)
+        num += wt * blocks[j][1]
+        den += wt * (blocks[j][0] - blocks[j - 1][0])
+        wsum += wt
+        w2 += wt * wt
+    if num <= 0 or den <= 0 or w_next <= 0:
+        return None
+    n_eff = wsum * wsum / w2 if w2 else 0.0
+    return w_next / (num / den), (1 / math.sqrt(n_eff) if n_eff > 0 else 1.0), n_eff
+
+
+def next_block_answer(chain, tip, last_time, mean, err, n_eff, window, target, change, retarget):
+    mean = max(target / 10.0, min(target * 10.0, mean))
+    return {"chain": chain, "tip": tip, "lastBlockTime": last_time, "targetSeconds": target, "meanSeconds": round(mean, 1),
+            "medianSeconds": round(mean * 0.6931, 1), "relativeError": round(err, 3), "blocksCounted": int(n_eff), "windowBlocks": window,
+            "nextDifficultyChange": round(change, 2), "retargetNext": retarget, "updated": int(time.time())}
+
+
+NEXT_WINDOW, NEXT_HALF, TARGET_SECONDS = 288, 60.0, 600       # two days of blocks looked at; the weight of a block halves every 60 blocks
+_next = {"at": 0.0, "data": None}
+_next_lock = threading.Lock()
+
+
+def next_block():
+    with _next_lock:
+        if _next["data"] and time.time() - _next["at"] < 15:
+            return _next["data"]
+    tip = int(NODE.call("getblockcount"))
+    heads = [STATS.header(h) for h in range(max(1, tip - NEXT_WINDOW + 1), tip + 1)]
+    blocks = [(h[0], float(h[2])) for h in heads]
+    w_tip, w_next = float(heads[-1][2]), float(heads[-1][2])
+    retarget = (tip + 1) % EPOCH == 0
+    if retarget:                       # the next block opens a new difficulty period: its difficulty follows from the pace of the one that ends
+        actual = max(1, heads[-1][0] - STATS.header(tip - EPOCH + 1)[0])
+        w_next = w_tip * max(0.25, min(4.0, EPOCH * TARGET_SECONDS / actual))
+    est = next_block_estimate(blocks, w_next, NEXT_HALF)
+    if not est:
+        raise RuntimeError("not enough blocks to tell")
+    out = next_block_answer(CHAIN, tip, heads[-1][0], est[0], est[1], est[2], len(blocks), TARGET_SECONDS, (w_next / w_tip - 1) * 100, retarget)
+    with _next_lock:
+        _next["at"], _next["data"] = time.time(), out
+    return out
 
 
 def recommended_fees():
@@ -2199,6 +2260,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(assembly_parts(), 5)
             if path == "/api/v1/block-template":
                 return self.json(block_template(), 8)
+            if path == "/api/v1/mining/next-block":
+                return self.json(next_block(), 10)
             if path == "/api/v1/difficulty-adjustment":
                 return self.json(difficulty_adjustment(), 30)
             if path == "/api/v1/fees/recommended":

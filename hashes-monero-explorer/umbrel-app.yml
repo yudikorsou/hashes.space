@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-monero-explorer
 category: crypto
 name: Monero Explorer
-version: "0.18.5.1-25"
+version: "0.18.5.1-26"
 tagline: A Monero block explorer on your own Monero node
 description: >-
   An Onion Monero Blockchain Explorer that reads every block and transaction straight from the
@@ -31,6 +31,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  New /api/v1/mining/next-block: the average wait for the next block, worked out from the pace of the last 360 blocks (newest weigh most, block timestamps) and the difficulty of the next block. It powers the "Next block in approx." timer on hashes.space.
   New /api/v1/mining/pool/p2pool/blocks: the P2Pool blocks of the last day, one by one, so the P2Pool pool profile on hashes.space shows its blocks.
   The Monero statistics now split the single-payout blocks by subtraction: the hashrate that SupportXMR, MoneroOcean, Nanopool, HeroMiners and HashVault publish on their own stats pages (fetched by the explorer every 10 minutes; one that does not answer is left out) is the large pools, and what is left of the network is solo miners and unlisted pools (an upper bound for solo). The explorer needs internet access for this.
   New /api/v1/mining/(hashrate|pools|pool-hashrate|solo)/blocks and /api/v1/mining/p2pool/blocks: Monero retargets its difficulty (LWMA) at every block, so the explorer now reads the hashrate of each of the last 720 blocks (difficulty / 120 s) and splits it into the P2Pool miners (blocks whose coinbase pays several addresses) and everyone else, with the latest P2Pool blocks and their payout splits.

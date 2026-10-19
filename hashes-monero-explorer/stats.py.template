@@ -7,6 +7,7 @@ on to it unchanged, and adds the two endpoints the hashes.space Find Mempool pag
 "Global hashrate" and "Mining pools" sections, in mempool's shape:
 
   /api/v1/mining/hashrate/<period>   hashrate and difficulty over the period
+  /api/v1/mining/next-block          when the next block is expected: the average wait, from the pace of the last 360 blocks and the next block's difficulty
   /api/v1/mining/pools/<period>      how the period's blocks were paid out
   /api/v1/mining/pool-hashrate/<period>  the hashrate of the P2Pool miners (the only pool whose blocks the chain shows): network hashrate times the share of P2Pool blocks
   /api/v1/mining/solo/blocks         the P2Pool miners (decentralised solo mining) read block by block: Monero retargets every block (a 120 s target)
@@ -1245,6 +1246,63 @@ def p2pool_blocks():
     return out
 
 
+# ---------- the next block: when it is expected ----------
+# Blocks are found by chance (every hash is an independent try), so no node can know the moment; the average wait is what can be worked out, and the
+# better the pace of the miners is known, the better that average is. It is estimated from several things together:
+#   1. the real pace of the miners: the hashes the last blocks took, over the time they took, the newest counting most (the weight halves every NEXT_HALF blocks)
+#      and the block timestamps taken end to end, so one block with a wrong clock does no harm
+#   2. the difficulty of the block that is being mined now (not the last one's): at a Bitcoin retarget it follows from the period's pace, on a chain that
+#      retargets every block it is the node's own number for the next block
+#   3. the chain's target, as a limit: an average outside a tenth to ten times the target is not believed
+# The block that comes next takes `w_next` hashes at that pace, so the average wait is w_next / pace. The error of the pace shrinks with the blocks that count.
+def next_block_estimate(blocks, w_next, half):
+    """blocks: [(time, hashes the block took)], oldest first. Returns (average wait in seconds, relative error, blocks that count) or None."""
+    num = den = wsum = w2 = 0.0
+    n = len(blocks)
+    for j in range(1, n):
+        wt = 0.5 ** ((n - 1 - j) / half)
+        num += wt * blocks[j][1]
+        den += wt * (blocks[j][0] - blocks[j - 1][0])
+        wsum += wt
+        w2 += wt * wt
+    if num <= 0 or den <= 0 or w_next <= 0:
+        return None
+    n_eff = wsum * wsum / w2 if w2 else 0.0
+    return w_next / (num / den), (1 / math.sqrt(n_eff) if n_eff > 0 else 1.0), n_eff
+
+
+def next_block_answer(chain, tip, last_time, mean, err, n_eff, window, target, change, retarget):
+    mean = max(target / 10.0, min(target * 10.0, mean))
+    return {"chain": chain, "tip": tip, "lastBlockTime": last_time, "targetSeconds": target, "meanSeconds": round(mean, 1),
+            "medianSeconds": round(mean * 0.6931, 1), "relativeError": round(err, 3), "blocksCounted": int(n_eff), "windowBlocks": window,
+            "nextDifficultyChange": round(change, 2), "retargetNext": retarget, "updated": int(time.time())}
+
+
+
+NEXT_WINDOW, NEXT_HALF, TARGET_SECONDS = 360, 90.0, 120       # twelve hours of blocks looked at; the weight of a block halves every 90 blocks
+_next = {"at": 0.0, "data": None}
+
+
+def next_block():
+    with _lock:
+        if _next["data"] and time.time() - _next["at"] < 15:
+            return _next["data"]
+    info = rpc("get_info")
+    tip = int(info["height"]) - 1
+    first = max(1, tip - NEXT_WINDOW + 1)
+    rows = [header_at(h) for h in range(first, tip + 1)]          # (timestamp, difficulty): a block's difficulty is the hashes it took
+    if len(rows) < 10:
+        raise RuntimeError("not enough blocks to tell")
+    w_tip, w_next = float(rows[-1][1]), float(info["difficulty"])  # get_info names the difficulty of the NEXT block (LWMA sets it at every block)
+    est = next_block_estimate([(r[0], float(r[1])) for r in rows], w_next, NEXT_HALF)
+    if not est:
+        raise RuntimeError("not enough blocks to tell")
+    out = next_block_answer("monero", tip, rows[-1][0], est[0], est[1], est[2], len(rows), TARGET_SECONDS, (w_next / w_tip - 1) * 100, False)
+    with _lock:
+        _next["at"], _next["data"] = time.time(), out
+    return out
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "hashes.space"
@@ -1266,6 +1324,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def mining(self, path):
         if path == "/api/v1/mining/pool/p2pool/blocks":
             return self.send_json(200, p2pool_blocks(), 30)
+        if path == "/api/v1/mining/next-block":
+            try:
+                return self.send_json(200, next_block(), 10)
+            except Exception as exc:
+                return self.send_json(503, {"error": "the node did not answer: " + str(exc)}, 0)
         m = re.fullmatch(r"/api/v1/mining/(hashrate|pools|pool-hashrate|solo|p2pool)/(\w+)", path)
         if not m:
             return self.send_json(404, {"error": "unknown endpoint"}, 0)

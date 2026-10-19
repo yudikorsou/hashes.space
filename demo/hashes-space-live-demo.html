@@ -46,7 +46,11 @@
   .strip { --s: 108px; --k: .864; --d: 14px; position: relative; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto auto; align-items: center; padding: 46px 0 18px; background: var(--bg); border-bottom: 1px solid var(--line); overflow: hidden; }
   /* the two headlines sit on either side of the fan: what happens inside the miners, and the chain they build */
   .strip-head { grid-row: 1; display: flex; align-items: center; justify-content: center; gap: 12px; width: calc(4 * (var(--s) + var(--d)) + 120px); max-width: calc(100% - 24px); margin: 0 0 30px; font: 600 12.5px/1 var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--text); white-space: nowrap; }
-  .strip-head.left { grid-column: 1; justify-self: end; margin-right: 40px; }      /* over the three blocks before the fan */
+  .strip-head.left { grid-column: 1; justify-self: end; margin-right: 40px; }
+  .strip-head.left { position: relative; }
+  .next-line { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 10px; white-space: nowrap; font: 500 12px/1.2 var(--sans); letter-spacing: .02em; text-transform: none; color: var(--muted); cursor: help; }
+  .next-line b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .next-line:focus-visible { outline: 1px solid var(--line-strong); outline-offset: 3px; border-radius: 3px; }      /* over the three blocks before the fan */
   .strip-head.right { grid-column: 3; justify-self: start; margin-left: 48px; }    /* over the three newest mined blocks */
   .strip > .half, .strip > .gate { grid-row: 2; }
   .strip > .half.projected { grid-column: 1; } .strip > .gate { grid-column: 2; } .strip > .half.mined { grid-column: 3; }
@@ -362,6 +366,7 @@
   }
   @media (max-width: 720px) {
     .strip { --s: 92px; --k: 1; }
+    .next-line { font-size: 9px; letter-spacing: 0; margin-top: 6px; }
     .strip-head { font-size: 10px; letter-spacing: .1em; gap: 8px; width: auto; }
     .strip-head.left { margin-right: 10px; } .strip-head.right { margin-left: 40px; }
     .datum-badge { font-size: 9px; padding: 3px 6px; letter-spacing: .02em; }
@@ -911,7 +916,7 @@
   </div>
 </section>
 <section class="strip" aria-label="Blockchain">
-  <h3 class="strip-head left">Inside the miners</h3>
+  <h3 class="strip-head left"><span>Inside the miners</span><span class="next-line" id="next-line" tabindex="0" hidden></span></h3>
   <h3 class="strip-head right">The Blockchain</h3>
   <div class="half projected" id="projected"></div>
   <div class="gate" aria-hidden="true"><div class="fan3d"><span class="fan hashing back" data-fan-static></span><span class="fan hashing mid" data-fan-static></span><span class="fan hashing front" data-fan-static></span></div></div>
