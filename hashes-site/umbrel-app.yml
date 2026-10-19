@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.144"
+version: "1.9.145"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -35,6 +35,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Phone: the "Next block in approx." line with its timer now sits centred under the animations and the blocks.
   Fix: after switching to another coin, the "Next block in approx." line no longer shows the old chain's timer for a second: it changes while the page fades to the new chain, and waits for the new chain's own answer.
   Main page: a line under "Inside the miners" now says "Next block in approx." with a timer counting down to the next block. It uses each chain's own explorer (the pace of the last blocks against the difficulty of the next one); blocks are found by chance, so it is an average, not a promise. Dogecoin (DigiShield) and Monero (LWMA) count the next block at their own difficulty, which they set again at every block; Bitcoin and BLAKE2b use their 2016-block difficulty adjustment. Hover it for how it was worked out.
   Main page: open mempool.hashes.space/#test-block to watch the block hash show of a mined block at once and again every 14 seconds (a made-up block that is taken away again; nothing else changes), without waiting for a real block.

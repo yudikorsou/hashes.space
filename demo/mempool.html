@@ -366,7 +366,10 @@
   }
   @media (max-width: 720px) {
     .strip { --s: 92px; --k: 1; }
-    .next-line { font-size: 9px; letter-spacing: 0; margin-top: 6px; }
+    /* on a phone the line sits centred under the animations and the blocks */
+    .strip { padding-bottom: 40px; }
+    .strip-head.left { position: static; }
+    .next-line { top: auto; bottom: 13px; margin-top: 0; font-size: 11px; letter-spacing: 0; }
     .strip-head { font-size: 10px; letter-spacing: .1em; gap: 8px; width: auto; }
     .strip-head.left { margin-right: 10px; } .strip-head.right { margin-left: 40px; }
     .datum-badge { font-size: 9px; padding: 3px 6px; letter-spacing: .02em; }
