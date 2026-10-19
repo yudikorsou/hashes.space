@@ -117,6 +117,7 @@
   .poolhead h1 .pool-logo { height: auto; width: auto; max-height: 36px; max-width: 68px; flex: none; }
   .poolhead h1:has(.pool-logo) { display: inline-flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
   .poolhead h1 { margin: 0; font: 600 28px/1.2 var(--display); letter-spacing: .01em; color: var(--text); overflow-wrap: anywhere; }
+  .poolhead .pool-payout b { color: var(--text); font-weight: 600; }
   .poolhead p { margin: 0; color: var(--muted); font: 400 14px/1.6 var(--sans); }
   .pool-load { width: min(420px, 100%); justify-self: center; display: grid; gap: 8px; margin: 4px 0 0; text-align: center; font: 400 12.5px/1.4 var(--sans); color: var(--muted); }
   .pool-load[hidden] { display: grid; visibility: hidden; }   /* keeps its room, so the blocks below do not jump when the loading ends */
@@ -368,6 +369,7 @@
     <p class="pool-eyebrow" id="pool-eyebrow"></p>
     <h1 id="poolpage-title">Mining pool</h1>
     <p id="pool-context"></p>
+    <p class="pool-payout" id="pool-payout" hidden></p>
   </header>
   <div class="pool-tools"><a class="pool-backbtn" id="pool-back" href="#dashboard">« Back to the mempool</a><label class="pool-find" id="pool-find"><span class="sr-only">Search the blocks of this mining pool</span><input id="pool-filter" type="search" placeholder="Search a block by height or hash" autocomplete="off" spellcheck="false"></label></div>
   <div class="pool-load" id="pool-load" role="status" aria-live="polite" hidden><div class="bar"><i></i></div><span id="pool-load-t"></span></div>
@@ -1587,6 +1589,24 @@
     $('xs-load-t').textContent = sd && !ok ? 'The Monero explorer did not answer yet: update it on your Umbrel if it is an older version.' : 'Asking the Monero explorer…';
     if (ok) { $('xs-body').innerHTML = xmrHow(sd); $('xs-source').textContent = `Live from ${fromName('monero', MINING_SITES.monero)}`; }
   }
+  // the payout scheme of a mining pool, as the pools describe it (compiled 2026-10-19 from the pools' own pages where reachable); keyed by the pool name in lower case, letters and digits only
+  const POOL_PAYOUT = {
+    sha256: {
+      foundryusa: 'FPPS', antpool: 'FPPS (default) and PPLNS', f2pool: 'FPPS (default) and PPLNS', viabtc: 'PPS+ (default) and PPLNS',
+      spiderpool: 'FPPS (primary) and PPLNS', secpool: 'FPPS (some sources say PPS+)', marapool: 'An internal FPPS-equivalent (the pool is private to MARA)',
+      luxor: 'FPPS, plus Fixed Payout and Upfront Payout contracts', ocean: 'TIDES, non-custodial and paid in the coinbase (DATUM for your own templates)',
+      btccom: 'FPPS', braiinspool: 'FPPS (a separate Braiins Solo stratum is also offered)', whitepool: 'FPPS with daily settlement (a solo stratum is also listed)',
+      binancepool: 'FPPS', poolin: 'Historically PPS+ and FPPS'
+    },
+    blake2b: {
+      convoy: 'TIDES, paid directly in the coinbase', lazarus: 'TIDES with an 8x difficulty window', lazaruspool: 'TIDES with an 8x difficulty window',
+      alphapool: 'TIDES-style 8x difficulty coinbase window', b2pool: 'TIDES 8x difficulty window (subsidy only, the pool keeps the transaction fees); solo port also offered', btcb2pool: 'TIDES 8x difficulty window (subsidy only, the pool keeps the transaction fees); solo port also offered',
+      omegapool: 'Non-custodial proportional window (TIDES-style)', dxpool: 'PROP on the stratum, TIDES on the DATUM endpoint', riptide: 'TIDES with an 8-find window, DATUM Prime',
+      rabidpool: 'PPLNS and SOLO (99% to the finder)', xorpool: 'TIDES-style shared window', bitcoinxor: 'TIDES-style shared window',
+      pyblock: 'LOTTO (solo lottery), CAROUSEL (solo with a weighted split), CHIRP (shared syndicate) and WAVICLES (TIDES, 8x difficulty)',
+      paperclippool: 'TIDES, paid in the coinbase', miningdutch: 'D-PPS (FPPS), PROP, PPLNS, SOLO and PARTY, chosen by port; custodial, paid every 15 minutes'
+    }
+  };
   function renderPoolPage() {
     const page = $('pool-page'); if (!page) return;
     const on = typeof view !== 'undefined' && view === 'pool' && !!poolView;
@@ -1600,6 +1620,7 @@
       ? `${fmt(stat.blocks)} of the ${fmt(m.blockCount)} blocks mined in ${win} (${(100 * stat.blocks / m.blockCount).toFixed(1)}%)`
         + (m.hash ? `, about ${si((stat.blocks / m.blockCount) * m.hash, 1)}H/s of the ${si(m.hash, 1)}H/s on the chain.` : '.')
       : `The blocks this page has seen ${name} mine on ${network().chain}.`;
+    { const po = $('pool-payout'), sch = POOL_PAYOUT[netId]?.[name.toLowerCase().replace(/[^a-z0-9]/g, '')]; po.hidden = !sch; po.innerHTML = sch ? `Payout scheme: <b>${esc(sch)}</b>` : ''; }
     if (poolQFor !== netId + '|' + name.toLowerCase()) { poolQFor = netId + '|' + name.toLowerCase(); poolQ = ''; $('pool-filter').value = ''; }   // a pool opened anew starts without a search
     renderPoolBlocks(name);
   }
