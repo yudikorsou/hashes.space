@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.154"
+version: "1.9.155"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -35,6 +35,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Mining pool pages on Dogecoin now show the pool logo beside the name for ViaBTC, AntPool, Luxor Labs, NiceHash, EMCD, Mining Dutch, Binance Pool and KuPool, with transparent backgrounds.
   The DxPool and CONVOY logos now sit beside the pool name on their mining pool pages on Bitcoin BLAKE2b, with transparent backgrounds.
   The Foundry USA logo now sits beside its name on its mining pool page on Bitcoin.
   The Braiins logo beside its pool name is now smaller so it fits like the other pool logos.
