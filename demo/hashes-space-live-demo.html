@@ -376,9 +376,14 @@
     .txt { padding: 8px 4px; }
     .txt .range, .txt .txs { display: none; }
     /* the Fee Auction / Fee Sorting animation keeps its whole text on a phone: the fee rates from the highest to the lowest, and how many transactions are waiting */
-    .txt.fp:has(.sortbars) .range, .txt.fp:has(.sortbars) .txs { display: block; }
-    .txt.fp:has(.sortbars) .range { font-size: 8.5px; line-height: 1.2; }
-    .txt.fp:has(.sortbars) .txs { font-size: 8.5px; padding-top: 3px; }
+    .txt.fp .range, .txt.fp .txs { display: block; }
+    .txt.fp .range { font-size: 8.5px; line-height: 1.2; }
+    .txt.fp .txs { font-size: 8.5px; padding-top: 3px; }
+    /* Monero's ranking has more rows: tighter rows and padding so its text fits above the button too */
+    .txt.fp:has(.xrank) { padding: 5px 4px 2px; }
+    .txt.fp:has(.xrank) .txs { font-size: 7.5px; padding-top: 2px; }
+    .txt.fp:has(.xrank) .range { font-size: 7.5px; }
+    .xrank .xr { height: 6px; font-size: 6px; } .xrank .xr s { height: 3px; }
     .txt .size { font-size: 15px; }
     .half { gap: 28px; }
     .half { gap: 24px; }
@@ -1946,7 +1951,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   }
   // Monero: Fee-Per-Byte Ranking. The unconfirmed transactions are ranked by their fee rate, the atomic units of XMR (piconero; here in nXMR) paid per byte of transaction weight.
   // The rows start in the order they arrived, then move into place from the highest fee rate down. The rates run from the highest to the lowest of the first block of the node's pool.
-  const XR_ORDER = [3, 0, 5, 2, 4, 1], XR_P = 7600, XR_ROW = 8;
+  const XR_ORDER = [3, 0, 5, 2, 4, 1], XR_P = 7600, XR_ROW = matchMedia('(max-width: 720px)').matches ? 6 : 8;   // tighter rows on a phone so the whole text fits in the block
   function xmrRankCube(b, hi, lo, unit) {
     const n = XR_ORDER.length, rate = (i) => hi > 0 && lo > 0 ? hi * (lo / hi) ** (i / (n - 1) * (0.6 + 0.4 * i / (n - 1))) : hi;
     const rows = Array.from({ length: n }, (_, i) => { const v = rate(i); return `<div class="xr" data-i="${i}"><u>#${i + 1}</u><s><i style="width:${Math.max(8, Math.round(v / hi * 100))}%"></i></s><b>${fmt(Math.round(v))}</b></div>`; }).join('');
