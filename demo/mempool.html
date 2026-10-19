@@ -1022,20 +1022,18 @@
   /* no pop-ups on touch screens (a tap leaves them on the screen) */
   @media (hover: none), (pointer: coarse) { .mtip, .hr-tip { display: none !important; } }
   .strip, #mining-stats { transition: opacity .32s ease; } .strip.netfade, #mining-stats.netfade { opacity: 0; transition-duration: .16s; pointer-events: none; }
-  /* PHONES (390-448 px wide for the 6.1"+ iPhones, 360-448 px for the Androids): the strip keeps its side-by-side layout - the four animations of
-     "Inside the miners", the fan, and the newest blocks of "The blockchain" (two at a time, swipe for the others) - as a miniature.
-     It is scaled with transform (the same on iOS Safari and Chrome; CSS zoom is not), in steps to the width of the phone: 444 + 73 + 236 = 753 px at full size. */
+  /* PHONES: one row, as on the desktop - the four animations of "Inside the miners", the fan, and the newest blocks of "The blockchain" - but bigger
+     than a miniature: the strip is wider than the phone and swipes sideways. Scaled with transform (the same on iOS Safari and Chrome; CSS zoom is not).
+     444 + 73 + 236 = 753 px at full size. */
   @media (max-width: 520px) {
-    .strip { --s: 92px; --d: 14px; --z: .46; --H: 232px; grid-template-columns: calc(444px * var(--z)) calc(73px * var(--z)) calc(236px * var(--z)); grid-template-rows: auto calc(var(--H) * var(--z)); justify-content: center; column-gap: 0; padding: 18px 0 10px; }
-    @media (min-width: 360px) { .strip { --z: .47; } } @media (min-width: 375px) { .strip { --z: .49; } } @media (min-width: 390px) { .strip { --z: .51; } }
-    @media (min-width: 402px) { .strip { --z: .52; } } @media (min-width: 412px) { .strip { --z: .54; } } @media (min-width: 428px) { .strip { --z: .56; } }
-    @media (min-width: 440px) { .strip { --z: .58; } } @media (min-width: 480px) { .strip { --z: .63; } }
+    .strip { --s: 92px; --d: 14px; --z: .8; --H: 232px; grid-template-columns: calc(444px * var(--z)) calc(73px * var(--z)) calc(236px * var(--z)); grid-template-rows: auto calc(var(--H) * var(--z)); justify-content: start; column-gap: 0; padding: 18px 12px 10px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .strip::-webkit-scrollbar { display: none; }
+    @media (min-width: 400px) { .strip { --z: .86; } } @media (min-width: 440px) { .strip { --z: .92; } }
     .strip > .half, .strip > .gate { transform: scale(var(--z)); transform-origin: 0 0; align-self: start; justify-self: start; }
-    .strip > .strip-head { width: auto; max-width: none; font-size: 9.5px; letter-spacing: .06em; margin: 0 0 12px; justify-self: center; }
+    .strip > .strip-head { width: auto; max-width: none; font-size: 10.5px; letter-spacing: .08em; margin: 0 0 12px; justify-self: center; }
     .strip > .strip-head.left, .strip > .strip-head.right { margin-left: 0; margin-right: 0; }
     .strip > .half.projected { width: 444px; }
     .strip > .half.mined { width: 236px; }
-    .strip > .gate { width: 73px; height: var(--H); }
     .strip .half.projected { display: flex; gap: 4px; padding: 6px 4px; overflow: visible; scroll-snap-type: none; justify-content: flex-start; }
     .strip .projected > :first-child { margin-left: 0; }
     .strip .half.mined { gap: 12px; padding: 6px; scroll-padding: 0 6px; scrollbar-width: none; } .strip .half.mined::-webkit-scrollbar { display: none; }
