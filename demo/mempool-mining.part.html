@@ -1284,6 +1284,16 @@
         <li><b>Large pools</b> publish their own hashrate${rp.length ? ': ' + rp.map((x) => `${esc(x.name)} ${f(x.counted)}`).join(' · ') : ''}. Self-reported and a little high, so it never counts for more than the single payouts hold.</li>
         <li><b>Solo</b> is what remains. A pool missing from the list lands here, so read it as an upper bound.</li></ul></div>`;
   }
+  // Dogecoin: the solo service 4mrr-solo mines under several names (G4mrr-solo, 44mrr-solo, E4mrr-solo ...): every service with "4mr" in its name counts as 4mrr-solo
+  function mergeSoloAliases(rows) {
+    const mine = rows.filter((x) => x.kind === 'service' && /4mr/i.test(x.name)); if (!mine.length) return rows;
+    const into = mine.find((x) => x.name.toLowerCase() === '4mrr-solo') || mine[0];
+    const sum = { ...into, name: '4mrr-solo', share: mine.reduce((t, x) => t + (x.share || 0), 0), hashrate: mine.reduce((t, x) => t + (x.hashrate || 0), 0) };
+    const first = rows.findIndex((x) => x.kind === 'service'), others = rows.filter((x) => x.kind !== 'service');
+    const services = rows.filter((x) => x.kind === 'service' && !mine.includes(x)).concat(sum).sort((a, b) => b.hashrate - a.hashrate);
+    const before = rows.slice(0, first).filter((x) => x.kind !== 'service');   // what stood above the services stays above them
+    return [...before, ...services, ...others.filter((x) => !before.includes(x))];
+  }
   function renderSolo() {
     loadSoloFor(netId);
     const d = soloBy[netId], ok = d && d.ok, per = ok ? (d.window || SOLO_PERIOD[netId]) : '';
@@ -1294,7 +1304,8 @@
       : d ? 'Your node did not answer yet: the solo-miner hashrate comes from the explorer on your Umbrel (update it if it is an older version).' : 'Asking your node for the hashrate of miners without a pool…';
     // the chart: a ring of the blocks found in the period, split into solo services, blocks with no known pool, and the mining pools
     const svg = $('solo-svg'); svg.replaceChildren();
-    const rows = ok ? [...d.sources.map((x) => ({ name: x.name === 'Solo miners & unlisted pools (estimate)' ? 'Solominers estimate' : x.name, kind: x.kind, share: x.share, hashrate: x.hashrate })), ...(d.fullSplit ? [] : [{ name: d.restName || 'Mining pools', kind: 'pools', share: 1 - d.share, hashrate: Math.max(0, d.networkHashrate - d.currentHashrate) }])] : [];
+    let rows = ok ? [...d.sources.map((x) => ({ name: x.name === 'Solo miners & unlisted pools (estimate)' ? 'Solominers estimate' : x.name, kind: x.kind, share: x.share, hashrate: x.hashrate })), ...(d.fullSplit ? [] : [{ name: d.restName || 'Mining pools', kind: 'pools', share: 1 - d.share, hashrate: Math.max(0, d.networkHashrate - d.currentHashrate) }])] : [];
+    if (ok && netId === 'dogecoin') rows = mergeSoloAliases(rows);
     if (false) {   // the ring is gone: the moon stands alone; the shares are in the list below and the percentage under it
       const C = 150, RO = 148, RI = 137, pt = (a, r) => [C + r * Math.sin(a), C - r * Math.cos(a)];
       let a0 = 0;

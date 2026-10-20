@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.170"
+version: "1.9.171"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -35,6 +35,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Dogecoin solominers: every solo service with "4mr" in its name (G4mrr-solo, 44mrr-solo, E4mrr-solo ...) is now counted under 4mrr-solo, so its hashrate and percentage are added together.
   New menu tab "About hashes.space" next to Find Mempool. The page is empty for now.
   Phone: the Block assembly animation of Monero and Dogecoin now fits every field, including the merkle root, above the byte bar, with smaller type and tighter lines.
   Phone: the Monero Fee-Per-Byte Ranking animation now also shows its full text (the fee range and the number of unconfirmed transactions) above its button, with slightly tighter rows so it fits.
