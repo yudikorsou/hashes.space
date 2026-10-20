@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.172"
+version: "1.9.173"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -35,6 +35,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Language button next to Themes: it opens a pop-up over the blurred page with a spinning globe and a search bar; visitors type a language (in its own name or in English) and pick it, and the page is translated. 48 languages besides English (Spanish, French, German, Portuguese, Italian, Dutch, Swedish, Polish, Romanian, Greek, Russian, Ukrainian, Turkish, Arabic, Moroccan Arabic, Amazigh, Hindi, Bengali, Punjabi, Marathi, Tamil, Telugu, Urdu, Pashto, Simplified and Traditional Chinese, Cantonese, Japanese, Korean, Indonesian, Javanese, Filipino, Vietnamese, Thai, Swahili, Hausa, Yoruba, Igbo, Zulu, Amharic, Oromo, Quechua, Guaraní, Aymara, Nahuatl, Yucatec Maya, Papiamentu, Sranan Tongo). The first visit follows the browser language, and the pick is remembered. Names of products, pools and protocols stay as they are.
   About hashes.space: the page now shows the first page of H. P. Luhn's paper "A new method of recording and searching information" in the centre. Click it to read the whole PDF on a page of its own.
   Dogecoin solominers: every solo service with "4mr" in its name (G4mrr-solo, 44mrr-solo, E4mrr-solo ...) is now counted under 4mrr-solo, so its hashrate and percentage are added together.
   New menu tab "About hashes.space" next to Find Mempool. The page is empty for now.
