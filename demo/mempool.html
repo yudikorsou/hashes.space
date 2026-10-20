@@ -1,9 +1,19 @@
 <!doctype html>
-<html lang="en" translate="no">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="google" content="notranslate">   <!-- the site has its own language button: browsers should not offer their own page translation -->
+<script>
+/* The browser's own translation (Chrome, Edge ...) is offered on the home page only: a visitor who lands on any other page
+   gets no offer. Once the visitor has translated the home page the browser keeps translating while they move through the
+   site's pages (they are views of this one page, not new page loads). The site's own language button turns the offer off
+   while one of its own languages is in use. */
+(function () {
+  var h = location.hash, home = !h || h === '#' || h === '#dashboard';
+  window.__hsNoBrowserTranslate = !home;
+  if (!home) { document.documentElement.setAttribute('translate', 'no'); var m = document.createElement('meta'); m.name = 'google'; m.content = 'notranslate'; document.head.appendChild(m); }
+})();
+</script>
 <title>hashes.space Mempool</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -6451,7 +6461,8 @@ window.__coins = COIN_LOGOS;
   function set(code, save) {
     if (!have(code)) code = 'en';
     lang = code; dict = code === 'en' ? null : D[code];
-    document.documentElement.lang = code; document.documentElement.dir = 'ltr';   // the page's layout (the chain, the animations) reads left to right in every language; Arabic text runs right to left inside its own lines (see the CSS)
+    document.documentElement.lang = code; document.documentElement.dir = 'ltr';
+    if (code === 'en' && !window.__hsNoBrowserTranslate) document.documentElement.removeAttribute('translate'); else document.documentElement.setAttribute('translate', 'no');   // the browser's own translation is not offered over one of the site's own languages   // the page's layout (the chain, the animations) reads left to right in every language; Arabic text runs right to left inside its own lines (see the CSS)
     label.textContent = (LANGS.find((l) => l[0] === code) || LANGS[0])[1];
     if (save) { try { localStorage.setItem('hs-lang', code); } catch {} }
     all(); markCurrent();

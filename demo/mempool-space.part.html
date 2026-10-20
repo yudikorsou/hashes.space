@@ -261,7 +261,8 @@
   function set(code, save) {
     if (!have(code)) code = 'en';
     lang = code; dict = code === 'en' ? null : D[code];
-    document.documentElement.lang = code; document.documentElement.dir = 'ltr';   // the page's layout (the chain, the animations) reads left to right in every language; Arabic text runs right to left inside its own lines (see the CSS)
+    document.documentElement.lang = code; document.documentElement.dir = 'ltr';
+    if (code === 'en' && !window.__hsNoBrowserTranslate) document.documentElement.removeAttribute('translate'); else document.documentElement.setAttribute('translate', 'no');   // the browser's own translation is not offered over one of the site's own languages   // the page's layout (the chain, the animations) reads left to right in every language; Arabic text runs right to left inside its own lines (see the CSS)
     label.textContent = (LANGS.find((l) => l[0] === code) || LANGS[0])[1];
     if (save) { try { localStorage.setItem('hs-lang', code); } catch {} }
     all(); markCurrent();

@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.175"
+version: "1.9.176"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -35,6 +35,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  The browser's own translation (Chrome, Edge ...) works again, and is offered on the home page only. Once a visitor has translated the home page, the pages they open from it stay translated without another click. Visitors who land directly on another page, or who use the site's own language button, get no browser offer.
   Browsers (Chrome, Edge ...) no longer offer to translate the page on every visit: the page is marked as not to be translated by the browser, since it has its own language button.
   About hashes.space: the page that shows the paper no longer has a "Download the PDF" button; the paper is read on the page itself.
   Language button next to Themes: it opens a pop-up over the blurred page with a spinning globe and a search bar; visitors type a language (in its own name or in English) and pick it, and the page is translated. 48 languages besides English (Spanish, French, German, Portuguese, Italian, Dutch, Swedish, Polish, Romanian, Greek, Russian, Ukrainian, Turkish, Arabic, Moroccan Arabic, Amazigh, Hindi, Bengali, Punjabi, Marathi, Tamil, Telugu, Urdu, Pashto, Simplified and Traditional Chinese, Cantonese, Japanese, Korean, Indonesian, Javanese, Filipino, Vietnamese, Thai, Swahili, Hausa, Yoruba, Igbo, Zulu, Amharic, Oromo, Quechua, Guaraní, Aymara, Nahuatl, Yucatec Maya, Papiamentu, Sranan Tongo). The first visit follows the browser language, and the pick is remembered. Names of products, pools and protocols stay as they are.

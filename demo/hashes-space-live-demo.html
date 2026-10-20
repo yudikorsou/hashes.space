@@ -1,9 +1,19 @@
 <!doctype html>
-<html lang="en" translate="no">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="google" content="notranslate">   <!-- the site has its own language button: browsers should not offer their own page translation -->
+<script>
+/* The browser's own translation (Chrome, Edge ...) is offered on the home page only: a visitor who lands on any other page
+   gets no offer. Once the visitor has translated the home page the browser keeps translating while they move through the
+   site's pages (they are views of this one page, not new page loads). The site's own language button turns the offer off
+   while one of its own languages is in use. */
+(function () {
+  var h = location.hash, home = !h || h === '#' || h === '#dashboard';
+  window.__hsNoBrowserTranslate = !home;
+  if (!home) { document.documentElement.setAttribute('translate', 'no'); var m = document.createElement('meta'); m.name = 'google'; m.content = 'notranslate'; document.head.appendChild(m); }
+})();
+</script>
 <title>hashes.space</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
