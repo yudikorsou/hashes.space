@@ -1197,7 +1197,7 @@
   .mini .block-wrap { width: auto; min-width: calc(var(--s) + var(--d)); }
   .mini .block-wrap { cursor: default; }
   .mini .cube { animation: datum-glow 4s ease-in-out infinite; --glow: 255,77,77; }
-  .mini.compatible .cube { --glow: 59,130,246; } .mini.sv2y .cube { --glow: 255,214,10; } .mini.datumonly .cube { --glow: 59,130,246; } .mini.verified .cube { --glow: 60,226,107; } .mini.p2pool .cube { --glow: 247,147,26; }
+  .mini.compatible .cube { --glow: 59,130,246; } .mini.sv2y .cube { --glow: 247,147,26; } .mini.datumonly .cube { --glow: 59,130,246; } .mini.verified .cube { --glow: 60,226,107; } .mini.p2pool .cube { --glow: 247,147,26; }
   .glow-row p { font-size: 13.5px !important; line-height: 1.6 !important; }
   .glow-row b.red { color: #ff7a6e; } .glow-row b.green { color: var(--matrix); } .glow-row b.orange { color: var(--orange); } .glow-row b.yellow { color: #ffd60a; } .glow-row b.blue { color: #5aa2ff; }
 
@@ -1778,7 +1778,7 @@
     <section data-net="sha256"><h4>Bitcoin<small>SHA-256 · our own Bitcoin node</small></h4>
       <div class="glow-row"><div class="mini" data-net="sha256" data-kind="verified" data-pool="Solo miner" aria-hidden="true"></div><p><b class="green">Decentralised (green glow)</b> Decentralised blocks are blocks that are constructed by a decentralised peer-to-peer network of nodes (solominers). These miners construct their own block templates by running their hashrate through their own node and they receive non-custodial payouts directly in the coinbase transaction.</p></div>
       <div class="glow-row"><div class="mini" data-net="sha256" data-kind="compatible" data-pool="OCEAN" aria-hidden="true"></div><p><b class="blue">DATUM/TIDES (blue glow)</b> DATUM/TIDES blocks are blocks that are constructed by mining pools that let miners construct their own block templates with DATUM gateway and TIDES. These miners receive non-custodial payouts directly from the coinbase transaction.</p></div>
-      <div class="glow-row"><div class="mini" data-net="sha256" data-kind="sv2y" data-pool="Braiins Pool" aria-hidden="true"></div><p><b class="yellow">Stratum V2 Compatible (yellow glow)</b> The block was mined by <b>Braiins</b>, a pool that lets its miners build their own block templates with their own node. Miners mining with Stratum V2 get custodial payouts by third-party pool operators. The pool is compatible for miners to create decentralised blocks yet can also be used by miners that do not create their own block templates.</p></div>
+      <div class="glow-row"><div class="mini" data-net="sha256" data-kind="sv2y" data-pool="Braiins Pool" aria-hidden="true"></div><p><b class="orange">Stratum V2 (orange glow)</b> Stratum V2 blocks are blocks mined by miningpools that let miners build their own block templates with their own node. Miners mining with Stratum V2 receive custodial payouts by third-party pool operators.</p></div>
       <div class="glow-row"><div class="mini" data-net="sha256" data-kind="central" data-pool="Any other pool" aria-hidden="true"></div><p><b class="red">Centralised (red glow)</b> The pool builds the block template, so the pool decides which transactions go in and which stay out, and it pays out miners in the pool as a third-party service.</p></div>
     </section>
     <section data-net="blake2b"><h4>Bitcoin BLAKE2b<small>BLAKE2b · our own Bitcoin Knots node</small></h4>
@@ -1810,8 +1810,8 @@
     monero:   { unit: 'nXMR/B', fee: 20, range: '20 - 320', size: '86 kB',  tx: '38',    h: '3,512,904' },
     dogecoin: { unit: 'koinu/B', fee: 1, range: '1 - 12',  size: '212 kB', tx: '641',   h: '6,402,177' },
   };
-  const BADGE = { p2pool: '<span class="datum-badge">◆ P2Pool</span>', verified: '<span class="datum-badge verified">✓ Decentralised</span>', compatible: '<span class="datum-badge blue">◆ DATUM/TIDES</span>', sv2y: '<span class="datum-badge sv2 yellow">◆ Stratum V2 Compatible</span>', datumonly: '<span class="datum-badge blue">◆ DATUM Only</span>', central: '<span class="datum-badge central">Centralised</span>' };
-  const CLS = { p2pool: ' datum', verified: ' datum-verified', compatible: ' datum-blue', sv2y: ' datum-sv2', datumonly: ' datum-blue', central: ' datum-central' };
+  const BADGE = { p2pool: '<span class="datum-badge">◆ P2Pool</span>', verified: '<span class="datum-badge verified">✓ Decentralised</span>', compatible: '<span class="datum-badge blue">◆ DATUM/TIDES</span>', sv2y: '<span class="datum-badge sv2">◆ Stratum V2</span>', datumonly: '<span class="datum-badge blue">◆ DATUM Only</span>', central: '<span class="datum-badge central">Centralised</span>' };
+  const CLS = { p2pool: ' datum', verified: ' datum-verified', compatible: ' datum-blue', sv2y: ' datum', datumonly: ' datum-blue', central: ' datum-central' };
   function build() {
     document.querySelectorAll('.learn .mini').forEach((el) => {
       const d = DATA[el.dataset.net], k = el.dataset.kind, coin = (window.__coins || {})[el.dataset.net];
@@ -3263,10 +3263,10 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   const DATUM_POOLS = { sha256: ['OCEAN'], blake2b: ['CONVOY'] };
   const SV2_POOLS = /^(braiins pool|solo ?ck|ckpool|dmnd( pool)?|demand( pool)?)$/i;   // the names mempool gives them
   const DATUM_VERIFIED = { sha256: [], blake2b: [] };
-  const DATUM_TITLE = { sv2: 'Stratum V2 compatible: mined by a pool that supports the Stratum V2 protocol', sv2y: 'Stratum V2 compatible: mined by a pool that supports the Stratum V2 protocol', datumonly: 'DATUM Only: mined by a pool that only accepts miners with their own node and DATUM Gateway', verified: 'Decentralised: mined by a DATUM Gateway verified solominer of a 100% DATUM pool', compatible: 'DATUM/TIDES: mined by a pool that lets miners build their own block templates with DATUM Gateway and TIDES', centralised: 'Centralised: mined by a pool that builds the block template for its miners' };
+  const DATUM_TITLE = { sv2: 'Stratum V2: mined by a pool that lets miners build their own block templates with their own node; payouts are custodial, by the pool operator', sv2y: 'Stratum V2: mined by a pool that lets miners build their own block templates with their own node; payouts are custodial, by the pool operator', datumonly: 'DATUM Only: mined by a pool that only accepts miners with their own node and DATUM Gateway', verified: 'Decentralised: mined by a DATUM Gateway verified solominer of a 100% DATUM pool', compatible: 'DATUM/TIDES: mined by a pool that lets miners build their own block templates with DATUM Gateway and TIDES', centralised: 'Centralised: mined by a pool that builds the block template for its miners' };
   const DOGE_TITLE = { centralised: 'Centralised: Dogecoin blocks are mined by pools that build the block template for their miners' };
   const XMR_TITLE = { p2pool: 'The block was mined on P2Pool. P2Pool is a decentralised pool: every miner runs their own Monero node and builds their own block, and the reward is paid straight to all the miners inside the block itself. Monero nodes do not include filters for CSAM or illicit/illegal content.', verified: 'The block was mined on P2Pool. P2Pool is a decentralised pool: every miner runs their own Monero node and builds their own block, and the reward is paid straight to all the miners inside the block itself. Monero nodes do not include filters for CSAM or illicit/illegal content.', centralised: 'Centralised: not a P2Pool block; the reward goes to a single address (a pool or a solo miner)' };
-  const DATUM_BADGE = { p2pool: '<span class="datum-badge">◆ P2Pool</span>', sv2: '<span class="datum-badge sv2">◆ Stratum V2 Compatible</span>', sv2y: '<span class="datum-badge sv2 yellow">◆ Stratum V2 Compatible</span>', datumonly: '<span class="datum-badge blue">◆ DATUM Only</span>', verified: '<span class="datum-badge verified">✓ Decentralised</span>', compatible: '<span class="datum-badge blue">◆ DATUM/TIDES</span>', centralised: '<span class="datum-badge central">Centralised</span>' };
+  const DATUM_BADGE = { p2pool: '<span class="datum-badge">◆ P2Pool</span>', sv2: '<span class="datum-badge sv2">◆ Stratum V2</span>', sv2y: '<span class="datum-badge sv2">◆ Stratum V2</span>', datumonly: '<span class="datum-badge blue">◆ DATUM Only</span>', verified: '<span class="datum-badge verified">✓ Decentralised</span>', compatible: '<span class="datum-badge blue">◆ DATUM/TIDES</span>', centralised: '<span class="datum-badge central">Centralised</span>' };
   const datumLabel = (b) => {
     // Monero: P2Pool blocks (many payouts in one coinbase) are Decentralised (green), every other block Centralised (red)
     // Dogecoin: every mined block is Centralised (red), whatever pool tag it carries
@@ -3276,7 +3276,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
     // every other pool on a Bitcoin chain is Centralised (red); solo miners and blocks mempool can't name are no pool
     // Stratum V2 compatible (orange too): Braiins Pool, DMND (DEMAND) and Solo CK on the Bitcoin chain
     if (netId === 'blake2b' && /^omega/.test(p)) return 'datumonly';   // Omega Pool: DATUM only, blue glow
-    if (netId === 'sha256' && /^braiins/.test(p)) return 'sv2y';   // Braiins Pool: Stratum V2 compatible, yellow glow
+    if (netId === 'sha256' && /^braiins/.test(p)) return 'sv2y';   // Braiins Pool: Stratum V2 compatible, orange glow
     if (netId === 'sha256' && SV2_POOLS.test(p)) return 'sv2';
     return !p ? null : has(DATUM_VERIFIED) ? 'verified' : has(DATUM_POOLS) ? 'compatible' : netId in DATUM_POOLS && !/\bsolo|solominer|\bdatum\b|^unknown$/i.test(p) ? 'centralised' : null;
   };
@@ -3407,7 +3407,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
     {
       const tag = live && url ? `a href="${url}${b.hash}" target="_blank" rel="noopener"` : 'div';
       const datum = datumLabel(b);
-      return `<${tag} class="block-wrap ${animateFirst && i === 0 ? 'enter' : ''}${datum ? ' ' + ({ verified: 'datum-verified', compatible: 'datum-blue', sv2: 'datum', sv2y: 'datum-sv2', datumonly: 'datum-blue', p2pool: 'datum', centralised: 'datum-central' })[datum] : ''}"${datum ? ` title="${(netId === 'monero' && XMR_TITLE[datum]) || (netId === 'dogecoin' && DOGE_TITLE[datum]) || DATUM_TITLE[datum]}"` : ''}>
+      return `<${tag} class="block-wrap ${animateFirst && i === 0 ? 'enter' : ''}${datum ? ' ' + ({ verified: 'datum-verified', compatible: 'datum-blue', sv2: 'datum', sv2y: 'datum', datumonly: 'datum-blue', p2pool: 'datum', centralised: 'datum-central' })[datum] : ''}"${datum ? ` title="${(netId === 'monero' && XMR_TITLE[datum]) || (netId === 'dogecoin' && DOGE_TITLE[datum]) || DATUM_TITLE[datum]}"` : ''}>
       <div class="above height"><b>${fmt(b.height)}</b></div>${cube(b, true)}<div class="below">${esc(b.pool ?? '')}${datum ? DATUM_BADGE[datum] : ''}</div></${tag.split(' ')[0]}>`;
     }
   }
@@ -5965,7 +5965,7 @@ window.__coins = COIN_LOGOS;
         poolBlockData[b.height] = { b, name, d, href: link && (b.hash || b.height) ? link + (b.hash ?? b.height) : '' };
         let cb = cube({ ...b, timestamp: b.timestamp ?? t, txCount: b.txCount ?? 0, size: b.size ?? 0 }, true);
         if (!full && !(b0.medianFee > 0)) cb = cb.replace(/<span class="fee">[^<]*<\/span><span class="range">[^<]*<\/span>/, '');   // the pool's own list gave no fees: show none rather than a made-up zero
-        return `<${tag} class="block-wrap${link && tag === 'a' ? ' linkable' : ''}${d ? ' ' + ({ verified: 'datum-verified', compatible: 'datum-blue', sv2: 'datum', sv2y: 'datum-sv2', datumonly: 'datum-blue', p2pool: 'datum', centralised: 'datum-central' })[d] : ''}"${tag === 'a' ? ` href="${link}${b.hash ?? b.height}" target="_blank" rel="noopener"` : ' role="button" tabindex="0"'}${INFO_SITE(netId) ? ` data-bk="${b.height}" aria-expanded="false"` : ''}${d ? ` title="${(netId === 'monero' && XMR_TITLE[d]) || (netId === 'dogecoin' && DOGE_TITLE[d]) || DATUM_TITLE[d]}"` : ''}>
+        return `<${tag} class="block-wrap${link && tag === 'a' ? ' linkable' : ''}${d ? ' ' + ({ verified: 'datum-verified', compatible: 'datum-blue', sv2: 'datum', sv2y: 'datum', datumonly: 'datum-blue', p2pool: 'datum', centralised: 'datum-central' })[d] : ''}"${tag === 'a' ? ` href="${link}${b.hash ?? b.height}" target="_blank" rel="noopener"` : ' role="button" tabindex="0"'}${INFO_SITE(netId) ? ` data-bk="${b.height}" aria-expanded="false"` : ''}${d ? ` title="${(netId === 'monero' && XMR_TITLE[d]) || (netId === 'dogecoin' && DOGE_TITLE[d]) || DATUM_TITLE[d]}"` : ''}>
           <div class="above height"><b>${fmt(b.height)}</b></div>${cb}<div class="below">${esc(name)}${d ? DATUM_BADGE[d] : ''}</div></${tag}>`;
       }).join('')
       : q && all.length ? `<p class="pool-empty">No block of ${esc(name)} matches "${esc(poolQ.trim())}". Search by block height or by block hash.</p>`
