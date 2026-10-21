@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.185"
+version: "1.9.186"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -35,6 +35,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  How to read the blocks: new last sentence for the DATUM/TIDES explanation (custodial payouts via the TIDES algorithm).
   How to read the blocks: the DATUM Only block is removed from the Bitcoin BLAKE2b explanations.
   Stratum V2 blocks now have an orange glow and the label Stratum V2, with a new explanation on How to read the blocks.
   DATUM Compatible blocks are now DATUM/TIDES: blue glow, new label and new explanation on How to read the blocks.
