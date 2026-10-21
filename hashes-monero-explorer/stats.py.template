@@ -772,21 +772,6 @@ def blocksize_parts():
            "<line class=med x1=" + str(L) + " x2=" + str(W) + " y1='" + "{:.1f}".format(Y(M)) + "' y2='" + "{:.1f}".format(Y(M)) + "' /><line class=lim x1=" + str(L) + " x2=" + str(W) + " y1='" + "{:.1f}".format(Y(2 * M)) + "' y2='" + "{:.1f}".format(Y(2 * M)) + "' />"
            "<text x=" + str(L - 6) + " y='" + "{:.1f}".format(Y(M) + 4) + "' class=tk>" + kb(M) + "</text><text x=" + str(L - 6) + " y='" + "{:.1f}".format(Y(2 * M) + 4) + "' class=tk>" + kb(2 * M) + "</text><text x=" + str(L - 6) + " y=" + str(H - B + 4) + " class=tk>0</text></svg>")
     chart = svg + "<p class=legend><span class=k3></span> a block's weight <span class=k1></span> effective median <span class=k4></span> block limit (2 ×)</p>"
-    # transactions: what each one that lifts the block over the median costs in base reward
-    used, rows, cum = 0, [], 0
-    for rate, fee, w, txid in txs:
-        before = penalty(cum, M) * base
-        cum += w
-        extra = penalty(cum, M) * base - before
-        if cum > M and len(rows) < 8:
-            rows.append((txid, w, fee, extra, cum))
-    if rows:
-        trs = "".join("<tr class='" + ("in" if fee > extra else "out") + "'><td><a class=mono href='/tx/" + esc(txid) + "'>" + esc(txid[:6]) + "…" + esc(txid[-4:]) + "</a></td><td class=r>" + "{:,}".format(w) + "</td><td class=r>" + kb(c) + "</td>"
-                      "<td class=r>" + xmr(fee) + "</td><td class=r>" + "{:.8f}".format(extra / 1e12).rstrip("0").rstrip(".") + "</td><td><span class='tag" + (" in" if fee > extra else "") + "'>" + ("fee pays for it" if fee > extra else "not worth it") + "</span></td></tr>" for txid, w, fee, extra, c in rows)
-        txhtml = ("<p class=muted style='margin:0 0 10px'>The waiting transactions, best rate first, that would take the block past the median. Each pays only if its fee is more than the reward it makes the miner lose.</p>"
-                  "<table class=rank><tr><th>Tx</th><th class=r>Bytes</th><th class=r>Block size</th><th class=r>Fee (XMR)</th><th class=r>Extra penalty (XMR)</th><th>Verdict</th></tr>" + trs + "</table>")
-    else:
-        txhtml = "<p class=muted style='margin:0'>All " + "{:,}".format(len(txs)) + " waiting transactions (" + kb(waiting) + ") fit under the median of " + kb(M) + ": no penalty applies to the next block right now.</p>"
     q = waiting / M
     steps = (mst("1", "Look at the last 100 blocks", "how big they were, one bar for each",
                  "<div class=big2>" + kb(med) + " <small>median</small></div><div class=sub>" + "{:,}".format(int(med)) + " bytes · the middle one when the blocks are put in order</div>", "s1")
@@ -798,7 +783,7 @@ def blocksize_parts():
                    "<div class=big2>" + ("{:.0f}".format(penalty(waiting, M) * 100) + "% <small>cut if everything waiting went in</small>" if waiting > M else "no penalty <small>right now</small>") + "</div>"
                    "<div class=sub>" + kb(waiting) + " is waiting, " + "{:.0f}".format(q * 100) + "% of the median</div>", "s4"))
     bars = [w for _, w in ws[-8:]]
-    return {"chips": chips, "steps": steps, "bars": bars, "tiles": tl, "chart": chart, "txs": txhtml, "height": height, "median": M, "waiting": waiting, "base": base, "raw": int(med)}
+    return {"chips": chips, "steps": steps, "bars": bars, "tiles": tl, "chart": chart, "height": height, "median": M, "waiting": waiting, "base": base, "raw": int(med)}
 
 
 BS_JS = r"""(function(){
@@ -872,7 +857,7 @@ def blocksize_page():
     stg = mstage(left, d["steps"], "How the size of a block is decided", "Monero has no fixed block size: the last 100 blocks set a median, and a block above it pays for the extra space out of its reward.",
                  "Drawn from the sizes of the latest blocks your node knows.")
     body = (head + pgnav("/block-size") + stg + pen + "<div class=tiles id=tiles>" + d["tiles"] + "</div>" + how + "<section class=card><h2>The last 100 blocks</h2><div id=chart>" + d["chart"] + "</div></section>"
-            + "<section class=card><h2>What it costs a transaction</h2><div id=txs>" + d["txs"] + "</div></section>" + script)
+            + script)
     return page("Dynamic block size", body, True)
 
 
