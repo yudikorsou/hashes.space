@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-bitcoin-explorer
 category: crypto
 name: Bitcoin Explorer
-version: "1.18.22"
+version: "1.18.23"
 tagline: A Bitcoin block explorer on your own Bitcoin node, pruned or not
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/frontend/public/coins/bitcoin.png
 description: >-
@@ -33,6 +33,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Package sorting page: the Rank by package fee rate step is gone; three steps are left (look at the mempool, group them into packages, fill the block).
   Block assembly page: the Select the best packages step is gone; three steps are left (coinbase, check the limits, finalize the template).
   New /api/v1/mining/period-blocks/<height>: up to 15 blocks from that height down to the first block of the current difficulty period, with the fees and the pool of each, so the blockchain on hashes.space can show every block of the period. Update this app together with hashes.space.
   New /api/v1/mining/next-block: the average wait for the next block, worked out from the pace of the last 288 blocks (newest weigh most, block timestamps) and the difficulty of the next block. It powers the "Next block in approx." timer on hashes.space.

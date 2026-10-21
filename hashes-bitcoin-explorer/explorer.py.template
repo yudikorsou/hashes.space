@@ -980,9 +980,7 @@ def package_parts():
              + _step("2", "Group them into packages", "a transaction is taken together with the unconfirmed parents it needs, so a cheap parent can ride along with a child that pays well",
                      "<div class=babig>" + "{:,}".format(len(with_parents)) + " <small>of the " + "{:,}".format(n) + " have unconfirmed parents</small></div>"
                      + ("<ul class=batop5>" + exrows + "</ul>" if exrows else "<div class=basub>No cheap parent is riding along with a child right now.</div>"), "s2")
-             + _step("3", "Rank by package fee rate", "a package is ranked by the fee rate of the whole: its total fee divided by its total size",
-                     "<div class=babig>" + "{:,.1f}".format(best) + " <small>sat/vB: the best package</small></div><ol class=batop5>" + rankrows + "</ol>", "s3")
-             + _step("4", "Fill the block", "the best packages go in first until the block is full; the rest wait for the next one",
+             + _step("3", "Fill the block", "the best packages go in first until the block is full; the rest wait for the next one",
                      "<div class=basub>Weight " + "{:,}".format(wused) + " of " + "{:,}".format(wlimit) + " (" + wpct + "%)</div><div class=bafill><i style='width:" + wpct + "%'></i></div>"
                      "<div class=basub>The last package that fitted paid <b>" + "{:,.1f}".format(cut) + " sat/vB</b>: that is about what a transaction needs to pay to make the next block.</div>"
                      + ("<div class=basub>" + "{:,}".format(max(0, waiting - n)) + " transactions pay less and wait.</div>" if waiting > n else ""), "s4"))
@@ -1006,7 +1004,7 @@ else h+='<rect class="tx mid" x="0" y="0" width="50" height="16" rx="2"/><text x
 h+='<text class="rt" x="54" y="8.5">'+rate(it.rate)+' sat/vB</text>';e.innerHTML=h;e.dataset.r=it.rate;g.appendChild(e)})}
 function stepOn(n){[].forEach.call(document.querySelectorAll('.bast'),function(e){e.classList.toggle('on',e.classList.contains('s'+n))})}
 function frame(now){var t=still?9000:(now-t0)%P,out=t>P-700?1-(t-(P-700))/700:1,els=g.children,n=els.length,order=[].map.call(els,function(e,i){return i}),sorted=order.slice().sort(function(a,b){return D.items[b].rate-D.items[a].rate}),cap='1 Packages',step=2,fillu=0;
-if(t>=2300)cap='2 Rank by fee rate',step=3;if(t>=5000)cap='3 Fill the block',step=4;if(t>=9000)cap='Block filled · '+Math.round(D.fill)+'%';
+if(t>=5000)cap='2 Fill the block',step=4;if(t>=9000)cap='Block filled · '+Math.round(D.fill)+'%';
 for(var i=0;i<n;i++){var rank=sorted.indexOf(i),a=ease((t-2800-0)/1200),y0=i*ROW+4,y1=rank*ROW+4,y=y0+(y1-y0)*a,x=0,o=ease((t-200-i*350)/500);
 var go=5200+rank*1300,u=ease((t-go)/900);if(t>=go){x=u*132;y=y+((6+rank*20)-y)*u}
 var rt=els[i].querySelector('.rt');rt.style.opacity=t>=1500&&t<go?1:0;
