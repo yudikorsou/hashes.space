@@ -921,12 +921,7 @@ def assembly_parts():
     steps = s1 + s2 + s3 + s4
     header = ("<div class=tbl><table class='rank fld'><tr><th></th><th>Field</th><th class=r>Byte</th><th class=r>Size</th><th>Value</th><th>What it is</th></tr>" + rows + "</table></div>"
               "<p class='mono hexblob'>" + hexs + "</p>")
-    txrows = "<tr class=miner><td class=n>0</td><td><span class=tag>miner tx</span> <span class='mono muted'>stand-in</span></td><td class=r>–</td><td class=r>" + xmr(base) + " (reward)</td></tr>"
-    for k, (tid, w, fee) in enumerate(d["txs"][:200]):
-        txrows += "<tr><td class=n>" + str(k + 1) + "</td><td><a class=mono href='/tx/" + esc(tid) + "'>" + esc(tid[:10]) + "…" + esc(tid[-6:]) + "</a></td><td class=r>" + "{:,}".format(w) + "</td><td class=r>" + xmr(fee) + "</td></tr>"
-    hd = "<tr><th>#</th><th>Transaction</th><th class=r>Bytes</th><th class=r>Fee (XMR)</th></tr>"
-    details = ("<details><summary>The header, field by field</summary>" + header + "</details>"
-               "<details><summary>The " + "{:,}".format(leaves) + " leaves of the merkle tree</summary><div class=tbl><table class=rank>" + hd + txrows + "</table></div></details>")
+    details = ("<details><summary>The header, field by field</summary>" + header + "</details>")
     chips = ("<span class=chip>Block being mined <b>" + "{:,}".format(d["height"]) + "</b></span><span class=chip>not mined yet</span>")
     segs, seen_g = [], {}
     for name, size, val, why, col, grp in fields:
