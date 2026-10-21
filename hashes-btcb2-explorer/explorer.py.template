@@ -1068,16 +1068,10 @@ def auction_parts():
     n, total_v = a["n"], a["vsize"]
     t = STATS.live or {}
     b1 = a["b1"]
-    try:
-        rec = recommended_fees()
-    except Exception:  # noqa: BLE001
-        rec = None
     top = a["top"]
     hi, med, lo = (a["bars"][0], a["bars"][3], a["bars"][6]) if len(a["bars"]) == 7 else (0, 0, 0)
     chips = ("<span class=chip><b>" + "{:,}".format(n) + "</b> transactions waiting</span><span class=chip><b>" + "{:,.2f}".format(total_v / 1e6) + "</b> MvB of them</span>"
              "<span class=chip>next block needs <b>" + "{:,.1f}".format(b1["lo"]) + "</b> sat/vB</span>")
-    recrow = ("<div class=basub>Fees to aim for: fastest <b>" + "{:,.1f}".format(rec["fastestFee"]) + "</b> · half an hour <b>" + "{:,.1f}".format(rec["halfHourFee"]) + "</b> · an hour <b>" + "{:,.1f}".format(rec["hourFee"])
-              + "</b> · economy <b>" + "{:,.1f}".format(rec["economyFee"]) + "</b> sat/vB</div>") if rec else ""
     steps = (_step("1", "Everyone bids", "a block has room for about 1,000,000 virtual bytes, and every waiting transaction offers a fee to get a place in it",
                    "<div class=babig>" + "{:,}".format(n) + " <small>transactions waiting</small></div><div class=basub>" + "{:,.2f}".format(total_v / 1e6) + " MvB of transactions for blocks of 1 MvB: about "
                    + "{:,.1f}".format(total_v / 1e6) + " blocks' worth</div>", "s1")
@@ -1086,7 +1080,7 @@ def auction_parts():
              + _step("3", "The highest bids win", "miners take the best-paying packages first, so the bids are lined up from the top",
                      "<div class=babig>" + "{:,}".format(b1["nTx"]) + " <small>transactions in block 1</small></div><div class=basub>" + "{:,}".format(b1["vsize"]) + " vB · median " + "{:,.1f}".format(b1["med"]) + " sat/vB</div>", "s3")
              + _step("4", "The price of the next block", "the lowest bid that still fits in block 1 is the price of its space; everything below waits for a later block",
-                     "<div class=babig>" + "{:,.1f}".format(b1["lo"]) + " <small>sat/vB to get in</small></div>" + recrow, "s4"))
+                     "<div class=babig>" + "{:,.1f}".format(b1["lo"]) + " <small>sat/vB to get in</small></div>", "s4"))
     rows = "".join("<tr><td>" + lab + "</td><td class=r>" + "{:,}".format(c) + "</td><td class=r>" + "{:,.0f}".format(v) + "</td><td class=r>" + ("block " + str(bn) if bn else "-") + "</td></tr>"
                    for (_, _, lab), (c, v, bn) in zip(FA_BANDS, a["bands"]) if c)
     details = ("<h2>Who waits where</h2><div class=batbl><table><tr><th>Fee rate</th><th class=r>Transactions</th><th class=r>Size (vB)</th><th class=r>First lands in</th></tr>" + rows + "</table></div>")
