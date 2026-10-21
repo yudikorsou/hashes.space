@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-btcb2-explorer
 category: crypto
 name: Bitcoin BLAKE2b Explorer
-version: "1.17.24"
+version: "1.17.25"
 tagline: A block explorer for the Bitcoin BLAKE2b chain, on your own Bitcoin Knots node
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/frontend/public/coins/bitcoin-blake2b.png
 description: >-
@@ -36,6 +36,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Fee auction page: the transaction links are gone from the Read every bid step.
   Package sorting page: the transaction links are gone from the Group them into packages step.
   Package sorting page: the Rank by package fee rate step is gone; three steps are left (look at the mempool, group them into packages, fill the block).
   Block assembly page: the Select the best packages step is gone; three steps are left (coinbase, check the limits, finalize the template).

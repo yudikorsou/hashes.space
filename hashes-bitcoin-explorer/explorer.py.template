@@ -1080,7 +1080,7 @@ def auction_parts():
     hi, med, lo = (a["bars"][0], a["bars"][3], a["bars"][6]) if len(a["bars"]) == 7 else (0, 0, 0)
     chips = ("<span class=chip><b>" + "{:,}".format(n) + "</b> transactions waiting</span><span class=chip><b>" + "{:,.2f}".format(total_v / 1e6) + "</b> MvB of them</span>"
              "<span class=chip>next block needs <b>" + "{:,.1f}".format(b1["lo"]) + "</b> sat/vB</span>")
-    toprows = "".join("<li><a class=mono href='/tx/" + x[3] + "'>" + _short(x[3], 10, 6) + "</a><span>" + "{:,.1f}".format(x[0]) + " sat/vB</span><span>" + "{:,}".format(x[1]) + " vB</span></li>" for x in top[:5])
+    toprows = "".join("<li><span>" + "{:,.1f}".format(x[0]) + " sat/vB</span><span>" + "{:,}".format(x[1]) + " vB</span></li>" for x in top[:5])
     recrow = ("<div class=basub>Fees to aim for: fastest <b>" + "{:,.1f}".format(rec["fastestFee"]) + "</b> · half an hour <b>" + "{:,.1f}".format(rec["halfHourFee"]) + "</b> · an hour <b>" + "{:,.1f}".format(rec["hourFee"])
               + "</b> · economy <b>" + "{:,.1f}".format(rec["economyFee"]) + "</b> sat/vB</div>") if rec else ""
     steps = (_step("1", "Everyone bids", "a block has room for about 1,000,000 virtual bytes, and every waiting transaction offers a fee to get a place in it",
