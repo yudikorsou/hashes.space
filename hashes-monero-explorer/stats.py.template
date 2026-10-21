@@ -818,7 +818,7 @@ stepOn(ph);if(!still)requestAnimationFrame(dbframe)}
 function put(id,h){var e=document.getElementById(id);if(e&&e.innerHTML!==h)e.innerHTML=h}
 function tick(){if(busy||document.hidden)return;busy=true;
 fetch('/block-size.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
-D=d;put('steps',d.steps);put('chips',d.chips+'<span class=chip id=upd></span>');put('tiles',d.tiles);put('chart',d.chart);put('txs',d.txs);if(!touched)sl.value=Math.round(poolQ()*100);draw();
+D=d;put('steps',d.steps);put('chips',d.chips+'<span class=chip id=upd></span>');put('tiles',d.tiles);if(!touched)sl.value=Math.round(poolQ()*100);draw();
 document.getElementById('upd').innerHTML='<i class=dot></i> live · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})}).catch(function(){var u=document.getElementById('upd');if(u)u.textContent='reconnecting…'}).then(function(){busy=false})}
 sl.addEventListener('input',function(){touched=true;draw()});
 document.getElementById('p1').onclick=function(){set(1)};document.getElementById('p2').onclick=function(){set(1.25)};document.getElementById('p3').onclick=function(){set(1.5)};document.getElementById('p4').onclick=function(){set(2)};document.getElementById('poolbtn').onclick=function(){set(poolQ())};
@@ -829,10 +829,6 @@ sl.value=Math.round(poolQ()*100);draw();setInterval(tick,5000);document.addEvent
 def blocksize_page():
     d = blocksize_parts()
     head = "<div class=bhero><h1>Dynamic block size</h1><span id=chips style='display:contents'>" + d["chips"] + "<span class=chip id=upd><i class=dot></i> live</span></span></div>"
-    how = ("<section class=card><h2>What is this?</h2>"
-           "<p class=lead>Monero has no fixed block size. The network looks at the <b>last 100 blocks</b> and lets the next block be bigger when they were busy, and smaller when they were quiet. Bigger than normal costs the miner part of the block reward, so a block only grows when its transactions pay for it.</p>"
-           "<div class=steps><div class=step><span class=n>1</span><b>Median</b> of the last 100 block sizes, never below 300 kB</div><div class=step><span class=n>2</span><b>Limit</b> a block may be at most twice the median</div>"
-           "<div class=step><span class=n>3</span><b>Penalty</b> above the median the base reward shrinks, to zero at the limit</div></div></section>")
     curve = "M" + "L".join("{:.1f} {:.1f}".format(12 + i / 20 * 296, 14 + (i / 20) ** 2 * 92) for i in range(21))
     pen = ("<section class='card main'><h2>Try it: what does a bigger block cost the miner?</h2>"
            "<p class=muted style='margin:0 0 14px'>Drag the slider to make the block bigger than the median. The base reward (0.6 XMR) shrinks by (block size ÷ median − 1)². Transaction fees are not cut.</p>"
@@ -856,8 +852,7 @@ def blocksize_page():
             "<g class=dbC><path class=db-ax d='M12 14V70.5H122'/><path class=db-curve pathLength=1 d='M" + pts + "'/><circle class=db-dot r=3 cx=12 cy=18 /></g></svg><span class=dbcap id=dbcap>median calculation</span></div>")
     stg = mstage(left, d["steps"], "How the size of a block is decided", "Monero has no fixed block size: the last 100 blocks set a median, and a block above it pays for the extra space out of its reward.",
                  "Drawn from the sizes of the latest blocks your node knows.")
-    body = (head + pgnav("/block-size") + stg + pen + "<div class=tiles id=tiles>" + d["tiles"] + "</div>" + how + "<section class=card><h2>The last 100 blocks</h2><div id=chart>" + d["chart"] + "</div></section>"
-            + script)
+    body = (head + pgnav("/block-size") + stg + pen + "<div class=tiles id=tiles>" + d["tiles"] + "</div>" + script)
     return page("Dynamic block size", body, True)
 
 
