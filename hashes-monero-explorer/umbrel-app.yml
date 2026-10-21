@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-monero-explorer
 category: crypto
 name: Monero Explorer
-version: "0.18.5.1-27"
+version: "0.18.5.1-28"
 tagline: A Monero block explorer on your own Monero node
 description: >-
   An Onion Monero Blockchain Explorer that reads every block and transaction straight from the
@@ -31,6 +31,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Fee-per-byte ranking page: the list of transactions (the find box, the table and Show all) is gone; the animation, the explanation and the totals stay.
   Block candidate page: the builds on line (the previous block link) is gone from the header step.
   New /api/v1/mining/next-block: the average wait for the next block, worked out from the pace of the last 360 blocks (newest weigh most, block timestamps) and the difficulty of the next block. It powers the "Next block in approx." timer on hashes.space.
   New /api/v1/mining/pool/p2pool/blocks: the P2Pool blocks of the last day, one by one, so the P2Pool pool profile on hashes.space shows its blocks.

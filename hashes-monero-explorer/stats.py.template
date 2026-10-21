@@ -722,8 +722,7 @@ def ranking_parts():
                    "<div class=sub>" + "{:,.1f}".format(used / 1000.0) + " kB" + (" · about " + "{:,.0f}".format(rates[fit - 1]) + " " + unit + " gets in" if fit and total > fit else "") + "</div>", "s4"))
     n = len(rates)
     bars = [round(rates[int(i * (n - 1) / 6)], 1) for i in range(7)] if n >= 2 else []
-    return {"chips": chips, "steps": steps, "bars": bars, "med": med, "tiles": tl, "table": table, "height": height, "fit": fit, "used": used, "median": median, "total": total, "low": round(rates[fit - 1], 1) if fit else None,
-            "rows": [[x[3], round(x[0], 1), x[1], x[2]] for x in rows[:5000]]}
+    return {"chips": chips, "steps": steps, "bars": bars, "med": med, "tiles": tl, "height": height, "fit": fit, "used": used, "median": median, "total": total, "low": round(rates[fit - 1], 1) if fit else None}
 
 
 _weights = {"tip": -1, "w": []}
@@ -1074,7 +1073,7 @@ fill();meter(0);setInterval(clock,1000);setInterval(tick,5000);document.addEvent
 RANK_JS = r"""(function(){
 var D=__DATA__,q=document.getElementById('q'),hit=document.getElementById('hit'),upd=document.getElementById('upd'),busy=false;
 function nx(v){return Number(v).toLocaleString(undefined,{maximumFractionDigits:1})}
-function run(){var v=q.value.trim().toLowerCase().replace(/^0x/,'');if(v.length<6){hit.hidden=true;return}
+function run(){if(!q)return;var v=q.value.trim().toLowerCase().replace(/^0x/,'');if(v.length<6){hit.hidden=true;return}
 var R=D.rows,m=R.map(function(r,i){return r[0].indexOf(v)===0||r[0].indexOf(v)>0&&v.length>=10?i:-1}).filter(function(i){return i>=0});
 hit.hidden=false;if(!m.length){hit.className='hit miss';hit.innerHTML='<b>Not in the ranking.</b> The transaction may already be mined, or this node has not seen it yet.'+(/^[0-9a-f]{64}$/.test(v)?' <a href="/tx/'+v+'">Look it up</a>':'');return}
 var i=m[0],r=R[i],inb=i<D.fit,w=r[3];hit.className='hit '+(inb?'in':'out');
@@ -1090,10 +1089,10 @@ function put(id,html){var e=document.getElementById(id);if(e&&e.innerHTML!==html
 function tick(){if(busy||document.hidden)return;busy=true;
 fetch('/fee-ranking.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
 var det=document.querySelector('#rk details'),open=det&&det.open,top=det?det.getBoundingClientRect().top:0;
-var same=d.height===D.height&&d.total===D.total&&JSON.stringify(d.rows.slice(0,40))===JSON.stringify(D.rows.slice(0,40))&&d.fit===D.fit;
+var same=d.height===D.height&&d.total===D.total&&JSON.stringify(d.bars)===JSON.stringify(D.bars)&&d.fit===D.fit;
 D=d;put('steps',d.steps);bars();if(!same){put('chips',d.chips+'<span class=chip id=upd></span>');put('tiles',d.tiles);put('rk',d.table);var nd=document.querySelector('#rk details');if(nd&&open)nd.open=true;run()}
 upd=document.getElementById('upd');if(upd)upd.innerHTML='<i class=dot></i> live · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})}).catch(function(){var u=document.getElementById('upd');if(u)u.textContent='reconnecting…'}).then(function(){busy=false})}
-q.addEventListener('input',run);document.getElementById('go').addEventListener('click',run);q.addEventListener('keydown',function(e){if(e.key==='Enter')run()});
+if(q){q.addEventListener('input',run);document.getElementById('go').addEventListener('click',run);q.addEventListener('keydown',function(e){if(e.key==='Enter')run()})}
 bars();setInterval(tick,5000);document.addEventListener('visibilitychange',tick);requestAnimationFrame(frame);
 })();"""
 
@@ -1102,7 +1101,7 @@ def ranking_page():
     d = ranking_parts()
     head = "<div class=bhero><h1>Fee-per-byte ranking</h1><span id=chips style='display:contents'>" + d["chips"] + "<span class=chip id=upd><i class=dot></i> live</span></span></div>"
     how = ("<section class=card><h2>What is this?</h2>"
-           "<p class=lead>Miners fill a block with the transactions that pay the most <b>per byte</b>, not the most in total. The ranking below is that order, for the block being mined now, and it changes by itself as new transactions arrive.</p>"
+           "<p class=lead>Miners fill a block with the transactions that pay the most <b>per byte</b>, not the most in total. That is the order here, for the block being mined now, and it changes by itself as new transactions arrive.</p>"
            "<div class=steps><div class=step><span class=n>1</span><b>Fee</b> the sender pays the miner</div><div class=step><span class=n>2</span><b>÷ Bytes</b> the space it takes in the block</div>"
            "<div class=step><span class=n>3</span><b>= Rate</b> highest rate goes first</div></div>"
            "<p class=eg1>Example: A pays 0.00004 XMR for 2,000 B = 20 nXMR/B. B pays 0.00003 XMR for 1,000 B = <b>30 nXMR/B</b>, so B goes first although it pays less.</p></section>")
@@ -1113,7 +1112,7 @@ def ranking_page():
     left = "<div class=fsstage><span class=fstop id=fstop></span><div class=fsbars id=fsbars aria-hidden=true></div><span class=fscap id=fscap></span></div>"
     stg = mstage(left, d["steps"], "How your node fills the next block", "Miners take the transactions that pay the most per byte, not the most in total. This is the order your own node would use, and it changes as transactions arrive.",
                  "The bars are the rates of your node's waiting transactions, sorting themselves from the highest down.")
-    body = (head + pgnav("/fee-ranking") + stg + how + "<div class=tiles id=tiles>" + d["tiles"] + "</div><section class=card><h2>The ranking</h2>" + finder + legend + "<div id=rk>" + d["table"] + "</div></section>" + script)
+    body = (head + pgnav("/fee-ranking") + stg + how + "<div class=tiles id=tiles>" + d["tiles"] + "</div>" + script)
     return page("Fee-per-byte ranking", body, True)
 
 
