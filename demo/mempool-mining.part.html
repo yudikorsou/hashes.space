@@ -951,7 +951,7 @@
   // the glow follows the labels under the mined blocks: red for a centralised pool, orange for a DATUM pool (OCEAN on Bitcoin, CONVOY on BLAKE2b), green for P2Pool on Monero
   const SKY_BLUE = 'hsl(217 91% 60%)', SKY_RED = 'hsl(0 100% 65%)', SKY_ORANGE = 'hsl(33 94% 54%)', SKY_GREEN = 'hsl(137 74% 56%)';
   const SUN_NETS = ['sha256', 'blake2b'];   // the chains whose mining pools hang round the sun
-  const skyColor = (name) => (netId === 'sha256' && /^ocean$/i.test(name)) || (netId === 'blake2b' && /^convoy$/i.test(name)) ? SKY_BLUE : netId === 'sha256' && SV2_POOLS.test(name) ? SKY_ORANGE : netId === 'monero' && /^p2pool$/i.test(name) ? SKY_ORANGE : SKY_RED;
+  const skyColor = (name) => (netId === 'sha256' && /^ocean$/i.test(name)) || (netId === 'blake2b' && /^(convoy|omega)/i.test(name)) ? SKY_BLUE : netId === 'sha256' && SV2_POOLS.test(name) ? SKY_ORANGE : netId === 'monero' && /^p2pool$/i.test(name) ? SKY_ORANGE : SKY_RED;
   const skyA = (c, a) => c.replace(')', ` / ${a})`);
   const gcd = (a, b) => (b ? gcd(b, a % b) : a);
   const rnd = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
