@@ -971,8 +971,7 @@ def package_parts():
     best = max((pk[i][0] for i in range(n)), default=0.0)
     chips = ("<span class=chip>Block being mined <b>" + "{:,}".format(d["height"]) + "</b></span><span class=chip><b>" + "{:,}".format(waiting) + "</b> waiting in your mempool</span>"
              "<span class=chip><b>" + "{:,}".format(n) + "</b> fit the next block</span>")
-    exrows = "".join("<li><span class=mono>" + "{:,.1f}".format(pk[i][3]) + "</span> sat/vB parent + <span class=mono>" + "{:,.1f}".format(pk[i][2]) + "</span> sat/vB child = <b>" + "{:,.1f}".format(pk[i][0]) + " sat/vB</b> together"
-                     + " <a class=mono href='/tx/" + txs[i]["txid"] + "'>" + _short(txs[i]["txid"], 8, 4) + "</a></li>" for i in ex)
+    exrows = "".join("<li><span class=mono>" + "{:,.1f}".format(pk[i][3]) + "</span> sat/vB parent + <span class=mono>" + "{:,.1f}".format(pk[i][2]) + "</span> sat/vB child = <b>" + "{:,.1f}".format(pk[i][0]) + " sat/vB</b> together</li>" for i in ex)
     rank = sorted(range(n), key=lambda i: (-pk[i][0], i))[:6]
     rankrows = "".join("<li><a class=mono href='/tx/" + txs[i]["txid"] + "'>" + _short(txs[i]["txid"], 10, 6) + "</a><span>" + "{:,.1f}".format(pk[i][0]) + " sat/vB</span><span>" + ("package of " + str(pk[i][1]) if pk[i][1] > 1 else "single transaction") + "</span></li>" for i in rank)
     steps = (_step("1", "Look at the mempool", "your node keeps every transaction that is waiting for a block",
