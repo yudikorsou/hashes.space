@@ -187,7 +187,7 @@
       el.innerHTML = `<div class="block-wrap${CLS[k]}"><div class="above height"><b>${d.h}</b></div>
         <div class="cube"><div class="face front" style="background:repeating-linear-gradient(#2d3348, #2d3348 30%, #9339f4 30%, #105fb0 100%)">${coin ? `<img class="cube-coin" src="${coin}" alt="">` : ''}<div class="txt">
         <span class="fee">~${d.fee} ${d.unit}</span><span class="range">${d.range} ${d.unit}</span><span class="size">${d.size}</span><span class="txs">${d.tx} transactions</span><span class="time">5 minutes ago</span></div></div><div class="face top"></div><div class="face side"></div></div>
-        <div class="below">${el.dataset.pool ? el.dataset.pool : ''}${BADGE[k]}</div></div>`;
+        <div class="below">${BADGE[k]}</div></div>`;
     });
   }
 
