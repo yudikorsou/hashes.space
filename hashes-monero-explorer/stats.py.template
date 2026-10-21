@@ -986,14 +986,12 @@ def candidate_parts():
             "<div class=big2>Block " + "{:,}".format(d["height"]) + "</div><div class=sub>" + "{:,}".format(d["nTx"]) + " transactions · " + kb(d["weight"]) + " · merkle root <span class=mono>" + esc(d["merkleroot"][:8]) + "…" + esc(d["merkleroot"][-6:]) + "</span></div>", "s1")
     s2 = st("2", "Miners change the nonce and hash", "every miner hashes the same header with different nonces (RandomX)",
             "<div class=big2>" + hv + " <small>" + hu + "</small></div><div class=sub>about what the whole network tries every second</div>", "s2")
-    s3 = st("3", "Look for a lucky hash", "the block is found when the hash falls under the target: about " + str(zeros) + " zeros at the start",
-            "<div class=big2>1 in " + "{:,}".format(diff) + "</div><div class=sub>tries win: that is the difficulty. The network adjusts it so a block takes about " + str(BLOCK_SECONDS // 60) + " minutes.</div>", "s3")
     pct = min(100, since / BLOCK_SECONDS * 100)
     s4 = st("4", "Found? Pass it on", "the winner sends the candidate plus its nonce to the network",
             "<div class=big2><span id=since>" + "{}:{:02d}".format(since // 60, since % 60) + "</span> <small>since the last block</small></div><div class=fill id=sfill><i style='width:" + "{:.0f}".format(pct) + "%'></i></div>"
             "<div class=sub>About <b id=tries>–</b> tries by all miners since then, <span id=ratio>–</span> × the difficulty. On average " + str(BLOCK_SECONDS // 60) + ":00; a block comes in the next minute with a chance of " + "{:.0f}".format(chance * 100) + "%.</div>", "s4")
     chips = "<span class=chip>Block being mined <b>" + "{:,}".format(d["height"]) + "</b></span><span class=chip>hashing now</span>"
-    return {"chips": chips, "steps": s4 + s1 + s2 + s3, "height": d["height"], "last": d["lastTime"], "diff": diff, "rate": rate, "zeros": zeros, "ntx": d["nTx"],
+    return {"chips": chips, "steps": s4 + s1 + s2, "height": d["height"], "last": d["lastTime"], "diff": diff, "rate": rate, "zeros": zeros, "ntx": d["nTx"],
             "prev": d["prevId"], "root": d["merkleroot"], "weight": d["weight"], "median": d["median"]}
 
 
