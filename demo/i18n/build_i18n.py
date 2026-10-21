@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Writes the dictionaries (demo/i18n/<code>.json, English text -> translation) and engine.js into mempool-space.part.html,
-between the I18N markers. Run it after a dictionary or the engine changes, then rebuild mempool.html."""
+"""PARKED for now: the site uses the browser's own (Google) translation and does not ship the language button.
+Writes the dictionaries (demo/i18n/<code>.json, English text -> translation) and engine.js into parked/translations-block.html.
+To bring the language button back, see README.md in this folder."""
 import json, glob, os, re
-d = os.path.dirname(os.path.abspath(__file__)); part = os.path.join(d, '..', 'mempool-space.part.html')
+d = os.path.dirname(os.path.abspath(__file__)); part = os.path.join(d, 'parked', 'translations-block.html')
 dicts = {}
 for f in sorted(glob.glob(os.path.join(d, '*.json'))):
     c = os.path.basename(f)[:-5]
@@ -22,8 +23,5 @@ for c, m in dicts.items():
         m.setdefault(tk, tv)
 data = 'window.HS_I18N=' + json.dumps(dicts, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/') + ';'
 block = '<!--I18N-START-->\n<script>' + data + '</script>\n<script>\n' + open(os.path.join(d, 'engine.js'), encoding='utf-8').read() + '</script>\n<!--I18N-END-->'
-s = open(part, encoding='utf-8').read()
-if '<!--I18N-START-->' in s: s = re.sub(r'<!--I18N-START-->.*<!--I18N-END-->', lambda m: block, s, flags=re.S)
-else: s = s.rstrip('\n') + '\n' + block + '\n'
-open(part, 'w', encoding='utf-8').write(s)
+open(part, 'w', encoding='utf-8').write(block + '\n')
 print('languages:', ', '.join(f'{c} ({len(v)})' for c, v in dicts.items()))

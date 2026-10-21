@@ -6,8 +6,8 @@
 <script>
 /* The browser's own translation (Chrome, Edge ...) is offered on the home page only: a visitor who lands on any other page
    gets no offer. Once the visitor has translated the home page the browser keeps translating while they move through the
-   site's pages (they are views of this one page, not new page loads). The site's own language button turns the offer off
-   while one of its own languages is in use. */
+   site's pages (they are views of this one page, not new page loads). The site's own language button is parked in
+   demo/i18n for now. */
 (function () {
   var h = location.hash, home = !h || h === '#' || h === '#dashboard';
   window.__hsNoBrowserTranslate = !home;
