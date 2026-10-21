@@ -807,8 +807,6 @@ def assembly_parts():
     parts = [hdr[0:8], hdr[8:72], hdr[72:136], hdr[136:144], hdr[144:152], hdr[152:160]]
     chips = ("<span class=chip>Block being mined <b>" + "{:,}".format(d["height"]) + "</b></span><span class=chip>not mined yet</span>"
              "<span class=chip><b>" + "{:,}".format(len(txs)) + "</b> transactions picked</span>")
-    top = "".join("<li><a class=mono href='/tx/" + x["txid"] + "'>" + _short(x["txid"], 10, 6) + "</a><span>" + "{:,.1f}".format(r) + " sat/vB</span><span>" + "{:,}".format(vs) + " vB</span></li>"
-                  for r, x, vs in rates[:5])
     bar = "<div class=babytes>" + "".join("<i style='flex:" + str(sz) + ";background:" + c + "'></i>" for _, sz, c in HDR) + "</div>"
     legend = "<div class=balegend>" + "".join("<span><i style='background:" + c + "'></i>" + k + " <em>" + str(sz) + " B</em></span>" for k, sz, c in HDR) + "</div>"
     wpct, spct = "{:.1f}".format(wused / wlimit * 100), "{:.1f}".format(sused / slimit * 100)
@@ -971,14 +969,12 @@ def package_parts():
     best = max((pk[i][0] for i in range(n)), default=0.0)
     chips = ("<span class=chip>Block being mined <b>" + "{:,}".format(d["height"]) + "</b></span><span class=chip><b>" + "{:,}".format(waiting) + "</b> waiting in your mempool</span>"
              "<span class=chip><b>" + "{:,}".format(n) + "</b> fit the next block</span>")
-    exrows = "".join("<li><span class=mono>" + "{:,.1f}".format(pk[i][3]) + "</span> sat/vB parent + <span class=mono>" + "{:,.1f}".format(pk[i][2]) + "</span> sat/vB child = <b>" + "{:,.1f}".format(pk[i][0]) + " sat/vB</b> together</li>" for i in ex)
     rank = sorted(range(n), key=lambda i: (-pk[i][0], i))[:6]
-    rankrows = "".join("<li><a class=mono href='/tx/" + txs[i]["txid"] + "'>" + _short(txs[i]["txid"], 10, 6) + "</a><span>" + "{:,.1f}".format(pk[i][0]) + " sat/vB</span><span>" + ("package of " + str(pk[i][1]) if pk[i][1] > 1 else "single transaction") + "</span></li>" for i in rank)
     steps = (_step("1", "Look at the mempool", "your node keeps every transaction that is waiting for a block",
                    "<div class=babig>" + "{:,}".format(waiting) + " <small>transactions waiting</small></div><div class=basub>the next block has room for about " + "{:,}".format(n) + " of them</div>", "s1")
              + _step("2", "Group them into packages", "a transaction is taken together with the unconfirmed parents it needs, so a cheap parent can ride along with a child that pays well",
                      "<div class=babig>" + "{:,}".format(len(with_parents)) + " <small>of the " + "{:,}".format(n) + " have unconfirmed parents</small></div>"
-                     + ("<ul class=batop5>" + exrows + "</ul>" if exrows else "<div class=basub>No cheap parent is riding along with a child right now.</div>"), "s2")
+                     , "s2")
              + _step("3", "Fill the block", "the best packages go in first until the block is full; the rest wait for the next one",
                      "<div class=basub>Weight " + "{:,}".format(wused) + " of " + "{:,}".format(wlimit) + " (" + wpct + "%)</div><div class=bafill><i style='width:" + wpct + "%'></i></div>"
                      "<div class=basub>The last package that fitted paid <b>" + "{:,.1f}".format(cut) + " sat/vB</b>: that is about what a transaction needs to pay to make the next block.</div>"
@@ -1080,14 +1076,13 @@ def auction_parts():
     hi, med, lo = (a["bars"][0], a["bars"][3], a["bars"][6]) if len(a["bars"]) == 7 else (0, 0, 0)
     chips = ("<span class=chip><b>" + "{:,}".format(n) + "</b> transactions waiting</span><span class=chip><b>" + "{:,.2f}".format(total_v / 1e6) + "</b> MvB of them</span>"
              "<span class=chip>next block needs <b>" + "{:,.1f}".format(b1["lo"]) + "</b> sat/vB</span>")
-    toprows = "".join("<li><span>" + "{:,.1f}".format(x[0]) + " sat/vB</span><span>" + "{:,}".format(x[1]) + " vB</span></li>" for x in top[:5])
     recrow = ("<div class=basub>Fees to aim for: fastest <b>" + "{:,.1f}".format(rec["fastestFee"]) + "</b> · half an hour <b>" + "{:,.1f}".format(rec["halfHourFee"]) + "</b> · an hour <b>" + "{:,.1f}".format(rec["hourFee"])
               + "</b> · economy <b>" + "{:,.1f}".format(rec["economyFee"]) + "</b> sat/vB</div>") if rec else ""
     steps = (_step("1", "Everyone bids", "a block has room for about 1,000,000 virtual bytes, and every waiting transaction offers a fee to get a place in it",
                    "<div class=babig>" + "{:,}".format(n) + " <small>transactions waiting</small></div><div class=basub>" + "{:,.2f}".format(total_v / 1e6) + " MvB of transactions for blocks of 1 MvB: about "
                    + "{:,.1f}".format(total_v / 1e6) + " blocks' worth</div>", "s1")
              + _step("2", "Read every bid", "the bid is the fee rate: the fee divided by the size, in satoshis per virtual byte",
-                     "<div class=babig>" + "{:,.0f}".format(hi) + " <small>sat/vB: the highest bid</small></div><div class=basub>median " + "{:,.1f}".format(med) + " · lowest " + "{:,.1f}".format(lo) + " sat/vB</div><ol class=batop5>" + toprows + "</ol>", "s2")
+                     "<div class=babig>" + "{:,.0f}".format(hi) + " <small>sat/vB: the highest bid</small></div><div class=basub>median " + "{:,.1f}".format(med) + " · lowest " + "{:,.1f}".format(lo) + " sat/vB</div>", "s2")
              + _step("3", "The highest bids win", "miners take the best-paying packages first, so the bids are lined up from the top",
                      "<div class=babig>" + "{:,}".format(b1["nTx"]) + " <small>transactions in block 1</small></div><div class=basub>" + "{:,}".format(b1["vsize"]) + " vB · median " + "{:,.1f}".format(b1["med"]) + " sat/vB</div>", "s3")
              + _step("4", "The price of the next block", "the lowest bid that still fits in block 1 is the price of its space; everything below waits for a later block",

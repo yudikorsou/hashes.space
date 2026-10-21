@@ -2164,9 +2164,8 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   requestAnimationFrame(function hdrLoop(now) { if (!document.hidden) hdrFrame(now); requestAnimationFrame(hdrLoop); });
   // Bitcoin (and BLAKE2b) Block assembly, in the order the node's block template is made:
   //   1 Coinbase     the coinbase transaction and the block reward (subsidy + the fees of what will be selected)
-  //   2 Select       the best package of the mempool is picked, one after the other
-  //   3 Check limits each pick is held against the block's limits (weight, sigops): it is added, or it does not fit and is skipped
-  //   4 Finalize     the selection is final: transactions, weight filled, the template is ready
+    //   2 Check limits each pick, best package first, is held against the block's limits (weight, sigops): it is added, or it does not fit and is skipped
+  //   3 Finalize     the selection is final: transactions, weight filled, the template is ready
   function btcAssemblyCube({ b, c, tk, height, coinbase, fees, hasFees, fill, col, widths }) {
     const bricks = widths.map((w, i) => `<i class="ba-b" style="width:${w}%;background:${i === 0 ? '#e0b43c' : col};${i === 0 ? '' : `filter:brightness(${(1.25 - i * 0.07).toFixed(2)})`}"></i>`).join('');
     const sub = subsidy(height), reward = coinbase ?? sub;
@@ -2189,20 +2188,20 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
       const ev = BA_EV[i], u = t - ev.t; let o = 0, x = 90, ol = false;
       if (i === 0) { const k = easeOut(Math.max(0, Math.min(1, u / 600))); o = k; x = (1 - k) * 90; if (u >= 0 && u < 1500) detail = u < 700 ? `subsidy ${fmt(+d.sub, 4)}` : `reward ${fmt(+d.reward, 4)} ${d.tk}`; }
       else if (u >= 0) {
-        if (u < ev.check) { o = 0.35; x = 12; phase = '2 Select'; detail = 'best package next'; }
-        else if (u < ev.land) { o = 0.75; x = 5; ol = true; phase = '3 Check limits'; detail = 'weight ✓ sigops ✓'; }
-        else { const k = easeOut(Math.min(1, (u - ev.land) / 450)); o = 0.75 + 0.25 * k; x = 5 * (1 - k); if (u < ev.land + 450) { phase = '3 Check limits'; detail = 'fits · added ✓'; } acc += k; }
+        if (u < ev.check) { o = 0.35; x = 12; phase = '2 Check limits'; detail = 'next pick'; }
+        else if (u < ev.land) { o = 0.75; x = 5; ol = true; phase = '2 Check limits'; detail = 'weight ✓ sigops ✓'; }
+        else { const k = easeOut(Math.min(1, (u - ev.land) / 450)); o = 0.75 + 0.25 * k; x = 5 * (1 - k); if (u < ev.land + 450) { phase = '2 Check limits'; detail = 'fits · added ✓'; } acc += k; }
       }
       e.style.opacity = String(o * out); e.style.transform = `translateX(${x.toFixed(1)}px)`; e.style.outline = ol ? '1px solid #1bd8f4' : '';
     });
     const ru = t - BA_REJ.t; let ro = 0, rx = 12;
     if (ru >= 0 && ru < BA_REJ.check + 500) {
-      if (ru < BA_REJ.pick) { ro = 0.35; phase = '2 Select'; detail = 'best package next'; }
-      else if (ru < BA_REJ.check) { ro = 0.8; rx = 5; phase = '3 Check limits'; detail = 'weight ✗ too big'; bad = true; }
-      else { const k = (ru - BA_REJ.check) / 500; ro = 0.8 * (1 - k); rx = 5 + k * 12; phase = '3 Check limits'; detail = 'skipped, next one'; bad = true; }
+      if (ru < BA_REJ.pick) { ro = 0.35; phase = '2 Check limits'; detail = 'next pick'; }
+      else if (ru < BA_REJ.check) { ro = 0.8; rx = 5; phase = '2 Check limits'; detail = 'weight ✗ too big'; bad = true; }
+      else { const k = (ru - BA_REJ.check) / 500; ro = 0.8 * (1 - k); rx = 5 + k * 12; phase = '2 Check limits'; detail = 'skipped, next one'; bad = true; }
     }
     rej.style.opacity = String(ro * out); rej.style.transform = `translateX(${rx.toFixed(1)}px)`;
-    if (t >= 6900) { phase = '4 Finalize'; detail = t < 7700 ? 'selection is final' : t < 8800 ? 'merkle root built' : 'template ready ✓'; }
+    if (t >= 6900) { phase = '3 Finalize'; detail = t < 7700 ? 'selection is final' : t < 8800 ? 'merkle root built' : 'template ready ✓'; }
     const fin = t >= 6900 ? Math.min(1, (t - 6900) / 600) : 0;
     bricks.forEach((e) => { if (fin) e.style.boxShadow = `0 0 0 1px rgba(27,216,244,${(0.9 * fin * out).toFixed(2)})`; else e.style.boxShadow = ''; });
     const prog = Math.min(1, acc / 4);

@@ -1835,10 +1835,10 @@
   };
   const F80 = [[4, '#4a78c9'], [32, '#7a6cd6'], [32, '#1bd8f4'], [4, '#2fb585'], [4, '#d9a21b'], [4, '#e8ebf5']], F76 = [[2, '#4a78c9'], [5, '#2fb585'], [32, '#7a6cd6'], [4, '#e8ebf5'], [33, '#1bd8f4']];
   const BTC = (name, hash, unit, node) => [
-    { badge: 'Fee Auction', v: 'sort', cap: 'sorted by fee', h: 'Fee auction', p: [`Every transaction waiting in the ${name} mempool bids for block space with the <b>fee rate</b> it pays, in ${unit}. Space is limited, so the bars sort themselves from the highest bid to the lowest, and a miner fills the block from the top.`, `The figures are the median fee, the range from highest to lowest, and how many transactions are unconfirmed on ${node}.`] },
-    { badge: 'Create new block', v: 'pkg', cap: 'package sorting', h: 'Create new block', p: [`A transaction is not judged alone. ${name} takes it together with the ancestors it needs and ranks that <b>package</b> by the fee rate of the whole: a cheap parent rides along with a child that pays well (child pays for parent).`, 'The best-paying packages fill the block first.'] },
-    { badge: 'Block assembly', v: 'stack', cap: 'block assembly', h: 'Block assembly', p: ['The block template is made in four steps: <b>1 Coinbase</b> (the block reward: the subsidy plus the fees of what will be selected), <b>2 Select</b> (the best package is picked), <b>3 Check limits</b> (weight and signature operations: it fits and is added, or it does not and is skipped) and <b>4 Finalize</b> (the transactions and how full the block is).', 'The totals count up to what your node\'s block template holds.'] },
-    { badge: 'Candidate block', v: 'cand', cap: '', h: 'Candidate block', p: [`The finished template gives the <b>block header</b>: height, version, previous block, merkle root, time, bits and a nonce. This candidate block is what miners are hashing now. They try one nonce after the other, and every try is a ${hash} hash compared with the target set by the bits: the strings of bits flying into the block.`, 'A block is found when a hash falls under the target. The label above it says which height the miners are working on.'] },
+    { badge: 'Fee Auction', v: 'sort', cap: 'sorted by fee', h: 'Fee auction', p: [`Every transaction waiting in the ${name} mempool bids for space in the next block with its <b>fee rate</b>: the fee divided by its size, in ${unit}.`, 'The bars sort themselves from the highest bid to the lowest. Miners fill the block from the top, so the highest bids win, and the lowest bid that still fits is the price of the block.', `The figures are the median fee, the range from highest to lowest, and how many transactions are waiting unconfirmed on ${node}.`] },
+    { badge: 'Create new block', v: 'pkg', cap: 'package sorting', h: 'Create new block', p: [`A transaction is not judged alone. ${name} <b>looks at the mempool</b> and <b>groups</b> every transaction with the unconfirmed parents it needs into a <b>package</b>, ranked by the fee rate of the whole: a cheap parent rides along with a child that pays well (child pays for parent).`, 'The <b>best-paying packages fill the block first</b>, until it is full. Everything that pays less waits for the next block.'] },
+    { badge: 'Block assembly', v: 'stack', cap: 'block assembly', h: 'Block assembly', p: ['The block template is made in three steps: <b>1 Coinbase</b> (the transaction that pays the block reward: the subsidy plus the fees of what will be picked), <b>2 Check limits</b> (each pick, the best package first, is held against the weight and signature-operation limits of a block: it fits and is added, or it does not and is skipped for the next one) and <b>3 Finalize</b> (the merkle root of the coinbase and the picked transactions is worked out and goes into the 80-byte header).', 'The totals count up to what your node\'s block template holds.'] },
+    { badge: 'Candidate block', v: 'cand', cap: '', h: 'Candidate block', p: [`The finished template gives the <b>block header</b>: 80 bytes with the version, the previous block, the merkle root, the time, the bits and a nonce. This candidate block is what miners are hashing now. They try one nonce after the other, and every try is a ${hash} hash compared with the target set by the bits: the strings of bits flying into the block.`, 'A block is found when a hash falls under the target. The label above it says which height the miners are working on.'] },
   ];
   const MINERS = {
     sha256: { name: 'Bitcoin', rows: BTC('Bitcoin', 'double SHA-256', 'satoshis per virtual byte (sat/vB)', 'your Bitcoin node') },
@@ -3067,9 +3067,8 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   requestAnimationFrame(function hdrLoop(now) { if (!document.hidden) hdrFrame(now); requestAnimationFrame(hdrLoop); });
   // Bitcoin (and BLAKE2b) Block assembly, in the order the node's block template is made:
   //   1 Coinbase     the coinbase transaction and the block reward (subsidy + the fees of what will be selected)
-  //   2 Select       the best package of the mempool is picked, one after the other
-  //   3 Check limits each pick is held against the block's limits (weight, sigops): it is added, or it does not fit and is skipped
-  //   4 Finalize     the selection is final: transactions, weight filled, the template is ready
+    //   2 Check limits each pick, best package first, is held against the block's limits (weight, sigops): it is added, or it does not fit and is skipped
+  //   3 Finalize     the selection is final: transactions, weight filled, the template is ready
   function btcAssemblyCube({ b, c, tk, height, coinbase, fees, hasFees, fill, col, widths }) {
     const bricks = widths.map((w, i) => `<i class="ba-b" style="width:${w}%;background:${i === 0 ? '#e0b43c' : col};${i === 0 ? '' : `filter:brightness(${(1.25 - i * 0.07).toFixed(2)})`}"></i>`).join('');
     const sub = subsidy(height), reward = coinbase ?? sub;
@@ -3092,20 +3091,20 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
       const ev = BA_EV[i], u = t - ev.t; let o = 0, x = 90, ol = false;
       if (i === 0) { const k = easeOut(Math.max(0, Math.min(1, u / 600))); o = k; x = (1 - k) * 90; if (u >= 0 && u < 1500) detail = u < 700 ? `subsidy ${fmt(+d.sub, 4)}` : `reward ${fmt(+d.reward, 4)} ${d.tk}`; }
       else if (u >= 0) {
-        if (u < ev.check) { o = 0.35; x = 12; phase = '2 Select'; detail = 'best package next'; }
-        else if (u < ev.land) { o = 0.75; x = 5; ol = true; phase = '3 Check limits'; detail = 'weight ✓ sigops ✓'; }
-        else { const k = easeOut(Math.min(1, (u - ev.land) / 450)); o = 0.75 + 0.25 * k; x = 5 * (1 - k); if (u < ev.land + 450) { phase = '3 Check limits'; detail = 'fits · added ✓'; } acc += k; }
+        if (u < ev.check) { o = 0.35; x = 12; phase = '2 Check limits'; detail = 'next pick'; }
+        else if (u < ev.land) { o = 0.75; x = 5; ol = true; phase = '2 Check limits'; detail = 'weight ✓ sigops ✓'; }
+        else { const k = easeOut(Math.min(1, (u - ev.land) / 450)); o = 0.75 + 0.25 * k; x = 5 * (1 - k); if (u < ev.land + 450) { phase = '2 Check limits'; detail = 'fits · added ✓'; } acc += k; }
       }
       e.style.opacity = String(o * out); e.style.transform = `translateX(${x.toFixed(1)}px)`; e.style.outline = ol ? '1px solid #1bd8f4' : '';
     });
     const ru = t - BA_REJ.t; let ro = 0, rx = 12;
     if (ru >= 0 && ru < BA_REJ.check + 500) {
-      if (ru < BA_REJ.pick) { ro = 0.35; phase = '2 Select'; detail = 'best package next'; }
-      else if (ru < BA_REJ.check) { ro = 0.8; rx = 5; phase = '3 Check limits'; detail = 'weight ✗ too big'; bad = true; }
-      else { const k = (ru - BA_REJ.check) / 500; ro = 0.8 * (1 - k); rx = 5 + k * 12; phase = '3 Check limits'; detail = 'skipped, next one'; bad = true; }
+      if (ru < BA_REJ.pick) { ro = 0.35; phase = '2 Check limits'; detail = 'next pick'; }
+      else if (ru < BA_REJ.check) { ro = 0.8; rx = 5; phase = '2 Check limits'; detail = 'weight ✗ too big'; bad = true; }
+      else { const k = (ru - BA_REJ.check) / 500; ro = 0.8 * (1 - k); rx = 5 + k * 12; phase = '2 Check limits'; detail = 'skipped, next one'; bad = true; }
     }
     rej.style.opacity = String(ro * out); rej.style.transform = `translateX(${rx.toFixed(1)}px)`;
-    if (t >= 6900) { phase = '4 Finalize'; detail = t < 7700 ? 'selection is final' : t < 8800 ? 'merkle root built' : 'template ready ✓'; }
+    if (t >= 6900) { phase = '3 Finalize'; detail = t < 7700 ? 'selection is final' : t < 8800 ? 'merkle root built' : 'template ready ✓'; }
     const fin = t >= 6900 ? Math.min(1, (t - 6900) / 600) : 0;
     bricks.forEach((e) => { if (fin) e.style.boxShadow = `0 0 0 1px rgba(27,216,244,${(0.9 * fin * out).toFixed(2)})`; else e.style.boxShadow = ''; });
     const prog = Math.min(1, acc / 4);
