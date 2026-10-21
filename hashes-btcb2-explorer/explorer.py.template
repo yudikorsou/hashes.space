@@ -817,13 +817,10 @@ def assembly_parts():
         return ("<div class='bast " + cls + "'><span class=ban>" + n + "</span><div class=batt><b>" + title + "</b><em>" + cap + "</em></div><div class=bastb>" + body + "</div></div>")
     steps = (step("1", "Start with the coinbase", "pays whoever finds the block: the subsidy plus every fee, and the witness commitment",
                   "<div class=babig>" + "{:,.4f}".format(reward / 1e8) + " <small>" + html.escape(COIN) + "</small></div><div class=basub>" + "{:,.4f}".format(sub / 1e8) + " subsidy + " + "{:,.4f}".format(int(d["fees"]) / 1e8) + " fees</div>", "s1")
-             + step("2", "Select the best packages", "your node takes the transactions that pay the most per virtual byte, with the ones they depend on",
-                    "<div class=babig>" + "{:,}".format(len(txs)) + " <small>transactions</small></div><div class=basub>" + "{:,.1f}".format(only[-1] if only else 0) + " down to " + "{:,.1f}".format(only[0] if only else 0)
-                    + " sat/vB · median " + "{:,.1f}".format(med) + "</div><ol class=batop5>" + top + "</ol>", "s2")
-             + step("3", "Check the limits", "a pick that would break the weight or sigop limit is skipped and the next one is tried",
+             + step("2", "Check the limits", "a pick that would break the weight or sigop limit is skipped and the next one is tried",
                     "<div class=basub>Weight " + "{:,}".format(wused) + " of " + "{:,}".format(wlimit) + " (" + wpct + "%)</div><div class=bafill><i style='width:" + wpct + "%'></i></div>"
                     "<div class=basub>Sigops " + "{:,}".format(sused) + " of " + "{:,}".format(slimit) + " (" + spct + "%)</div><div class=bafill><i style='width:" + spct + "%'></i></div>", "s3")
-             + step("4", "Finalize the template", "the merkle root of the coinbase and the picks goes into the 80-byte header miners hash",
+             + step("3", "Finalize the template", "the merkle root of the coinbase and the picks goes into the 80-byte header miners hash",
                     "<div class='babig mono'>" + _short(d["merkleroot"], 12, 8) + "</div><div class=basub>merkle root (" + html.escape(d["merkleHash"]) + ") of " + "{:,}".format(len(txs) + 1) + " transactions</div>" + bar + legend, "s4"))
     why = ["0x{:08x}".format(ver) + " (" + "{:,}".format(d["version"]) + "): the version bits that signal soft forks",
            "hash of block " + "{:,}".format(d["height"] - 1) + ", the block this one builds on",
@@ -879,14 +876,14 @@ function stepOn(n){[].forEach.call(document.querySelectorAll('.bast'),function(e
 function frame(now){var t=still?9000:(now-t0)%P,out=t>P-700?1-(t-(P-700))/700:1,bricks=document.querySelectorAll('.bab:not(.rj)'),rej=document.querySelector('.bab.rj'),ph='1 Coinbase',dt='',bad=false,acc=0,step=1;
 bricks.forEach(function(e,i){var ev=EV[i],u=t-ev.t,o=0,x=90;
 if(i===0){var k=ease(u/600);o=k;x=(1-k)*90;if(u>=0&&u<1500)dt=u<700?'subsidy '+f4(D.sub):'reward '+f4(D.reward)+' '+D.tk}
-else if(u>=0){if(u<ev.check){o=.35;x=12;ph='2 Select';dt='best package next';step=2}
-else if(u<ev.land){o=.75;x=5;ph='3 Check limits';dt='weight ✓ sigops ✓';step=3}
-else{var k2=ease((u-ev.land)/450);o=.75+.25*k2;x=5*(1-k2);if(u<ev.land+450){ph='3 Check limits';dt='fits · added ✓';step=3}acc+=k2}}
+else if(u>=0){if(u<ev.check){o=.35;x=12;ph='2 Check limits';dt='next pick';step=3}
+else if(u<ev.land){o=.75;x=5;ph='2 Check limits';dt='weight ✓ sigops ✓';step=3}
+else{var k2=ease((u-ev.land)/450);o=.75+.25*k2;x=5*(1-k2);if(u<ev.land+450){ph='2 Check limits';dt='fits · added ✓';step=3}acc+=k2}}
 e.style.opacity=o*out;e.style.transform='translateX('+x.toFixed(1)+'px)'});
 var ru=t-REJ.t,ro=0,rx=12;
-if(ru>=0&&ru<REJ.check+500){if(ru<REJ.pick){ro=.35;ph='2 Select';dt='best package next';step=2}else if(ru<REJ.check){ro=.8;rx=5;ph='3 Check limits';dt='weight ✗ too big';bad=true;step=3}else{var k3=(ru-REJ.check)/500;ro=.8*(1-k3);rx=5+k3*12;ph='3 Check limits';dt='skipped, next one';bad=true;step=3}}
+if(ru>=0&&ru<REJ.check+500){if(ru<REJ.pick){ro=.35;ph='2 Check limits';dt='next pick';step=3}else if(ru<REJ.check){ro=.8;rx=5;ph='2 Check limits';dt='weight ✗ too big';bad=true;step=3}else{var k3=(ru-REJ.check)/500;ro=.8*(1-k3);rx=5+k3*12;ph='2 Check limits';dt='skipped, next one';bad=true;step=3}}
 rej.style.opacity=ro*out;rej.style.transform='translateX('+rx.toFixed(1)+'px)';
-if(t>=6900){ph='4 Finalize';dt=t<7700?'selection is final':t<8800?'merkle root built':'template ready ✓';step=4}
+if(t>=6900){ph='3 Finalize';dt=t<7700?'selection is final':t<8800?'merkle root built':'template ready ✓';step=4}
 var fin=t>=6900?Math.min(1,(t-6900)/600):0;bricks.forEach(function(e){e.style.boxShadow=fin?'0 0 0 1px rgba(27,216,244,'+(.9*fin*out).toFixed(2)+')':''});
 var prog=Math.min(1,acc/4),a=$('baph'),b=$('badt');a.textContent=ph;b.textContent=dt;a.style.color=bad?'#ff8a80':t>=6900?'#7be8ff':'';b.style.color=bad?'#ff8a80':'';
 $('batx').textContent=Math.round(D.ntx*prog).toLocaleString('en');$('bafl').textContent=Math.round(D.fill*prog)+'%';$('bafee').textContent=f4(D.fees*prog);
@@ -895,7 +892,7 @@ function tick(){if(busy||document.hidden)return;busy=true;fetch('/block-assembly
 $('chips').innerHTML=d.chips+'<span class=chip id=upd></span>';
 var dt=$('details'),open=[].map.call(dt.querySelectorAll('details'),function(x){return x.open});
 $('steps').innerHTML=d.steps;dt.innerHTML=d.details;[].forEach.call(dt.querySelectorAll('details'),function(x,i){x.open=!!open[i]});
-D=d;if(last.ntx!==d.ntx){var a=document.querySelector('.bast.s2');if(a)a.classList.add('flash')}
+D=d;if(last.ntx!==d.ntx){var a=document.querySelector('.bast.s3');if(a)a.classList.add('flash')}
 if(last.root!==d.root){var b=document.querySelector('.bast.s4');if(b)b.classList.add('flash')}
 last={ntx:d.ntx,root:d.root};$('upd').innerHTML='live · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})}).catch(function(){var u=$('upd');if(u)u.textContent='reconnecting…'}).then(function(){busy=false})}
 setInterval(tick,5000);document.addEventListener('visibilitychange',tick);requestAnimationFrame(frame);
@@ -909,7 +906,7 @@ def assembly_page():
             "<div class=bastack aria-hidden=true><i class='bab cb'></i><i class=bab></i><i class=bab></i><i class=bab></i><i class=bab></i><i class='bab rj'></i></div></div>"
             "<div class=batopf></div><div class=baside></div></div><p class=bacap>The block your node would build right now, put together as the page shows it. Nothing has been mined yet.</p></div>")
     body = ("<style>" + ASM_CSS + "</style><div class=bhero><h1>Block assembly</h1><span id=chips style='display:contents'>" + d["chips"] + "<span class=chip id=upd><i></i> live</span></span></div>"
-            "<section class='card bastage'>" + left + "<div class=baright><h2>The block your node would build right now</h2><p>Nobody has mined it yet. Four steps, top to bottom, give the block miners will start hashing.</p>"
+            "<section class='card bastage'>" + left + "<div class=baright><h2>The block your node would build right now</h2><p>Nobody has mined it yet. Three steps, top to bottom, give the block miners will start hashing.</p>"
             "<div class=basts id=steps>" + d["steps"] + "</div></div></section>"
             "<section class=card id=details>" + d["details"] + "</section>"
             "<script>" + ASM_JS.replace("__DATA__", json.dumps(d, separators=(",", ":"))) + "</script>")
