@@ -1889,8 +1889,7 @@ def candidate_parts():
     zeros = max(1, int(math.log(work, 16)))
     pct = min(100, since / BLOCK_SECONDS * 100)
     s1 = st("1", "The header is ready", "the block your node built, <a href='/block-assembly'>step by step</a>",
-            "<div class=big2>Block " + "{:,}".format(t["height"]) + "</div><div class=sub>" + "{:,}".format(len(t["txs"])) + " transactions · " + "{:,.1f}".format(t["size"] / 1000.0) + " kB · merkle root <span class=mono>" + short(t["root"], 8, 6) + "</span></div>"
-            "<div class=sub>builds on <a class=mono href='/block/" + str(t["height"] - 1) + "'>" + short(t["prev"], 8, 6) + "</a></div>", "s1")
+            "<div class=big2>Block " + "{:,}".format(t["height"]) + "</div><div class=sub>" + "{:,}".format(len(t["txs"])) + " transactions · " + "{:,.1f}".format(t["size"] / 1000.0) + " kB · merkle root <span class=mono>" + short(t["root"], 8, 6) + "</span></div>", "s1")
     s2 = st("2", "Miners change the nonce and hash", "every miner hashes the same header with different nonces (Scrypt, merge-mined with Litecoin)",
             "<div class=big2>" + hv + " <small>" + hu + "</small></div><div class=sub>about what the whole network tries every second</div>", "s2")
     s3 = st("3", "Look for a lucky hash", "the block is found when the hash falls under the target: about " + str(zeros) + " zeros at the start",
