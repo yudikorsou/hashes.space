@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.197"
+version: "1.9.198"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -35,6 +35,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Security: the pages fetched from the repository are only used when their SHA-256 matches the pinned one, and the server drops slow clients and caps connections.
   Inside the miners (Bitcoin and Bitcoin BLAKE2b): the explanations follow the animations step by step, Block assembly now has three steps, and the block header is described as its 80 bytes.
   Mining pools: the btcb2 pool is shown as a black hole again when it has mined blocks.
   How to read the blocks: new Monero P2Pool explanation (a sharechain, reward paid in the coinbase transaction).

@@ -1825,9 +1825,37 @@ def candidate_page():
     return page("Candidate block", body, True)
 
 
+MAX_CONNECTIONS = 256          # open connections at once; more get a quick "busy" answer instead of one more thread
+MAX_WS = 64                    # live (WebSocket) connections at once
+MAX_WS_FRAME = 65536           # bytes a visitor may send in one WebSocket message
+_ws_open = [0]
+
+
+class CappedServer(ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 128
+    _slots = threading.BoundedSemaphore(MAX_CONNECTIONS)
+
+    def process_request(self, request, client_address):
+        if not self._slots.acquire(blocking=False):
+            try:
+                request.sendall(b"HTTP/1.1 503 Service Unavailable\r\nRetry-After: 5\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            except OSError:
+                pass
+            return self.shutdown_request(request)
+        super().process_request(request, client_address)
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._slots.release()
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "dogecoin-explorer"
     protocol_version = "HTTP/1.1"
+    timeout = 30                  # a client that stops sending (slow-loris) is dropped after 30 s; live connections set their own
 
     def log_message(self, fmt, *args):
         pass
@@ -1920,6 +1948,8 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def websocket(self):
+        if _ws_open[0] >= MAX_WS:
+            return self.send(503, json.dumps({"error": "too many live connections"}), "application/json")
         key = self.headers.get("Sec-WebSocket-Key", "")
         accept = base64.b64encode(hashlib.sha1((key + WS_GUID).encode()).digest()).decode()
         self.send_response(101)
@@ -1929,6 +1959,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         sock = self.connection
         sock.settimeout(120)
+        _ws_open[0] += 1
         try:
             while True:
                 head = self.rfile.read(2)
@@ -1939,6 +1970,8 @@ class Handler(BaseHTTPRequestHandler):
                     ln = struct.unpack(">H", self.rfile.read(2))[0]
                 elif ln == 127:
                     ln = struct.unpack(">Q", self.rfile.read(8))[0]
+                if ln > MAX_WS_FRAME:
+                    break
                 mask = self.rfile.read(4) if head[1] & 0x80 else b"\0\0\0\0"
                 data = bytes(c ^ mask[i % 4] for i, c in enumerate(self.rfile.read(ln)))
                 if op == 8:
@@ -1962,6 +1995,7 @@ class Handler(BaseHTTPRequestHandler):
         except (OSError, RpcError, ValueError):
             pass
         finally:
+            _ws_open[0] -= 1
             with _clients_lock:
                 _clients.discard(sock)
             self.close_connection = True
@@ -1970,8 +2004,7 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     threading.Thread(target=poller, daemon=True).start()
     threading.Thread(target=mining_stats, daemon=True).start()
-    server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
-    server.daemon_threads = True
+    server = CappedServer(("0.0.0.0", PORT), Handler)
     log("listening on port " + str(PORT))
     server.serve_forever()
 

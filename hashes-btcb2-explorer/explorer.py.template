@@ -1569,6 +1569,12 @@ def is_verified():
     return bool(getattr(REQ, "ok", False)) or not getattr(REQ, "protected", True)
 
 
+def address_allowed():
+    """address lookups: on the Bitcoin explorer only for visitors signed in with the DATUM Verified role (the check never falls back to "not protected");
+    the BLAKE2b explorer protects nothing, so its lookups stay open (they are rate limited)"""
+    return bool(getattr(REQ, "ok", False)) or CHAIN == "blake2b"
+
+
 def out_label(o, short=False):
     """what a transaction output shows: its address (hidden for visitors who are not verified), or its script type"""
     spk = o.get("scriptPubKey", {})
@@ -1588,6 +1594,15 @@ def verify_box(full=True):
         return "<span class=locked>" + btn + "</span>"
     return ("<div class=locked><p><b>Only DATUM Verified pool contributors have access to transaction information of the pool they are hashing on.</b></p>"
             "<p class=muted>Join for free and confirm your payout address by proving you hash " + NAME + " blocks on a DATUM verified pool.</p>" + btn + "</div>")
+
+
+NEXT_RE = re.compile(r"/[A-Za-z0-9._~%/?=&+,:@-]{0,300}")
+
+
+def safe_next(v):
+    """where to go after the sign-in: only a plain path of this site (no scheme, no //, no backslash, no control characters), else the home page"""
+    v = v if isinstance(v, str) else ""
+    return v if NEXT_RE.fullmatch(v) and not v.startswith("//") and "%0" not in v.lower() and "%5c" not in v.lower() else "/"
 
 
 def discord_call(url, data=None, token=None):
@@ -1616,11 +1631,10 @@ def auth_callback(params, cookie_header):
     cfg = discord_cfg()
     saved = read_cookie(cookie_header, "dvs") or ""
     state, _, nxt = saved.partition("~")
-    nxt = urllib.request.unquote(nxt)
-    if not nxt.startswith("/") or nxt.startswith("//"):
-        nxt = "/"
+    nxt = safe_next(urllib.request.unquote(nxt))
+    nxe = html.escape(nxt, quote=True)
     if not cfg or not state or params.get("state") != state or not params.get("code"):
-        return None, page("Get verified", "<h1>Sign-in did not finish</h1><section class=card><p>The sign-in expired or was cancelled. <a href='/auth/discord?next=" + urllib.request.quote(nxt, safe="/") + "'>Try again</a>.</p></section>")
+        return None, page("Get verified", "<h1>Sign-in did not finish</h1><section class=card><p>The sign-in expired or was cancelled. <a href='/auth/discord?next=" + html.escape(urllib.request.quote(nxt, safe="/"), quote=True) + "'>Try again</a>.</p></section>")
     redirect = (cfg.get("public_url") or "https://" + getattr(REQ, "host", "")).rstrip("/") + "/auth/discord/callback"
     try:
         tok = discord_call("https://discord.com/api/oauth2/token", {"client_id": cfg["client_id"], "client_secret": cfg["client_secret"], "grant_type": "authorization_code",
@@ -1628,10 +1642,10 @@ def auth_callback(params, cookie_header):
         member = discord_call("https://discord.com/api/users/@me/guilds/" + str(cfg["guild_id"]) + "/member", token=tok["access_token"])
     except (OSError, ValueError, KeyError):
         return None, page("Get verified", "<h1>You are not in the DATUM verified community yet</h1><section class=card><p>Join the community and verify with the DATUM Verify bot first (only miners "
-                          "that submit shares through DATUM Gateway can join), then sign in again.</p><p><a href='https://datumgateway.org'>datumgateway.org</a> · <a href='" + nxt + "'>Back</a></p></section>")
+                          "that submit shares through DATUM Gateway can join), then sign in again.</p><p><a href='https://datumgateway.org'>datumgateway.org</a> · <a href='" + nxe + "'>Back</a></p></section>")
     if str(cfg["role_id"]) not in [str(x) for x in member.get("roles", [])]:
         return None, page("Get verified", "<h1>The DATUM Verified role is missing</h1><section class=card><p>You are on the server, but the DATUM Verify bot has not verified you yet. "
-                          "Verify with the bot, then sign in again.</p><p><a href='https://datumgateway.org'>datumgateway.org</a> · <a href='" + nxt + "'>Back</a></p></section>")
+                          "Verify with the bot, then sign in again.</p><p><a href='https://datumgateway.org'>datumgateway.org</a> · <a href='" + nxe + "'>Back</a></p></section>")
     REQ.cookies.append(make_cookie("dv", "1", VERIFY_DAYS))
     REQ.cookies.append("dvs=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax")
     return nxt, None
@@ -1775,6 +1789,8 @@ def tx_extras(txid):
 
 
 def old_tx_page(txid):
+    if CHAIN != "blake2b":
+        REQ.protected = True      # the block of a pruned transaction is not known, so its addresses stay hidden from visitors who are not verified
     found = spent_or_pruned_tx(txid)
     if not found:
         raise ValueError("Transaction not found. This node is pruned: it knows transactions in its mempool, in the blocks it still keeps, and any with an unspent output; "
@@ -2165,7 +2181,7 @@ def block_mining(ident):
     return {"id": b["hash"], "height": int(b["height"]), "timestamp": int(b["time"]), "pool": pool, "miner": miner or "",
             "coinbaseText": "".join(c if 32 <= ord(c) < 127 else "\u00b7" for c in text), "coinbaseRaw": raw,
             "reward": round(sum(float(o["value"]) for o in cb.get("vout", [])) * 1e8),
-            "paidTo": [{"address": a, "sats": s} for a, s in paid.items()]}
+            "paidTo": [{"address": a, "sats": s} for a, s in paid.items()] if (CHAIN == "blake2b" or pool != PROTECTED_POOL or getattr(REQ, "ok", False)) else []}
 
 
 def tx_page(txid, block_hash):
@@ -2180,7 +2196,7 @@ def tx_page(txid, block_hash):
         try:
             protect(pool_of_hash(tx.get("blockhash") or block_hash))
         except (RuntimeError, ValueError, KeyError, IndexError):
-            pass
+            REQ.protected = True      # the pool of the block is not known: stay on the safe side and hide the addresses
     ins = "".join("<tr><td class='mono wrap'>" + ("coinbase" if "coinbase" in i else "<a href='/tx/" + i["txid"] + "'>" + i["txid"][:16] + "…</a>:" + str(i["vout"])) + "</td></tr>" for i in tx["vin"])
     outs = "".join("<tr><td class=mono>" + str(n) + "</td><td class='mono wrap'>" + html.escape(out_label(o)) + "</td><td class=r>"
                    + btc(round(float(o["value"]) * 1e8)) + "</td></tr>" for n, o in enumerate(tx["vout"]))
@@ -2197,9 +2213,37 @@ def tx_page(txid, block_hash):
                 + outs + "</table></section>")
 
 
+MAX_CONNECTIONS = 256          # open connections at once; more get a quick "busy" answer instead of one more thread
+MAX_WS = 64                    # live (WebSocket) connections at once
+MAX_WS_FRAME = 65536           # bytes a visitor may send in one WebSocket message
+_ws_open = [0]
+
+
+class CappedServer(ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 128
+    _slots = threading.BoundedSemaphore(MAX_CONNECTIONS)
+
+    def process_request(self, request, client_address):
+        if not self._slots.acquire(blocking=False):
+            try:
+                request.sendall(b"HTTP/1.1 503 Service Unavailable\r\nRetry-After: 5\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            except OSError:
+                pass
+            return self.shutdown_request(request)
+        super().process_request(request, client_address)
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._slots.release()
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = CHAIN + "-explorer"
     protocol_version = "HTTP/1.1"
+    timeout = 30                  # a client that stops sending (slow-loris) is dropped after 30 s; live connections set their own
 
     def log_message(self, fmt, *args):
         pass
@@ -2227,8 +2271,7 @@ class Handler(BaseHTTPRequestHandler):
         REQ.protected = False      # block and transaction pages of the Bitcoin explorer narrow this down to the pool that mined the block
         try:
             if path == "/auth/discord":
-                nxt = urllib.request.unquote(params.get("next", "/"))
-                url, html_ = auth_start(nxt if nxt.startswith("/") and not nxt.startswith("//") else "/")
+                url, html_ = auth_start(safe_next(urllib.request.unquote(params.get("next", "/"))))
                 return self.redirect(url) if url else self.send(200, html_)
             if path == "/auth/discord/callback":
                 url, html_ = auth_callback({k: urllib.request.unquote(v) for k, v in params.items()}, self.headers.get("Cookie"))
@@ -2263,7 +2306,7 @@ class Handler(BaseHTTPRequestHandler):
             if m:
                 return self.json(tx_projection(m.group(1).lower()), 5)
             m = re.fullmatch(r"/api/v1/address/([A-Za-z0-9]{14,90})", path)
-            if m and not is_verified():
+            if m and not address_allowed():
                 return self.send(403, json.dumps({"error": "address lookups are for members of the DATUM verified community: sign in at /auth/discord"}), "application/json")
             if m:
                 st = address_scan(m.group(1))
@@ -2271,7 +2314,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/forks":
                 return self.send(200, forks_page())
             m = re.fullmatch(r"/address/([A-Za-z0-9]{14,90})", path)
-            if m and not is_verified():
+            if m and not address_allowed():
                 return self.send(200, page("Address", "<h1>Address</h1><section class=card>" + verify_box() + "</section>"))
             if m:
                 return self.send(200, address_page(m.group(1)))
@@ -2346,6 +2389,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(502, page("Error", "<h1>Something went wrong</h1><p class=err>" + html.escape(str(exc)) + "</p>"))
 
     def redirect(self, to):
+        to = re.sub(r"[\x00-\x1f\x7f]", "", str(to))      # no line breaks in a header
         self.send_response(302)
         self.send_header("Location", to)
         for c in getattr(REQ, "cookies", []):
@@ -2354,6 +2398,8 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def websocket(self):
+        if _ws_open[0] >= MAX_WS:
+            return self.send(503, json.dumps({"error": "too many live connections"}), "application/json")
         try:
             blocks, mempool = need_live()         # not live (node syncing, not answering): no upgrade, so the page uses another source at once
         except RuntimeError as exc:
@@ -2367,6 +2413,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         sock = self.connection
         sock.settimeout(120)
+        _ws_open[0] += 1
         try:
             while True:
                 head = self.rfile.read(2)
@@ -2377,6 +2424,8 @@ class Handler(BaseHTTPRequestHandler):
                     ln = struct.unpack(">H", self.rfile.read(2))[0]
                 elif ln == 127:
                     ln = struct.unpack(">Q", self.rfile.read(8))[0]
+                if ln > MAX_WS_FRAME:
+                    break
                 mask = self.rfile.read(4) if head[1] & 0x80 else b"\0\0\0\0"
                 data = bytes(c ^ mask[i % 4] for i, c in enumerate(self.rfile.read(ln)))
                 if op == 8:
@@ -2401,6 +2450,7 @@ class Handler(BaseHTTPRequestHandler):
         except (OSError, RuntimeError, ValueError):
             pass
         finally:
+            _ws_open[0] -= 1
             with _clients_lock:
                 _clients.discard(sock)
             self.close_connection = True
@@ -2410,8 +2460,7 @@ def main():
     threading.Thread(target=POOLS.load, daemon=True).start()
     threading.Thread(target=poller, daemon=True).start()
     threading.Thread(target=stats_worker, daemon=True).start()
-    server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
-    server.daemon_threads = True
+    server = CappedServer(("0.0.0.0", PORT), Handler)
     log("node " + os.environ["RPC_HOST"] + ":" + os.environ.get("RPC_PORT", "8332") + ", listening on port " + str(PORT))
     server.serve_forever()
 

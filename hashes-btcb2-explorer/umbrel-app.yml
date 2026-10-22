@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-btcb2-explorer
 category: crypto
 name: Bitcoin BLAKE2b Explorer
-version: "1.17.28"
+version: "1.17.29"
 tagline: A block explorer for the Bitcoin BLAKE2b chain, on your own Bitcoin Knots node
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/frontend/public/coins/bitcoin-blake2b.png
 description: >-
@@ -36,6 +36,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Security: the sign-in redirect only accepts a plain local path, and the server drops slow clients and caps connections and WebSocket messages.
   Block page: the Every transaction hash going into the block animation is hidden.
   Fee auction page: the Fees to aim for line is gone from The price of the next block step.
   Fee auction and Package sorting pages: no individual transactions are listed any more, only the totals and the fee rates of the steps.

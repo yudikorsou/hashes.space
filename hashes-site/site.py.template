@@ -57,6 +57,15 @@ YEAR = 365 * DAY
 BLOCKS_PER_DAY = DAY // BLOCK_SECONDS
 
 
+# The pages are only served when their SHA-256 matches the one pinned here, so a changed or tampered file
+# in the repository (or on the way) is never put in front of visitors; the bundled copy stays in use instead.
+# When a page changes, its hash is updated here in the same release.
+PAGE_SHA256 = {
+    "index.html": "ac1a3a66d8341c6637b55d275fbaa8fc63d84f7d883b26cb3b7a2e08fd78beac",
+    "demo.html": "4a27b41097d6d852a2078e112a58e073d5cffc01bf7b1de009246cf0d356c79f",
+}
+
+
 def log(*a):
     print("[site]", *a, flush=True)
 
@@ -80,6 +89,8 @@ def refresh_pages():
                 page = r.read()
             if len(page) < 50000 or b"<title" not in page[:4000]:
                 raise RuntimeError("that does not look like the page")
+            if hashlib.sha256(page).hexdigest() != PAGE_SHA256[name]:
+                raise RuntimeError("its SHA-256 is not the pinned one, so it is not used")
             try:
                 with open(target, "rb") as f:
                     same = f.read() == page
@@ -696,6 +707,7 @@ def start_chains():
 class Handler(http.server.SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "hashes.space"
+    timeout = 30                  # a client that stops sending (slow-loris) is dropped after 30 s
 
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=SITE, **kw)
@@ -761,9 +773,26 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
 
 
-class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
+class CappedServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+    request_queue_size = 128
+    _slots = threading.BoundedSemaphore(256)      # open connections at once; more get a quick "busy" answer
+
+    def process_request(self, request, client_address):
+        if not self._slots.acquire(blocking=False):
+            try:
+                request.sendall(b"HTTP/1.1 503 Service Unavailable\r\nRetry-After: 5\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            except OSError:
+                pass
+            return self.shutdown_request(request)
+        super().process_request(request, client_address)
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._slots.release()
 
 
 if __name__ == "__main__":
@@ -775,4 +804,4 @@ if __name__ == "__main__":
     else:
         log("no Monero node configured: serving the pages only")
     log("listening on port " + str(PORT))
-    Server(("0.0.0.0", PORT), Handler).serve_forever()
+    CappedServer(("0.0.0.0", PORT), Handler).serve_forever()

@@ -1277,6 +1277,7 @@ def next_block():
 class Handler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "hashes.space"
+    timeout = 30                  # a client that stops sending (slow-loris) is dropped after 30 s
 
     def log_message(self, fmt, *args):     # one line per request, without the client address
         log(fmt % args)
@@ -1311,7 +1312,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return self.send_json(200, data, 300)
 
     def forward(self):
-        length = int(self.headers.get("Content-Length") or 0)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
+        if length < 0 or length > 1_000_000:        # the explorer only ever gets small requests
+            self.close_connection = True
+            return self.send_json(413, {"error": "request too large"}, 0)
         body = self.rfile.read(length) if length else None
         headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP and k.lower() != "host"}
         try:
@@ -1431,9 +1438,26 @@ class Handler(http.server.BaseHTTPRequestHandler):
     do_GET = do_POST = do_HEAD = do_OPTIONS = handle_any
 
 
-class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
+class CappedServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+    request_queue_size = 128
+    _slots = threading.BoundedSemaphore(256)      # open connections at once; more get a quick "busy" answer
+
+    def process_request(self, request, client_address):
+        if not self._slots.acquire(blocking=False):
+            try:
+                request.sendall(b"HTTP/1.1 503 Service Unavailable\r\nRetry-After: 5\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            except OSError:
+                pass
+            return self.shutdown_request(request)
+        super().process_request(request, client_address)
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._slots.release()
 
 
 if __name__ == "__main__":
@@ -1442,4 +1466,4 @@ if __name__ == "__main__":
     else:
         log("no Monero node configured: only passing the explorer through")
     log("listening on port " + str(PORT))
-    Server(("0.0.0.0", PORT), Handler).serve_forever()
+    CappedServer(("0.0.0.0", PORT), Handler).serve_forever()

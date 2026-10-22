@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-monero-explorer
 category: crypto
 name: Monero Explorer
-version: "0.18.5.1-32"
+version: "0.18.5.1-33"
 tagline: A Monero block explorer on your own Monero node
 description: >-
   An Onion Monero Blockchain Explorer that reads every block and transaction straight from the
@@ -31,6 +31,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Security: the server drops slow clients, caps connections and limits the size of requests passed to the explorer.
   Block candidate page: the Look for a lucky hash step is gone.
   Dynamic block size page: the What is this? explanation and The last 100 blocks chart are gone.
   Dynamic block size page: the What it costs a transaction section (the transactions that lift a block over the median) is gone.
