@@ -7,3 +7,6 @@ dist/
 backend/tenants.home.json
 backend/miners.home.json
 .DS_Store
+
+# account API keys: never commit the real file (copy tenants.example.json)
+backend/tenants.json

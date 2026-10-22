@@ -9,8 +9,8 @@
   @if (socket.miner(); as m) {
     @if (m.defaultLogin) {
       <p class="login-warn" role="note">
-        <b>Default login.</b> {{ m.host }} still uses <code>admin</code> / <code>123456789</code>. Anyone on your network could change its pool.
-        <a routerLink="/settings" fragment="sec-login">Change it under Miner settings → Login</a>
+        <b>No login yet.</b> {{ m.host }} has no username and password, so nobody can log in to it. There is no default password.
+        <a routerLink="/settings" fragment="sec-login">Set one under Miner settings → Login</a>
       </p>
     }
     <app-miner-panel [miner]="m" [now]="now()" [network]="socket.network()" />

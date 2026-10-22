@@ -155,6 +155,13 @@ export class FleetApiService {
     return r;
   }
 
+  /** the first login of a miner that has none (there is no default password): the owner picks a username and password */
+  async setupLogin(minerId: string, host: string, username: string, newPassword: string, confirmPassword: string): Promise<void> {
+    const r = await this.request<{ token: string }>('POST', `/api/v1/miners/${encodeURIComponent(minerId)}/setup-login`, { username, newPassword, confirmPassword });
+    this.socket.setSession(host, r.token);
+    this.socket.watch(host);
+  }
+
   /** end this browser's session for the miner at this IP */
   async logout(host: string): Promise<void> {
     const id = this.socket.tenant() ? `${this.socket.tenant()!.id}:${host}` : host;

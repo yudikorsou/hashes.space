@@ -43,7 +43,7 @@ export class PushServer {
   private heartbeat: NodeJS.Timeout;
 
   constructor(server: http.Server, private hub: ChainHub, private registry: MinerRegistry) {
-    this.wss = new WebSocketServer({ server, path: '/ws' });
+    this.wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
 
     this.wss.on('connection', (ws, req) => {
       const url = new URL(req.url ?? '', 'http://x');
@@ -181,10 +181,9 @@ export class PushServer {
     if (info) this.registry.setNetwork(c.minerId, info);
   }
 
-  /** the default login is shown in the login form; a changed username is never given away */
+  /** defaultLogin = "this miner has no login yet" (the page then asks the owner to set one); a username is never given away */
   private loginHint(minerId: string): { defaultLogin: boolean; username: string } {
-    const isDefault = this.registry.auth.isDefault(minerId);
-    return { defaultLogin: isDefault, username: isDefault ? this.registry.auth.username(minerId) : '' };
+    return { defaultLogin: this.registry.auth.needsSetup(minerId), username: '' };
   }
 
   private sendChain(c: Client): void {

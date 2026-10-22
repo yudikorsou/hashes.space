@@ -88,8 +88,21 @@ export class MinerRegistry extends EventEmitter {
     return this.tenants.get(id);
   }
 
+  /** the account of this API key; every key is compared in constant time (a hash of each, so the length does not leak either) */
   tenantByKey(apiKey: string): Tenant | undefined {
-    return [...this.tenants.values()].find((t) => t.apiKey === apiKey);
+    const given = crypto.createHash('sha256').update(String(apiKey ?? '')).digest();
+    let found: Tenant | undefined;
+    for (const t of this.tenants.values()) {
+      const ok = crypto.timingSafeEqual(given, crypto.createHash('sha256').update(t.apiKey).digest());
+      if (ok) found = t;
+    }
+    return found;
+  }
+
+  /** which account owns the miner at this IP / host, if any (an IP belongs to one account only) */
+  hostOwner(host: string): string | undefined {
+    const h = host.trim().toLowerCase();
+    return [...this.miners.values()].find((m) => m.host?.toLowerCase() === h)?.tenantId;
   }
 
   allTenants(): Tenant[] {
@@ -210,8 +223,11 @@ export class MinerRegistry extends EventEmitter {
 
   upsert(input: MinerInput): Miner {
     const prev = this.miners.get(input.id);
+    if (prev && prev.tenantId !== input.tenantId) throw new RegistryError('That miner id belongs to another account.');
     if (input.host !== undefined) {
       input.host = normaliseHost(input.host);
+      const owner = this.hostOwner(input.host);
+      if (owner !== undefined && owner !== input.tenantId) throw new RegistryError(`${input.host} is already registered on another account.`);
       const clash = this.byHost(input.tenantId, input.host);
       if (clash && clash.id !== input.id) throw new RegistryError(`${input.host} already belongs to ${clash.name}. Every miner needs its own IP address.`);
     }
@@ -279,7 +295,7 @@ export class MinerRegistry extends EventEmitter {
   factoryReset(id: string, keepSession?: string): Miner | undefined {
     const m = this.miners.get(id);
     if (!m) return undefined;
-    this.auth.reset(id, keepSession); // the login goes back to admin / 123456789 too
+    this.auth.reset(id, keepSession); // the login is removed too: the owner sets a new one
     this.emit('sessions', id);
     return this.upsert({ id, tenantId: m.tenantId, pools: [], poolUrl: '', poolStrategy: 'failover', settings: defaultSettings(), poweredOff: false });
   }

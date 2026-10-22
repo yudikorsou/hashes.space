@@ -4,15 +4,12 @@ import { FleetApiService } from '../services/fleet-api.service';
 import { FleetSocketService } from '../services/fleet-socket.service';
 import { FanComponent } from './fan.component';
 
-/** the login every new miner starts with; the owner changes it under Miner settings → Login */
-export const DEFAULT_LOGIN = { username: 'admin', password: '123456789' };
-
 /**
  * "Log in to 192.168.1.101": shown on the dashboard after Manage, before the
  * miner opens. Every miner has its own username and password, so nobody else
- * on the network can open it and change its pools or settings. A miner that
- * still has the default login shows it in the fields, with a reminder to
- * change it.
+ * on the network can open it and change its pools or settings. There is no
+ * default password: a miner without a login shows "Set a login" instead, and
+ * only the account's owner (the dashboard's API key) can set the first one.
  */
 @Component({
   selector: 'app-miner-login',
@@ -24,8 +21,8 @@ export const DEFAULT_LOGIN = { username: 'admin', password: '123456789' };
       <app-fan class="fan" [status]="'not-hashing'" />
       <form (submit)="$event.preventDefault(); submit()" novalidate>
         <div>
-          <h2 id="login-title">Log in to <span class="ip">{{ host() }}</span></h2>
-          <p class="sub">Every miner has its own login, so nobody else on your network can open it and change its pool or settings.</p>
+          <h2 id="login-title">{{ defaultLogin() ? 'Set a login for' : 'Log in to' }} <span class="ip">{{ host() }}</span></h2>
+          <p class="sub">{{ defaultLogin() ? 'This miner has no login yet and there is no default password. Choose a username and password: nobody can open it before that.' : 'Every miner has its own login, so nobody else on your network can open it and change its pool or settings.' }}</p>
         </div>
         <label class="field" for="login-user">Username
           <input id="login-user" type="text" autocomplete="username" spellcheck="false" [value]="username()" (input)="username.set($any($event.target).value); error.set(null)" />
@@ -37,15 +34,20 @@ export const DEFAULT_LOGIN = { username: 'admin', password: '123456789' };
             <button type="button" class="show" (click)="show.set(!show())" [attr.aria-pressed]="show()">{{ show() ? 'Hide' : 'Show' }}</button>
           </span>
         </label>
+        @if (defaultLogin()) {
+          <label class="field" for="login-pass2">Repeat password
+            <input id="login-pass2" [type]="show() ? 'text' : 'password'" autocomplete="new-password" spellcheck="false" [value]="password2()" (input)="password2.set($any($event.target).value); error.set(null)" />
+          </label>
+        }
         @if (error(); as e) {
           <p class="err" id="login-err" role="alert">{{ e }}</p>
         } @else if (defaultLogin()) {
-          <p class="hint" id="login-hint">This miner still has the default login (<b>{{ defaults.username }}</b> / <b>{{ defaults.password }}</b>). Change it under Miner settings → Login after you log in.</p>
+          <p class="hint" id="login-hint">At least 8 characters, and not a common one. You will use this login every time you open this miner.</p>
         } @else {
           <p class="hint" id="login-hint">Use the login you set for this miner under Miner settings → Login.</p>
         }
         <div class="actions">
-          <button type="submit" class="btn primary" [disabled]="busy() || !username().trim() || !password()">{{ busy() ? 'Logging in…' : 'Log in' }}</button>
+          <button type="submit" class="btn primary" [disabled]="busy() || !username().trim() || !password() || (defaultLogin() && !password2())">{{ busy() ? (defaultLogin() ? 'Saving…' : 'Logging in…') : (defaultLogin() ? 'Set login' : 'Log in') }}</button>
           @if (socket.cpuHosts().has(host())) {
             <a class="btn" routerLink="/cpu">Back to Find CPUs</a>
           } @else {
@@ -88,27 +90,27 @@ export class MinerLoginComponent {
   readonly socket = inject(FleetSocketService);
   readonly minerId = input.required<string>();
   readonly defaultLogin = input(false);
-  /** prefilled username: the default one while the miner still has it */
   readonly suggestedUser = input('');
 
   private api = inject(FleetApiService);
-  readonly defaults = DEFAULT_LOGIN;
   readonly username = signal('');
   readonly password = signal('');
+  readonly password2 = signal('');
   readonly show = signal(false);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
 
   constructor() {
-    // a miner with the default login shows it in the fields (visible), so the owner can log in right away
+    // a new miner (or another one) starts with empty fields: nothing is ever prefilled with a password
     effect(() => {
-      const isDefault = this.defaultLogin();
       const user = this.suggestedUser();
       this.host();
+      this.defaultLogin();
       untracked(() => {
-        this.username.set(user || (isDefault ? DEFAULT_LOGIN.username : ''));
-        this.password.set(isDefault ? DEFAULT_LOGIN.password : '');
-        this.show.set(isDefault);
+        this.username.set(user);
+        this.password.set('');
+        this.password2.set('');
+        this.show.set(false);
         this.error.set(null);
       });
     });
@@ -118,7 +120,8 @@ export class MinerLoginComponent {
     this.busy.set(true);
     this.error.set(null);
     try {
-      await this.api.login(this.minerId(), this.host(), this.username().trim(), this.password());
+      if (this.defaultLogin()) await this.api.setupLogin(this.minerId(), this.host(), this.username().trim(), this.password(), this.password2());
+      else await this.api.login(this.minerId(), this.host(), this.username().trim(), this.password());
     } catch (e) {
       this.error.set((e as Error).message);
     } finally {

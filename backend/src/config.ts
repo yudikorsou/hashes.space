@@ -71,8 +71,22 @@ export function loadJson<T>(file: string, fallback: T): T {
   }
 }
 
+/** keys that were published in this repository: anyone can look them up */
+const KNOWN_KEYS = new Set(['demo-key', 'acme-key-change-me', 'change-me-to-a-long-random-key']);
+const MIN_KEY_LENGTH = 24;
+
+/** an account key that is public or short is refused, unless this is a local demo (ALLOW_DEMO_KEYS=true) */
+export function checkTenantKeys(tenants: Tenant[]): void {
+  const weak = tenants.filter((t) => typeof t.apiKey !== 'string' || KNOWN_KEYS.has(t.apiKey) || t.apiKey.length < MIN_KEY_LENGTH);
+  if (!weak.length || env('ALLOW_DEMO_KEYS', 'false') === 'true') return;
+  throw new Error(
+    `Refusing to start: the API key of ${weak.map((t) => `"${t.id}"`).join(', ')} is public or shorter than ${MIN_KEY_LENGTH} characters. ` +
+      `Set a long random key in ${config.tenantsFile} (for example: openssl rand -hex 32). For a local demo only, set ALLOW_DEMO_KEYS=true.`,
+  );
+}
+
 export function loadTenants(): Tenant[] {
-  return loadJson<Tenant[]>(config.tenantsFile, [
+  const demo: Tenant[] = [
     {
       id: 'demo',
       name: 'hashes.space',
@@ -81,5 +95,10 @@ export function loadTenants(): Tenant[] {
       nodes: { blake2b: 'stratum+tcp://datum.local:23335', randomx: 'stratum+tcp://p2pool.local:3333' },
       expectedPoolHosts: ['127.0.0.1', 'localhost', 'datum'],
     },
-  ]);
+  ];
+  // no accounts file: the demo account, only when this is explicitly a local demo
+  const tenants = loadJson<Tenant[]>(config.tenantsFile, env('ALLOW_DEMO_KEYS', 'false') === 'true' ? demo : []);
+  if (!tenants.length) throw new Error(`Refusing to start: no accounts found in ${config.tenantsFile}. Copy tenants.example-home.json there and set your own long random API key.`);
+  checkTenantKeys(tenants);
+  return tenants;
 }

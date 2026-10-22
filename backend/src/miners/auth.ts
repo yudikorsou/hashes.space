@@ -3,8 +3,9 @@ import crypto from 'crypto';
 /**
  * Miner login: every miner has a username and password, so nobody else on the
  * network (or with the dashboard link) can open it and change its pools or
- * settings. New miners start with the default login below, which the owner
- * changes under Miner settings → Login.
+ * settings. There is NO default login: a new miner has no login at all, and
+ * nobody can log in to it until its owner (the account's API key) sets the
+ * first username and password with setup().
  *
  * - Passwords are stored as salted scrypt hashes, never in plain text, and are
  *   never sent back to the page.
@@ -14,7 +15,8 @@ import crypto from 'crypto';
  * - 5 wrong passwords within 5 minutes lock that miner's login for a minute.
  * - Changing the login signs out every other session of that miner.
  */
-export const DEFAULT_LOGIN = { username: 'admin', password: '123456789' } as const;
+/** passwords that are never accepted (the old factory default and other well-known ones) */
+const BANNED_PASSWORDS = new Set(['123456789', '12345678', 'password', 'admin', 'admin123', 'password1', 'qwertyui']);
 
 const SESSION_MS = 12 * 3_600_000;
 const MAX_FAILS = 5;
@@ -25,7 +27,7 @@ const USERNAME_RE = /^[A-Za-z0-9._@-]{1,32}$/;
 export class AuthError extends Error {
   constructor(
     message: string,
-    readonly status: 400 | 401 | 403 | 429,
+    readonly status: 400 | 401 | 403 | 409 | 429,
   ) {
     super(message);
   }
@@ -35,8 +37,6 @@ interface Credential {
   username: string;
   salt: string;
   hash: string;
-  /** the password is still the default one (only the username was changed) */
-  defaultPassword?: boolean;
 }
 
 interface Session {
@@ -49,18 +49,35 @@ export class MinerAuth {
   private sessions = new Map<string, Session>();
   private fails = new Map<string, { n: number; first: number; lockedUntil: number }>();
 
-  /** true while the miner still uses admin / 123456789 */
+  /** true while the miner has no login yet: nobody can log in until the owner sets one (setup) */
+  needsSetup(minerId: string): boolean {
+    return !this.creds.has(minerId);
+  }
+
+  /** kept for the pages: "default login" now means "no login set yet" */
   isDefault(minerId: string): boolean {
-    const c = this.creds.get(minerId);
-    return !c || !!c.defaultPassword;
+    return this.needsSetup(minerId);
   }
 
   username(minerId: string): string {
-    return this.creds.get(minerId)?.username ?? DEFAULT_LOGIN.username;
+    return this.creds.get(minerId)?.username ?? '';
+  }
+
+  /** the owner sets the first username and password of a miner that has no login yet; returns a session */
+  setup(minerId: string, username: string, password: string, confirm: string, now = Date.now()): { token: string; expiresAt: number } {
+    if (this.creds.has(minerId)) throw new AuthError('This miner already has a login. Log in, then change it under Miner settings → Login.', 409);
+    const name = String(username ?? '').trim();
+    if (!USERNAME_RE.test(name)) throw new AuthError('Use 1 to 32 letters, digits or . _ @ - for the username.', 400);
+    const pw = String(password ?? '');
+    checkPassword(pw);
+    if (pw !== String(confirm ?? '')) throw new AuthError('The two passwords are not the same.', 400);
+    this.creds.set(minerId, hashed(name, pw));
+    return this.newSession(minerId, now);
   }
 
   /** check username + password; returns a session token for this miner */
   login(minerId: string, username: string, password: string, now = Date.now()): { token: string; expiresAt: number } {
+    if (this.needsSetup(minerId)) throw new AuthError('This miner has no login yet. Its owner has to set a username and password first.', 403);
     const f = this.fails.get(minerId);
     if (f && f.lockedUntil > now) throw new AuthError(`Too many wrong passwords. Try again in ${Math.ceil((f.lockedUntil - now) / 1000)} s.`, 429);
     const ok = safeEqual(String(username ?? '').trim(), this.username(minerId)) && this.matches(minerId, String(password ?? ''));
@@ -76,6 +93,10 @@ export class MinerAuth {
       throw new AuthError('Wrong username or password.', 401);
     }
     this.fails.delete(minerId);
+    return this.newSession(minerId, now);
+  }
+
+  private newSession(minerId: string, now: number): { token: string; expiresAt: number } {
     const token = crypto.randomBytes(32).toString('base64url');
     const expiresAt = now + SESSION_MS;
     this.sessions.set(token, { minerId, expiresAt });
@@ -105,21 +126,18 @@ export class MinerAuth {
 
   /** new username and/or password; the current password must be right. Other sessions are signed out. */
   change(minerId: string, currentPassword: string, username: string, newPassword: string, keepToken?: string): void {
+    if (this.needsSetup(minerId)) throw new AuthError('This miner has no login yet. Set one first.', 403);
     if (!this.matches(minerId, String(currentPassword ?? ''))) throw new AuthError('The current password is not right.', 403);
     const name = String(username ?? '').trim() || this.username(minerId);
     if (!USERNAME_RE.test(name)) throw new AuthError('Use 1 to 32 letters, digits or . _ @ - for the username.', 400);
     const pw = String(newPassword ?? '');
-    if (pw) {
-      if (pw.length < 8) throw new AuthError('Use a password of at least 8 characters.', 400);
-      if (pw === DEFAULT_LOGIN.password) throw new AuthError('Pick a password other than the default one.', 400);
-    }
-    // only a username change keeps the current (maybe default) password
-    const current = this.creds.get(minerId) ?? { ...hashed(DEFAULT_LOGIN.username, DEFAULT_LOGIN.password), defaultPassword: true };
+    if (pw) checkPassword(pw);
+    const current = this.creds.get(minerId)!;
     this.creds.set(minerId, pw ? hashed(name, pw) : { ...current, username: name });
     for (const [t, s] of this.sessions) if (s.minerId === minerId && t !== keepToken) this.sessions.delete(t);
   }
 
-  /** factory reset: back to admin / 123456789 */
+  /** factory reset: the login is removed; nobody can log in until the owner sets a new one */
   reset(minerId: string, keepToken?: string): void {
     this.creds.delete(minerId);
     for (const [t, s] of this.sessions) if (s.minerId === minerId && t !== keepToken) this.sessions.delete(t);
@@ -127,7 +145,7 @@ export class MinerAuth {
 
   private matches(minerId: string, password: string): boolean {
     const c = this.creds.get(minerId);
-    if (!c) return safeEqual(password, DEFAULT_LOGIN.password); // still the default login
+    if (!c) return false; // no login set: nobody gets in
     return safeEqual(crypto.scryptSync(password, c.salt, 32).toString('hex'), c.hash);
   }
 
@@ -135,6 +153,11 @@ export class MinerAuth {
     if (this.sessions.size < 1000) return;
     for (const [t, s] of this.sessions) if (s.expiresAt < now) this.sessions.delete(t);
   }
+}
+
+function checkPassword(pw: string): void {
+  if (pw.length < 8) throw new AuthError('Use a password of at least 8 characters.', 400);
+  if (BANNED_PASSWORDS.has(pw.toLowerCase())) throw new AuthError('That password is too common. Pick another one.', 400);
 }
 
 function hashed(username: string, password: string): Credential {

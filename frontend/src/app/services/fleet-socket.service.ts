@@ -77,9 +77,9 @@ export class FleetSocketService implements OnDestroy {
     const fromUrl = new URLSearchParams(location.search).get('token');
     try {
       if (fromUrl) localStorage.setItem('fleet-token', fromUrl);
-      return fromUrl ?? localStorage.getItem('fleet-token') ?? 'demo-key';
+      return fromUrl ?? localStorage.getItem('fleet-token') ?? ''; // no built-in key: open the link with ?token=<your key>
     } catch {
-      return fromUrl ?? 'demo-key';
+      return fromUrl ?? '';
     }
   }
 

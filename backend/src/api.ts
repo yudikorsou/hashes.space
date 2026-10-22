@@ -21,7 +21,8 @@ export type ScanFor = (tenantId: string, refresh: boolean) => Promise<ScanResult
 
 /**
  * Dependency-free REST API for manufacturers, firmware and pool-side agents.
- * Auth: header "x-api-key: <tenant api key>" (or ?token=).
+ * Auth: header "x-api-key: <tenant api key>" (the key is never accepted in the URL here; only the WebSocket takes ?token=).
+ * A miner has no login until its owner sets one: POST /miners/:id/setup-login. There is no default password.
  *
  *  GET  /api/v1/health
  *  GET  /api/v1/firmware           firmware plugins loaded from backend/firmware/ {plugins:[{file, name, capabilities, reads, error}]}
@@ -41,6 +42,7 @@ export type ScanFor = (tenantId: string, refresh: boolean) => Promise<ScanResult
  *  POST /api/v1/miners             register miners  [{id,name,model,host,port,nominalThs}]
  *  POST /api/v1/telemetry          firmware push    {minerId, poolUrl, hashrateThs, fanRpm, temperatureC, ...}
  *  POST /api/v1/shares             share push       {minerId, difficulty, hash?, accepted?} | [...]
+ *  POST /api/v1/miners/:id/setup-login   {username, newPassword, confirmPassword} → {token, expiresAt}: first login of a miner that has none (account key only)
  *  POST /api/v1/miners/:id/login   {username, password} → {token, expiresAt} (a session for this one miner)
  *  POST /api/v1/miners/:id/logout  end this session
  *  PUT  /api/v1/miners/:id/login   change the login {username, currentPassword, newPassword}   [session]
@@ -78,15 +80,35 @@ export function createRequestHandler(registry: MinerRegistry, hub: ChainHub, sta
           return json(res, 200, hub.state(url.searchParams.get('network') ?? hub.defaultNetwork) ?? { error: 'unknown network' });
         }
 
-        const tenant = registry.tenantByKey(req.headers['x-api-key']?.toString() ?? url.searchParams.get('token') ?? '');
-        if (!tenant) return json(res, 401, { error: 'invalid api key' });
+        const ip = req.socket.remoteAddress ?? '?';
+        if (keyGuard.blocked(ip)) return json(res, 429, { error: 'too many wrong api keys, try again in a minute' });
+        const tenant = registry.tenantByKey(req.headers['x-api-key']?.toString() ?? '');
+        if (!tenant) {
+          keyGuard.fail(ip);
+          return json(res, 401, { error: 'invalid api key' });
+        }
 
-        const one = p.match(/^\/api\/v1\/miners\/([^/]+)(?:\/(config|settings|actions|hashrate|login|logout)(?:\/([a-z-]+))?)?$/);
+        const one = p.match(/^\/api\/v1\/miners\/([^/]+)(?:\/(config|settings|actions|hashrate|login|logout|setup-login)(?:\/([a-z-]+))?)?$/);
         if (one) {
           const miner = registry.get(decodeURIComponent(one[1]));
           if (!miner || miner.tenantId !== tenant.id) return json(res, 404, { error: 'miner not found' });
           const [, , kind, sub] = one;
           const session = req.headers['x-miner-session']?.toString();
+
+          // first login of a miner that has none: only the account's API key can set it, and only once
+          if (req.method === 'POST' && kind === 'setup-login') {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const b: any = await body(req);
+            try {
+              const s = registry.auth.setup(miner.id, b?.username, b?.newPassword, b?.confirmPassword);
+              registry.upsert({ id: miner.id, tenantId: miner.tenantId });
+              registry.emit('sessions', miner.id);
+              return json(res, 200, { ...s, minerId: miner.id, host: miner.host, defaultLogin: false });
+            } catch (e) {
+              if (e instanceof AuthError) return json(res, e.status, { error: e.message });
+              throw e;
+            }
+          }
 
           // the miner's own login: nobody changes a miner without its username and password
           if (req.method === 'POST' && kind === 'login') {
@@ -205,7 +227,9 @@ export function createRequestHandler(registry: MinerRegistry, hub: ChainHub, sta
 function registerMiners(registry: MinerRegistry, tenant: Tenant, b: any) {
   const list = Array.isArray(b) ? b : [b];
   return list
-    .filter((m) => typeof m?.id === 'string')
+    .filter((m) => typeof m?.id === 'string' && m.id.length <= 128)
+    // an id with a colon is "<account>:<ip>": only ever this account's own prefix (nobody pre-registers another account's id)
+    .filter((m) => !m.id.includes(':') || m.id.startsWith(`${tenant.id}:`))
     .filter((m) => !registry.get(m.id) || registry.get(m.id)!.tenantId === tenant.id)
     .map((m) =>
       registry.upsert({ id: m.id, tenantId: tenant.id, name: m.name, model: m.model, host: m.host, port: num(m.port), nominalThs: num(m.nominalThs) }),
@@ -329,7 +353,10 @@ function body(req: http.IncomingMessage, limit = 1_000_000): Promise<unknown> {
     let data = '';
     req.on('data', (c) => {
       data += c;
-      if (data.length > limit) reject(new Error('body too large'));
+      if (data.length > limit) {
+        reject(new Error('body too large'));
+        req.destroy();
+      }
     });
     req.on('end', () => {
       try {
@@ -361,6 +388,22 @@ function serveStatic(res: http.ServerResponse, dir: string, urlPath: string) {
   res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] ?? 'application/octet-stream' });
   fs.createReadStream(file).pipe(res);
 }
+
+/** wrong API keys per client address: 20 in a minute blocks that address for the next minute */
+class KeyGuard {
+  private fails = new Map<string, { n: number; since: number }>();
+  blocked(ip: string, now = Date.now()): boolean {
+    const f = this.fails.get(ip);
+    return !!f && now - f.since < 60_000 && f.n >= 20;
+  }
+  fail(ip: string, now = Date.now()): void {
+    const f = this.fails.get(ip);
+    if (!f || now - f.since >= 60_000) this.fails.set(ip, { n: 1, since: now });
+    else f.n++;
+    if (this.fails.size > 5000) for (const [k, v] of this.fails) if (now - v.since >= 60_000) this.fails.delete(k);
+  }
+}
+const keyGuard = new KeyGuard();
 
 function json(res: http.ServerResponse, status: number, data: unknown) {
   res.writeHead(status, { 'Content-Type': 'application/json' });

@@ -185,7 +185,7 @@ export const MINER_ACTIONS: ActionInfo[] = [
   {
     id: 'factory-reset',
     label: 'Restore factory settings',
-    help: 'Clears pools and every setting on this page, sets the login back to admin / 123456789 and restarts the miner.',
+    help: 'Clears pools and every setting on this page, removes the login (you set a new one) and restarts the miner.',
     confirm: 'Restore factory settings? The pools are cleared, so the miner stops hashing until you set them up again.',
     danger: true,
   },

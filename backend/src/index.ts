@@ -79,7 +79,11 @@ const scan = async (tenantId: string, refresh: boolean): Promise<ScanResult> => 
     .list(tenantId)
     .filter((m) => !!m.host && simulator.handles(m.id) && (m.rebootUntil ?? 0) < Date.now())
     .map((m) => ({ ip: m.host!, model: m.model, hashrateThs: m.hashrateThs, poolUrl: m.poolUrl, algo: m.algo, firmware: m.firmwareVersion, kind: m.kind, cpu: m.cpu, simulated: true }));
-  const real = lastScan.miners.filter((f) => !sims.some((s) => s.ip === f.ip)).map((f) => ({ ...f, known: known.has(f.ip) }));
+  // a miner that is registered on another account is not shown here (the scan is shared, the accounts are not)
+  const real = lastScan.miners
+    .filter((f) => !sims.some((s) => s.ip === f.ip))
+    .filter((f) => { const o = registry.hostOwner(f.ip); return o === undefined || o === tenantId; })
+    .map((f) => ({ ...f, known: known.has(f.ip) }));
   const miners = [...sims.map((s) => ({ ...s, known: true })), ...real].map(withStatus).sort((a, b) => a.ip.localeCompare(b.ip, undefined, { numeric: true }));
   return { ...lastScan, miners };
 };

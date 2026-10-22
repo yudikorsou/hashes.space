@@ -128,7 +128,7 @@ export interface Miner {
   pools?: PoolConfig[];
   /** hash function the ASIC computes – its shares only land on a chain with the same one */
   algo?: HashAlgo;
-  /** still uses the default login (admin / 123456789): the page asks the owner to change it */
+  /** has no login yet (there is no default password): the owner has to set one before anybody can log in */
   defaultLogin?: boolean;
   /**
    * The blockchain network the dashboard has this miner on (the network dropdown).

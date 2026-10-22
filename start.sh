@@ -20,6 +20,7 @@ if [ "$1" = "home" ]; then
   export TENANTS_FILE="$PWD/backend/tenants.home.json" MINERS_FILE="$PWD/backend/miners.home.json" SIMULATE_MINERS=false
 else
   KEY=demo-key
+  export ALLOW_DEMO_KEYS=true   # the public demo key is only accepted for this local demo
 fi
 URL="http://localhost:$PORT/asic?token=$KEY"
 echo; echo "hashes.space runs at $URL  (stop with Ctrl+C)"; echo

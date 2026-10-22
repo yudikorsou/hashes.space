@@ -116,7 +116,7 @@ npm run build && npm start    # :8080, WebSocket at /ws?token=<tenant apiKey>
 # frontend (dev, proxies /api and /ws to :8080)
 cd ../frontend
 npm install
-npm start                     # http://localhost:4200/?token=demo-key, then connect to 192.168.1.101
+npm start                     # http://localhost:4200/?token=demo-key (a local demo: needs ALLOW_DEMO_KEYS=true), then connect to 192.168.1.101
 
 # production: one process serves both
 cd frontend && npm run build  # backend serves frontend/dist/frontend/browser automatically
@@ -137,7 +137,7 @@ Each network in `networks.json` has its own `source`:
 
 ## Tenants (manufacturers)
 
-`backend/tenants.json` holds one entry per manufacturer. Each entry has a brand name, an accent colour, an API key, and `expectedPoolHosts`, the hosts a rig must point at to count as "connected to your node". Give each customer the link `https://your-host/?token=<apiKey>`. Everything is tenant-scoped: a page only receives its own account's miner and its shares.
+`backend/tenants.json` (not in git: copy `backend/tenants.example.json` or `tenants.example-home.json`) holds one entry per manufacturer. Each entry has a brand name, an accent colour, an API key, and `expectedPoolHosts`, the hosts a rig must point at to count as "connected to your node". Use a long random key (`openssl rand -hex 32`): the backend refuses to start with a key shorter than 24 characters or one published in this repository, unless `ALLOW_DEMO_KEYS=true` (local demo only; `./start.sh` sets it). Give each customer the link `https://your-host/?token=<apiKey>`. REST calls take the key in the `x-api-key` header only; the URL form is for the page and its WebSocket. A miner's IP address belongs to one account only, and Find ASIC hides miners that another account has registered. Everything is tenant-scoped: a page only receives its own account's miner and its shares.
 
 ## Miner settings: a general interface for any ASIC
 
@@ -224,9 +224,9 @@ There is no IP address field. Before connecting, you visit **Find ASIC** (route 
 
 Every miner is protected by its own username and password, so nobody else on the network (or with the dashboard link) can open it and change its pool or settings.
 
-- **Manage** on Find ASIC takes you to the dashboard, which first asks for that miner's login. New miners have the default login **admin / 123456789**, shown in the fields so you can log in right away, with a reminder to change it. While a miner still has the default login, the dashboard shows a "Default login" warning.
+- **Manage** on Find ASIC takes you to the dashboard, which first asks for that miner's login. There is **no default password**: a new miner has no login, nobody can log in to it, and Manage shows "Set a login" so the account's owner chooses a username and password first (`POST /api/v1/miners/:id/setup-login`, account API key required, works once). Until then the dashboard shows a "No login yet" note.
 - Every miner you're logged in to shows a green **Connected** button on Find ASIC and in the fleet (click it, or anywhere on the box, to show that miner on the dashboard) and a **Manage** button for its Miner settings. **Miner settings → Login → Log out of this miner** ends that login. The dashboard itself still shows one miner at a time.
-- Change the login under **Miner settings → Login** (current password required; at least 8 characters, not the default). Where the firmware allows, the new password is also set on the miner's own web page. Other devices logged in to that miner are signed out. **Restore factory settings** sets the login back to admin / 123456789.
+- Change the login under **Miner settings → Login** (current password required; at least 8 characters, not a common one). Where the firmware allows, the new password is also set on the miner's own web page. Other devices logged in to that miner are signed out. **Restore factory settings** removes the login: nobody can log in until a new one is set.
 - Security: passwords are stored as salted scrypt hashes and never sent to the page; a correct login gives a 12-hour session token for that one miner (`x-miner-session` header, and in the WebSocket `watch` message). Without it the backend refuses to open the miner (`login-required`) and refuses changes (401). Five wrong passwords in five minutes lock that miner's login for a minute. A changed username is never shown in the login form.
 - API: `POST /api/v1/miners/:id/login {username, password}` → `{token, expiresAt}`, `POST /api/v1/miners/:id/logout`, `PUT /api/v1/miners/:id/login {username, currentPassword, newPassword}`, `POST /api/v1/sessions {tokens}` (which are still valid). Logins live in memory, like the rest of the registry: move them to your database for production, and serve the dashboard over HTTPS so passwords and tokens are never sent in the clear.
 
