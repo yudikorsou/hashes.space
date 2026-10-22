@@ -6,8 +6,7 @@ transactions and the mempool. Serves:
   /                      latest blocks and the mempool
   /block/<hash|height>   a block with its transactions, each drawn from sender address to receiver address
   /verified              the verified donation addresses of organisations that help animals (also /address/<address>, /api/v1/verified-addresses)
-  /tx/<txid>             a transaction (mempool, a block from this explorer, or any tx with -txindex)
-  /search?q=             height, block hash or txid
+  /search?q=             height, block hash or address
   /api/v1/blocks         the last blocks, in mempool's format (for hashes.space)
   /api/v1/fees/mempool-blocks   the mempool cut into blocks of 1 MB, best fee first
   /api/blocks/tip/height
@@ -1027,7 +1026,7 @@ def page(title, body, glass=False, extra_css=""):
     return ("<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
             "<title>" + html.escape(title) + " · Dogecoin explorer</title><style>" + CSS + (PAGES_CSS if glass else "") + (extra_css or FLOW_CSS) + "</style></head><body" + (" class=g" if glass else "") + ">"
             "<header><a class=brand href='/'>Dogecoin <span>explorer</span></a>"
-            + ("" if title.startswith("Verified donation") else "<form action='/search'><input name=q placeholder='Block height, block hash, transaction id or address' aria-label=Search>"
+            + ("" if title.startswith("Verified donation") else "<form action='/search'><input name=q placeholder='Block height, block hash or address' aria-label=Search>"
             "<button>Search</button></form>") + "</header><nav class=subnav aria-label='Explorer sections'><a href='/'" + (" class=here" if not title.startswith("Verified") else "") + ">Block explorer</a>"
             "<a class=ver href='/verified'" + (" aria-current=page" if title.startswith("Verified") else "") + ">✔ Verified donation addresses</a></nav><main>" + body + "</main>"
             "<footer>Read from your own Dogecoin Core node · hashes.space</footer></body></html>")
@@ -1065,7 +1064,6 @@ def home():
                 + prow + "</table></section>")
 
 
-TX_PAGE = 20
 
 
 def block_mining(ident):
@@ -1120,7 +1118,7 @@ def payout_card(cb):
             + rows + "</section>")
 
 
-def block_page(ident, p=1):
+def block_page(ident):
     h = rpc("getblockhash", int(ident)) if ident.isdigit() else ident
     b = block_by_hash(h)
     def btn(href, label):
@@ -1140,23 +1138,7 @@ def block_page(ident, p=1):
     mining = [("Pool", html.escape(b["pool"])), ("Subsidy", doge(SUBSIDY)), ("Fees", doge(b["fees"])), ("Average fee rate", "{:.2f} koinu/B".format(b["avgFee"]))]
     gr = "<section class=card><h2>Mining</h2><dl>" + "".join("<dt>" + k + "</dt><dd>" + v + "</dd>" for k, v in mining) + "</dl></section>"
     gr += payout_card(b["txs"][0])
-    # the people's transactions: the block reward (the first transaction, paid to the miner) is the Mining box above, not a transfer between wallets
-    user_txs = [t for t in b["txs"] if not t["coinbase"]]
-    pages = max(1, -(-len(user_txs) // TX_PAGE))
-    p = min(max(1, p), pages)
-    shown = user_txs[(p - 1) * TX_PAGE:p * TX_PAGE]
-    prev = prev_outputs([i["prev"] for t in shown for i in t["vin"]])
-    cards = "".join("<div class=txcard><div class=txhead><b>#" + str((p - 1) * TX_PAGE + n + 1) + "</b><a class=mono href='/tx/" + t["txid"] + "?b=" + h + "'>" + t["txid"][:16] + "…" + t["txid"][-6:] + "</a>"
-                    "<small>{:,} bytes</small>".format(t["size"]) + donation_chips(t) + "</div>" + flow_html(flow_of(t, prev)) + "</div>"
-                    for n, t in enumerate(shown)) or "<p class=muted style='margin:14px 0 0'>No transfers in this block: it holds only the block reward paid to the miner.</p>"
-    base = "/block/" + h + "?p="
-    nav = ("<div class=txnav>" + ("<a href='" + base + str(p - 1) + "'>← newer transactions</a>" if p > 1 else "<span>← newer transactions</span>")
-           + "<small class=muted>page " + str(p) + " of " + str(pages) + "</small>"
-           + ("<a href='" + base + str(p + 1) + "'>more transactions →</a>" if p < pages else "<span>more transactions →</span>") + "</div>") if pages > 1 else ""
-    txs = ("<section class=card><h2>Transactions: from address to address (" + "{:,}".format(len(user_txs)) + ")</h2>"
-           "<p class=muted style='margin:0 0 4px;font-size:12.5px'>Where the DOGE of every transaction in this block went: the address the coins come from on the left, the addresses that receive them on the right. "
-           "Coins that go back to the sender's own address are change.</p>" + cards + nav + "</section>")
-    return page("Block " + str(b["height"]), head + "<div class=tiles>" + tl + "</div><div class=groups>" + gr + "</div>" + txs, True, FLOW_CSS)
+    return page("Block " + str(b["height"]), head + "<div class=tiles>" + tl + "</div><div class=groups>" + gr + "</div>", True)
 
 
 def verified_page():
@@ -1273,7 +1255,7 @@ _scan_lock = threading.Lock()
 
 
 def address_balance(a):
-    """{"total": koinu, "utxos": [...]} from the node's UTXO set (scantxoutset, no address index needed); cached for two minutes.
+    """{"total": koinu, "count": n} from the node's UTXO set (scantxoutset, no address index needed); cached for two minutes.
     Raises RpcError when the node cannot scan (older Dogecoin Core) or is busy."""
     hit = _bal.get(a)
     if hit and time.time() - hit[0] < 120:
@@ -1294,7 +1276,7 @@ def address_balance(a):
             raise RpcError("The node could not finish the scan. Try again in a moment.")
         us = sorted(({"txid": u["txid"], "vout": u["vout"], "value": int(round(float(u["amount"]) * COIN)), "height": u.get("height")} for u in r.get("unspents", [])),
                     key=lambda u: -(u["height"] or 0))
-        out = {"address": a, "total": sum(u["value"] for u in us), "count": len(us), "height": r.get("height"), "utxos": us[:200], "shown": min(len(us), 200)}
+        out = {"address": a, "total": sum(u["value"] for u in us), "count": len(us), "height": r.get("height")}
         if len(_bal) > 300:
             _bal.clear()
         _bal[a] = (time.time(), out)
@@ -1309,8 +1291,7 @@ function esc(x){var d=document.createElement('div');d.textContent=x;return d.inn
 fetch('/api/v1/address/'+a).then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})}).then(function(x){bar.hidden=true;
 if(!x.ok){amt.innerHTML='<span class=err>'+esc(x.j.error||'Could not read the balance')+'</span>';sub.textContent='';return}
 var j=x.j;amt.innerHTML='<span class=coin>Ð</span>'+fmt(j.total)+' <small>DOGE</small>';
-sub.textContent=j.count?(j.count.toLocaleString('en-US')+' unspent output'+(j.count==1?'':'s')+(j.count>j.shown?' (newest '+j.shown+' shown)':'')+' · at block '+(j.height||0).toLocaleString('en-US')):'No coins in this wallet right now.';
-if(j.utxos.length){document.getElementById('wutxo').hidden=false;document.getElementById('wrows').innerHTML=j.utxos.map(function(u){return '<tr><td class=mono><a href="/tx/'+u.txid+'">'+u.txid.slice(0,16)+'…'+u.txid.slice(-6)+'</a></td><td class=r>'+u.vout+'</td><td class=r>'+(u.height||'')+'</td><td class=r>'+fmt(u.value)+'</td></tr>'}).join('')}
+sub.textContent=j.count?(j.count.toLocaleString('en-US')+' unspent output'+(j.count==1?'':'s')+' · at block '+(j.height||0).toLocaleString('en-US')):'No coins in this wallet right now.';
 }).catch(function(){bar.hidden=true;amt.innerHTML='<span class=err>The explorer could not be reached</span>';sub.textContent=''});
 var c=document.querySelector('.vcopy');if(c)c.onclick=function(){try{navigator.clipboard.writeText(a);c.textContent='Copied';setTimeout(function(){c.textContent='Copy'},1500)}catch(e){}}})();"""
 
@@ -1350,7 +1331,6 @@ def wallet_html(a):
             + "</span><button type=button class=vcopy>Copy</button></div></div>"
             "<div class=wbal><small>Balance</small><div class=wamt id=wamt><span class=wload>Reading the balance from your node…</span></div>"
             "<div class=wbar id=wbar><i></i></div><div class=sub id=wsub>Scanning the node's unspent coins. The first lookup can take up to a minute.</div></div></section>"
-            "<section class=card id=wutxo hidden><h2 style='margin:0 0 8px'>Coins in this wallet</h2><div class=wscroll><table class=vtbl><thead><tr><th>Transaction</th><th class=r>Output</th><th class=r>Block</th><th class=r>Amount</th></tr></thead><tbody id=wrows></tbody></table></div></section>"
             + about
             + "<p class=muted style='margin:4px 2px'>The balance is the sum of the unspent outputs the node holds for this address right now. <a href='/verified'>Verified donation addresses →</a></p>"
             "<script>" + WALLET_JS.replace("__ADDR__", json.dumps(a).replace("<", "\\u003c")) + "</script>")
@@ -1375,24 +1355,6 @@ WALLET_CSS = """
 .wscroll{overflow-x:auto}.wscroll td,.wscroll th{white-space:nowrap}
 .fbox a.addr{color:var(--text)}.fbox a.addr:hover{color:var(--gold);text-decoration:underline}
 """
-
-
-def find_tx(txid, block_hash):
-    try:
-        v = rpc("getrawtransaction", txid, 1)
-        tx = read_tx(Reader(bytes.fromhex(v["hex"])))
-        return tx, v.get("blockhash"), v.get("confirmations", 0)
-    except RpcError:
-        if not block_hash:
-            raise RpcError("Transaction not in the mempool. Open it from its block, or run Dogecoin Core with -txindex=1 to look up any transaction.")
-        b = block_by_hash(block_hash)
-        for tx in b["txs"]:
-            if tx["txid"] == txid:
-                return tx, block_hash, b["confirmations"]
-        raise RpcError("Transaction not found in that block.")
-
-
-_prev = {}
 
 
 def prev_outputs(txids):
@@ -1444,37 +1406,6 @@ def flow_of(tx, prev=None):
             "fee": (total_in - total_out) if total_in is not None else None}
 
 
-def flow_html(f):
-    def box(addr, value, tag="", cls=""):
-        v = VERIFIED.get(addr)
-        mark = ("<a class=vmark href='/address/" + html.escape(addr) + "'>✔ Verified · " + html.escape(v["name"]) + "</a><em class=ftag>" + html.escape(v["category"]) + " · accepts DOGE donations</em>") if v else ""
-        return ("<div class='fbox" + (" " + cls if cls else "") + (" ver" if v else "") + "'>" + mark + (("<a class='mono addr' href='/address/" + html.escape(addr) + "'>" + html.escape(addr) + "</a>") if valid_address(addr) else "<span class='mono addr'>" + html.escape(addr) + "</span>")
-                + ("<span class=amt>" + value + "</span>" if value else "") + ("<em class=ftag>" + tag + "</em>" if tag else "") + "</div>")
-    if f["coinbase"]:
-        left = box("New coins", doge(f["total_out"]), "the block reward and the fees, created by this block", "new")
-    else:
-        left = "".join(box(e["addr"] or "unknown address", doge(e["value"]) if e["known"] else "", "" if e["addr"] else "needs -txindex to show the address" if not e["known"] else "") for e in f["ins"])
-    sent = sum(o["value"] for o in f["outs"] if not o.get("change"))
-    mid = ("<div class=farrow><svg viewBox='0 0 64 24' aria-hidden='true'><path d='M2 12h54M46 4l10 8-10 8' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>"
-           + "<b>" + doge(sent if not f["coinbase"] else f["total_out"]) + "</b><span>" + ("to the miner" if f["coinbase"] else "sent on") + "</span>"
-           + (("<span>fee " + doge(f["fee"]) + "</span>") if f["fee"] else "") + "</div>")
-    right = "".join(box(o["addr"] or "no address (" + o["script"][:24] + ")", doge(o["value"]),
-                        "change back to the sender" if o.get("change") else "", "chg" if o.get("change") else "") for o in f["outs"])
-    return "<div class=flow><div class=fcol><small>From</small>" + left + "</div>" + mid + "<div class=fcol><small>To</small>" + right + "</div></div>"
-
-
-def donation_chips(tx):
-    """a chip for every verified organisation this transaction pays (change going back to a verified sender does not count)"""
-    senders = {sender_address(i["script"]) for i in tx["vin"]}
-    seen, out = set(), ""
-    for o in tx["vout"]:
-        a = address(o["script"])
-        if a in VERIFIED and a not in senders and a not in seen:
-            seen.add(a)
-            out += "<a class=vchip href='/address/" + a + "'>✔ " + doge(sum(x["value"] for x in tx["vout"] if address(x["script"]) == a)) + " to " + html.escape(VERIFIED[a]["name"]) + "</a>"
-    return out
-
-
 FLOW_CSS = """
 .flow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center}
 .fcol{display:grid;gap:8px;align-content:center}.fcol>small{color:var(--muted);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase}
@@ -1503,24 +1434,6 @@ FLOW_CSS = """
 .txhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}.txhead .mono{word-break:break-all}.txhead small{color:var(--muted)}
 .txnav{display:flex;gap:10px;justify-content:space-between;margin-top:6px}.txnav a,.txnav span{border:1px solid var(--line);border-radius:8px;padding:6px 12px}.txnav span{color:var(--muted);opacity:.5}
 """
-
-
-def tx_page(txid, block_hash):
-    tx, bh, conf = find_tx(txid, block_hash)
-    ins = "".join("<tr><td class='mono wrap'>" + ("coinbase" if tx["coinbase"] else "<a href='/tx/" + i["prev"] + "'>" + i["prev"][:16] + "…</a>:" + str(i["n"])) + "</td></tr>" for i in tx["vin"])
-    outs = "".join("<tr><td class=mono>" + str(n) + "</td><td class='mono wrap'>" + (("<a href='/address/" + address(o["script"]) + "'>" + address(o["script"]) + "</a>") if address(o["script"]) else html.escape(o["script"].hex()[:60])) + "</td><td class=r>" + doge(o["value"]) + "</td></tr>"
-                   for n, o in enumerate(tx["vout"]))
-    f = flow_of(tx, prev_outputs([i["prev"] for i in tx["vin"]]) if not tx["coinbase"] else None)
-    flow = ("<section class=card><h2>Where the coins go</h2>" + flow_html(f)
-            + ("" if f["coinbase"] or f["total_in"] is not None else "<p class=muted style='margin:10px 0 0;font-size:12.5px'>The amounts that came in are not shown: this node cannot look up the transactions these coins come from. Run Dogecoin Core with -txindex=1 to see them.</p>")
-            + "</section>")
-    return page("Transaction", "<h1>Transaction</h1>" + flow + "<section class=card><dl>"
-                + "".join("<dt>" + k + "</dt><dd>" + v + "</dd>" for k, v in [
-                    ("Txid", "<span class=mono>" + tx["txid"] + "</span>"), ("Status", ("In block <a href='/block/" + bh + "'>" + bh[:16] + "…</a> · " + "{:,}".format(conf) + " confirmations") if bh else "In the mempool, waiting for a block"),
-                    ("Size", "{:,} bytes".format(tx["size"])), ("Total out", doge(sum(o["value"] for o in tx["vout"]))),
-                    ("Fee", doge(f["fee"]) if f["fee"] is not None else "–")])
-                + "</dl></section><section class=card><h2>Inputs</h2><table>" + ins + "</table></section><section class=card><h2>Outputs</h2><table><tr><th>#</th><th>Address</th><th class=r>Value</th></tr>"
-                + outs + "</table></section>", True)
 
 
 # ---------- the block your node would build: the pages the Find Mempool page opens from the four blocks of the Dogecoin chain ----------
@@ -1667,31 +1580,10 @@ def fee_parts():
     n = len(rows)
     bars = [round(rows[int(i * (n - 1) / 6)][0], 1) for i in range(7)] if n >= 2 else []
 
-    def row(i, r):
-        rate, txid, size, fee = r
-        pct = max(3, int(rate / top * 100)) if top else 0
-        return ("<tr class='" + ("in" if txid in inb else "out") + "'><td class=n>" + str(i + 1) + "</td><td class=bar><div><span style='width:" + str(pct) + "%'></span><b>" + "{:,.0f}".format(rate) + "</b></div></td>"
-                "<td class=r>" + "{:,.4f}".format(fee / COIN).rstrip("0").rstrip(".") + "</td><td class=r>" + "{:,}".format(size) + "</td><td><a class=mono href='/tx/" + txid + "'>" + txid[:6] + "…" + txid[-4:] + "</a></td></tr>")
-    th = "<tr><th>#</th><th>Fee rate (koinu/B)</th><th class=r>Fee (DOGE)</th><th class=r>Bytes</th><th>Tx</th></tr>"
-
-    def lines(idx):
-        out, cut = [], False
-        for i in idx:
-            if rows[i][1] not in inb and not cut and fit:
-                cut = True
-                out.append("<tr class=cut><td colspan=5><span>Block full · " + "{:,}".format(t["size"]) + " of " + "{:,}".format(t["limit"]) + " bytes · the rest waits</span></td></tr>")
-            out.append(row(i, rows[i]))
-        return "".join(out)
-    cut_at = next((i for i, r in enumerate(rows) if r[1] not in inb), total)
-    short_idx = list(range(min(6, total))) + ([i for i in range(max(6, cut_at - 1), min(cut_at + 3, total))] if cut_at < total else [])
-    short_idx = sorted(set(short_idx))
-    table = ("<table class=rank>" + th + lines(short_idx) + "</table>" + ("<details><summary>Show all " + "{:,}".format(total) + (" (first 200)" if total > 200 else "") + "</summary><table class=rank>" + th + lines(list(range(min(total, 200)))) + "</table></details>" if total > len(short_idx) else "")
-             if rows else "<p class=muted>No transactions are waiting right now: the next block holds only the coinbase.</p>")
-    return {"chips": chips, "steps": steps, "table": table, "height": t["height"], "fit": fit, "total": total, "bars": bars, "top": top, "med": med,
-            "rows": [[r[1], round(r[0], 1), r[3], r[2], 1 if r[1] in inb else 0] for r in rows[:3000]], "low": round(low, 1)}
+    return {"chips": chips, "steps": steps, "height": t["height"], "fit": fit, "total": total, "bars": bars, "top": top, "med": med, "low": round(low, 1)}
 
 
-FEE_JS = r"""(function(){var D=__DATA__,busy=false,still=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now(),q=document.getElementById('q'),hit=document.getElementById('hit');
+FEE_JS = r"""(function(){var D=__DATA__,busy=false,still=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now();
 function $(i){return document.getElementById(i)}
 function nx(v){return Number(v).toLocaleString(undefined,{maximumFractionDigits:1})}
 function ease(u){u=Math.max(0,Math.min(1,u));return 1-Math.pow(1-u,3)}
@@ -1701,29 +1593,19 @@ function stepOn(n){[].forEach.call(document.querySelectorAll('.st'),function(e){
 function frame(now){var t=still?P*.7:(now-t0)%P,ph=t<1400?0:t<4600?1:t<6000?2:3,out=t>P-500?1-(t-(P-500))/500:1,els=document.querySelectorAll('#fsbars .fb'),w=$('fsbars').clientWidth/els.length;
 els.forEach(function(e,i){var k=ease((t-1400-i*320)/900),slot=ORDER[i]+(i-ORDER[i])*k,o=Math.min(1,t/400)*out;e.style.transform='translateX('+(slot*w).toFixed(1)+'px)';e.style.opacity=still?1:o;e.firstChild.style.opacity=k});
 stepOn(ph);if(!still)requestAnimationFrame(frame)}
-function run(){var v=q.value.trim().toLowerCase();if(v.length<6){hit.hidden=true;return}
-var R=D.rows,m=R.map(function(r,i){return r[0].indexOf(v)>=0?i:-1}).filter(function(i){return i>=0});
-hit.hidden=false;if(!m.length){hit.className='hit miss';hit.innerHTML='<b>Not in the ranking.</b> The transaction may already be mined, or this node has not seen it yet.'+(/^[0-9a-f]{64}$/.test(v)?' <a href="/tx/'+v+'">Look it up</a>':'');return}
-var i=m[0],r=R[i],inb=r[4];hit.className='hit '+(inb?'in':'out');
-hit.innerHTML='<div class=hn>#'+(i+1)+'</div><div><b>'+(inb?'In the next block':'Waiting for a later block')+'</b><br>Rate <b>'+nx(r[1])+'</b> koinu/B for '+nx(r[3])+' bytes. '+(inb?i+' transactions pay more per byte.':'The block is full; about '+nx(D.low)+' koinu/B or more gets in.')+' <a href="/tx/'+r[0]+'">Open transaction</a>'+(m.length>1?' ('+m.length+' matches, first shown)':'')+'</div>'}
 function tick(){if(busy||document.hidden)return;busy=true;fetch('/fee-sorting.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
-var det=document.querySelector('#rk details'),open=det&&det.open;D=d;$('chips').innerHTML=d.chips+'<span class=chip id=upd></span>';$('steps').innerHTML=d.steps;
-if($('rk').dataset.k!==d.height+':'+d.total+':'+d.fit){$('rk').innerHTML=d.table;$('rk').dataset.k=d.height+':'+d.total+':'+d.fit;var nd=document.querySelector('#rk details');if(nd&&open)nd.open=true}
-bars();run();$('upd').innerHTML='<i class=dot></i> live · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})}).catch(function(){var u=$('upd');if(u)u.textContent='reconnecting…'}).then(function(){busy=false})}
-q.addEventListener('input',run);$('go').addEventListener('click',run);q.addEventListener('keydown',function(e){if(e.key==='Enter')run()});
-bars();$('rk').dataset.k=D.height+':'+D.total+':'+D.fit;setInterval(tick,5000);document.addEventListener('visibilitychange',tick);requestAnimationFrame(frame);
+D=d;$('chips').innerHTML=d.chips+'<span class=chip id=upd></span>';$('steps').innerHTML=d.steps;
+bars();$('upd').innerHTML='<i class=dot></i> live · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})}).catch(function(){var u=$('upd');if(u)u.textContent='reconnecting…'}).then(function(){busy=false})}
+bars();setInterval(tick,5000);document.addEventListener('visibilitychange',tick);requestAnimationFrame(frame);
 })();"""
 
 
 def fee_page():
     d = fee_parts()
     left = ("<div class=fsstage><span class=fstop id=fstop></span><div class=fsbars id=fsbars aria-hidden=true></div><span class=fscap id=fscap></span></div>")
-    finder = ("<form class=finder onsubmit='return false'><input id=q placeholder='Find your transaction: paste its id' aria-label='Find a transaction in the ranking' autocomplete=off spellcheck=false><button type=button id=go>Find</button></form>"
-              "<div id=hit class=hit hidden></div>")
     body = (hero("Fee sorting", d["chips"]) + other_pages("/fee-sorting")
             + stage(left, d["steps"], "How your node fills the next block", "Miners take the transactions that pay the most per byte, not the most in total. This is the order your own node would use, and it changes as transactions arrive.",
                     "The bars are the rates of your node's waiting transactions, sorting themselves from the highest down.")
-            + "<section class=card><h2>The ranking</h2>" + finder + "<p class=legend><span class=k1></span> in the next block <span class=k2></span> waiting</p><div id=rk>" + d["table"] + "</div></section>"
             + "<script>" + FEE_JS.replace("__DATA__", json.dumps(d, separators=(",", ":"))) + "</script>")
     return page("Fee sorting", body, True)
 
@@ -1744,11 +1626,7 @@ def merkle_parts():
                   "<div class='big2 mono'>" + short(t["root"], 12, 8) + "</div><div class=sub>change one transaction and the whole root changes · <a href='/block-assembly'>into the header</a></div>", "s4"))
     short5 = lambda h: h[:5]
     mk = {"n": n, "leaves": [short5(x) for x in t["leaves"]], "l1": [short5(x) for x in t["l1"]], "root": t["root"][:8]}
-    leaves = ["<tr class=miner><td class=n>0</td><td><span class=tag>coinbase</span> <span class=mono>" + short(t["cb"], 10, 6) + "</span></td><td class=r>—</td><td class=r>" + doge(t["reward"]) + "</td></tr>"]
-    for i, x in enumerate(t["txs"][:200]):
-        leaves.append("<tr><td class=n>" + str(i + 1) + "</td><td><a class=mono href='/tx/" + x[0] + "'>" + x[0][:10] + "…" + x[0][-6:] + "</a></td><td class=r>" + "{:,}".format(x[1]) + "</td><td class=r>" + doge(x[2]) + "</td></tr>")
-    details = ("<details><summary>The " + "{:,}".format(n) + " hashes, in the order they are hashed" + (" (first 200)" if n > 200 else "") + "</summary><div class=tbl><table class=rank><tr><th>#</th><th>Transaction</th><th class=r>Bytes</th><th class=r>Fee / reward</th></tr>" + "".join(leaves) + "</table></div></details>")
-    return {"chips": chips, "steps": steps, "details": details, "height": t["height"], "root": t["root"], "mk": mk}
+    return {"chips": chips, "steps": steps, "height": t["height"], "root": t["root"], "mk": mk}
 
 
 MK_JS = r"""(function(){var D=__DATA__,busy=false,still=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now();
@@ -1767,10 +1645,9 @@ var ph=t<3300?(t<1500?0:1):t<5300?2:3;stepOn(ph);var c=$('mkcap'),w=ph===0?'coin
 if(!still)requestAnimationFrame(frame)}
 function more(){$('mkmore').textContent=D.mk.n>4?'the first four of '+D.mk.n.toLocaleString('en')+' hashes are drawn; the rest fold in the same way':''}
 function tick(){if(busy||document.hidden)return;busy=true;fetch('/coinbase-merkle.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
-var det=document.querySelector('#details details'),open=det&&det.open;D=d;$('chips').innerHTML=d.chips+'<span class=chip id=upd></span>';$('steps').innerHTML=d.steps;
-if($('details').dataset.k!==d.root){$('details').innerHTML=d.details;$('details').dataset.k=d.root;var nd=document.querySelector('#details details');if(nd&&open)nd.open=true}
+D=d;$('chips').innerHTML=d.chips+'<span class=chip id=upd></span>';$('steps').innerHTML=d.steps;
 more();$('upd').innerHTML='<i class=dot></i> live · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})}).catch(function(){var u=$('upd');if(u)u.textContent='reconnecting…'}).then(function(){busy=false})}
-more();$('details').dataset.k=D.root;
+more();
 setInterval(tick,5000);document.addEventListener('visibilitychange',tick);requestAnimationFrame(frame);
 })();"""
 
@@ -1794,7 +1671,6 @@ def merkle_page():
     body = (hero("Coinbase &amp; merkle root", d["chips"]) + other_pages("/coinbase-merkle")
             + stage(left, d["steps"], "How the transactions become one hash", "Every transaction of the block is hashed, then the hashes are hashed in pairs until one is left: the merkle root. It is what the block header holds of the transactions.",
                     "The values are from your node. The coinbase hash is a stand-in: the real coinbase only exists once a miner builds it.")
-            + "<section class=card id=details>" + d["details"] + "</section>"
             + "<script>" + MK_JS.replace("__DATA__", json.dumps(d, separators=(",", ":"))) + "</script>")
     return page("Coinbase and merkle root", body, True)
 
@@ -2009,7 +1885,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/":
                 return self.send(200, home())
             if path.startswith("/block/"):
-                return self.send(200, block_page(path[7:], int(params["p"]) if params.get("p", "").isdigit() else 1))
+                return self.send(200, block_page(path[7:]))
             if path == "/verified":
                 return self.send(200, verified_page())
             if path == "/api/v1/verified-addresses":
@@ -2018,8 +1894,6 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(address_balance(path[16:]), 30)
             if path.startswith("/address/") and valid_address(path[9:]):
                 return self.send(200, address_page(path[9:]))
-            if path.startswith("/tx/") and HEX64.fullmatch(path[4:]):
-                return self.send(200, tx_page(path[4:].lower(), params.get("b")))
             if path == "/search":
                 q = urllib.request.unquote(params.get("q", "").replace("+", " ")).strip()
                 if valid_address(q):
@@ -2031,8 +1905,8 @@ class Handler(BaseHTTPRequestHandler):
                         rpc("getblockheader", q)
                         return self.redirect("/block/" + q)
                     except RpcError:
-                        return self.redirect("/tx/" + q.lower())
-                return self.send(404, page("Not found", "<h1>Nothing found</h1><p>Search for a block height, a block hash, a transaction id or a Dogecoin address.</p>"))
+                        pass
+                return self.send(404, page("Not found", "<h1>Nothing found</h1><p>Search for a block height, a block hash or a Dogecoin address.</p>"))
             return self.send(404, page("Not found", "<h1>Not found</h1>"))
         except (RpcError, ValueError) as exc:
             if path.startswith("/api/") or path.endswith(".json"):
