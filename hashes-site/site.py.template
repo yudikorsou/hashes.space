@@ -61,7 +61,7 @@ BLOCKS_PER_DAY = DAY // BLOCK_SECONDS
 # in the repository (or on the way) is never put in front of visitors; the bundled copy stays in use instead.
 # When a page changes, its hash is updated here in the same release.
 PAGE_SHA256 = {
-    "index.html": "ad41107693c4f4c65aff336c8743efa1e21b239f15d81b5a27a5c3bd7fca8394",
+    "index.html": "734c9f1e0db1ede8be0b84a0120f1fa7ccec469b6c8a688a0ae2da9f78a30549",
     "demo.html": "4a27b41097d6d852a2078e112a58e073d5cffc01bf7b1de009246cf0d356c79f",
 }
 

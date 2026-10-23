@@ -1,4 +1,9 @@
 <!--CSS-->
+  .about-page { min-height: calc(100vh - 140px); align-content: center; }
+  .about-tag { display: grid; gap: 8px; justify-items: center; text-align: center; }
+  .about-line { margin: 0; font: 600 clamp(22px, 4vw, 34px)/1.25 var(--display); letter-spacing: .01em; color: var(--text); text-wrap: balance; }
+  .about-by { margin: 0; font: 400 15px/1.4 var(--sans); color: var(--muted); }
+  .about-by a { color: var(--link); text-decoration: none; font-weight: 600; } .about-by a:hover { text-decoration: underline; } .about-by a:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 3px; }
   /* Learn: one topic at a time, picked from a row of tabs, on the same soft glow as the charts above */
   .learn { max-width: 1280px; margin: 0 auto; padding: 44px 20px 64px; display: grid; gap: 18px; justify-items: center; }
   .learn-head { text-align: center; display: grid; gap: 6px; justify-items: center; }
@@ -124,6 +129,7 @@
 <!-- About hashes.space: a page of its own, reached from the tab next to Find Mempool; empty for now -->
 <section class="learn about-page" id="about-page" aria-labelledby="about-title" hidden>
   <h2 id="about-title" class="sr-only">About hashes.space</h2>
+  <div class="about-tag"><p class="about-line">Trustless proof-of-work systems</p><p class="about-by">by <a href="https://www.linkedin.com/in/avonne?utm_source=share_via&amp;utm_content=profile&amp;utm_medium=member_ios" target="_blank" rel="noopener">ac</a></p></div>
 </section>
 <!-- CONVOY security audit of 22 October 2026: the full report, read on the page (reached from the CONVOY profile page) -->
 <section class="learn audit-page" id="audit-page" aria-labelledby="ap-title" hidden>
