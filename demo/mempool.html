@@ -1735,6 +1735,13 @@
     <details><summary>The 9 findings</summary><ul class="au-list"><li><span class="au-r high">High</span><span class="au-t"><b>F1</b> Coinbase splits on-chain are inconsistent; one block paid 100% of the reward to a single address</span></li><li><span class="au-r high">High</span><span class="au-t"><b>F2</b> Shares can be silently dropped at the gateway during long blocks (issue #19, open)</span></li><li><span class="au-r high">High</span><span class="au-t"><b>F3</b> The share log cannot be verified by anyone outside the pool; “provably fair” is not provable today</span></li><li><span class="au-r high">High</span><span class="au-t"><b>F4</b> Sub-threshold balances are legally CONVOY’s property, not the miner’s</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F5</b> One address holds ~77% of the share-log window; no published self-cap</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F6</b> No attestations, security contact, disclosure policy or incident history</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F7</b> Terms allow confidential custom payout deals and unilateral changes</span></li><li><span class="au-r low">Low</span><span class="au-t"><b>F8</b> Documentation provenance: TIDES paper re-attributed to “Anonymous” and to CONVOY</span></li><li><span class="au-r low">Low</span><span class="au-t"><b>F9</b> Release signing key expired; small reviewer pool</span></li></ul><p class="au-note">The assessment also lists what is done well: an open-source gateway under active review, miners build their own templates, and every block page lists its coinbase outputs.</p></details>
     <a class="au-link" href="#convoyaudit">Read the full report</a>
   </section>
+  <section class="pool-audit" id="pool-audit-ocean" aria-labelledby="pool-audit-ocean-t" hidden>
+    <h2 id="pool-audit-ocean-t">Security audit <time datetime="2026-10-23">23 October 2026</time></h2>
+    <p class="au-sub">OCEAN / Mummolin, Inc.: TIDES share-tracking security assessment on the Bitcoin (SHA-256d) chain. An external, public-information assessment, not a penetration test; no OCEAN system or share log was accessed.</p>
+    <p class="au-verdict"><b>Verdict:</b> the design is sound, the implementation is mature and behaving correctly on-chain, and the assurance is better than any peer’s but still opaque where it matters most. Nothing is published that lets a miner verify their own share count or balance, and most participants hold a balance under terms that say the coins are OCEAN’s.</p>
+    <details><summary>The 8 findings</summary><ul class="au-list"><li><span class="au-r high">High</span><span class="au-t"><b>F1</b> Most participants hold custodial balances; a recurring unlabelled address absorbs large residuals (40% of one block)</span></li><li><span class="au-r high">High</span><span class="au-t"><b>F2</b> Sub-threshold balances are legally OCEAN’s property, with a USD 100 liability cap</span></li><li><span class="au-r high">High</span><span class="au-t"><b>F3</b> The share log is unverifiable from outside; published Share % does not reconcile with coinbase splits</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F4</b> August 2026 chain-split misrouting: 18 hours of hashrate on the wrong chain, 0.3 BTC rebate, Lightning paused</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F5</b> SOC 1/2 Type 2 attestations exist, but scope is undisclosed and reports are NDA-only</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F6</b> Post-Dashjr governance: CTO vacant, expired release signing key, 36 open issues / 58 open PRs on the gateway</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F7</b> No per-block reward ledger or documented API</span></li><li><span class="au-r low">Low</span><span class="au-t"><b>F8</b> Window concentration: top address 17.9% of hashrate, top four ~50%, largest is rented hash</span></li></ul><p class="au-note">The assessment also lists what is done well: coinbases that reconcile to the satoshi, independent SOC 1 and SOC 2 Type 2 attestations, a public announcements log and Lightning payouts below the threshold.</p></details>
+    <a class="au-link" href="#oceanaudit">Read the full report</a>
+  </section>
   <div class="pool-tools"><a class="pool-backbtn" id="pool-back" href="#dashboard">« Back to the mempool</a><label class="pool-find" id="pool-find"><span class="sr-only">Search the blocks of this mining pool</span><input id="pool-filter" type="search" placeholder="Search a block by height or hash" autocomplete="off" spellcheck="false"></label></div>
   <div class="pool-load" id="pool-load" role="status" aria-live="polite" hidden><div class="bar"><i></i></div><span id="pool-load-t"></span></div>
   <div class="pool-slider" id="pool-slider"><button type="button" class="pool-slide prev" id="pool-prev" aria-label="Show earlier blocks of this pool" hidden>‹</button><div class="pool-blocks" id="pool-blocks" tabindex="0" role="region" aria-label="The blocks of this mining pool, in one row: scroll sideways to see them all"></div><button type="button" class="pool-slide next" id="pool-next" aria-label="Show more blocks of this pool" hidden>›</button></div>
@@ -1972,6 +1979,161 @@
     <ul class="ap-srcl"><li>CONVOYMining/datum_gateway README</li><li>Release v0.5.0beta, 10 Oct 2026</li><li>PR #15: Blake payout path</li><li>PR #24: coinbaser sigop limit, merged 8 Oct 2026</li><li>Issue #19: ABW candidate cache fills, shares refused</li></ul>
     <h4>Context and comparison</h4>
     <ul class="ap-srcl"><li>OCEAN TIDES Technical Documentation (original, Jason Hughes, 29 Feb 2024)</li><li>Lazarus Pool: XBT pools compared and BIP-110 / BLAKE2b explainer</li><li>CoinDesk: Luke Dashjr exits OCEAN, 31 Aug 2026</li><li>OCEAN SOC 1 Type 1 press release, 12 Mar 2026</li><li>iohzrd/ratum: DATUM protocol v3 notes</li></ul>
+  </article>
+</section>
+<!-- OCEAN security audit of 23 October 2026: the full report, read on the page (reached from the OCEAN profile page) -->
+<section class="learn audit-page" id="ocean-audit-page" aria-labelledby="oap-title" hidden>
+  <a class="back-link" href="#pool"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M9.5 6h-7M5.5 3l-3 3 3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Back to OCEAN</a>
+  <article class="ap-doc">
+    <header>
+      <p class="ap-eyebrow">Security assessment</p>
+      <h2 id="oap-title">OCEAN / Mummolin, Inc.: TIDES Share-Tracking Security Assessment</h2>
+      <p class="ap-date"><time datetime="2026-10-23">23 October 2026</time></p>
+    </header>
+
+    <h3>Scope and method</h3>
+    <p>This is an external, public-information assessment of how safely OCEAN tracks TIDES shares and turns them into payouts on the Bitcoin (SHA-256d) chain, as of 23 October 2026. It is the companion to the CONVOY / Tilo Solutions assessment of 22 October and uses the same five-point framework and the same rating scale so the two can be read side by side. It is not a penetration test; no OCEAN system or share log was accessed.</p>
+    <p>Evidence comes from pages opened on ocean.xyz (dashboard, three block pages from 20–22 October 2026, Terms of Service, documentation index, announcements, TIDES documentation), the OCEAN-xyz/datum_gateway GitHub repository and its release notes, OCEAN’s own press releases on its SOC attestations and the Dashjr separation, and press coverage of the August 2026 chain-split incident. Per-address stats pages were not reviewed, and the pool-side software (DATUM Prime and the TIDES share-log implementation) is not published, so only the gateway side could be read. The SOC reports themselves are under NDA and were not seen; only the press releases describing them were.</p>
+    <p>Ratings: <b>High</b> = can cause miners to be paid wrongly or lose funds today, with evidence; <b>Medium</b> = material weakness or unverifiable claim; <b>Low</b> = hygiene or trust-signal gap. Where something is inferred rather than observed, it is labelled as inference.</p>
+
+    <h3>Who runs the TIDES servers</h3>
+    <p>The operating entity is Bitcoin Ocean, LLC, a Wyoming limited liability company at 1603 Capitol Ave, Suite 509A, Cheyenne, WY 82001. It is a subsidiary of Mummolin, Inc., a Wyoming corporation, which is the entity that raised the $6.2M seed round led by Jack Dorsey in November 2023 and that issues OCEAN’s press releases. Both names appear in the Terms of Service and the site footer.</p>
+    <p>Leadership changed in August 2026. Co-founder Luke Dashjr resigned as Chairman, CTO and director on 29 August 2026 and Mummolin repurchased all of his equity; no successor was named in the joint statement. Executives quoted since then are Nick Watkins (CFO), Ian Northon (Chief Legal and Compliance Officer) and Mark Artymko (President). The DATUM gateway’s author, Jason Hughes (wizkid057), is still contributing to the OCEAN repository.</p>
+    <p>OCEAN mines the majority SHA-256d Bitcoin chain. During the BIP-110 split of 8 August 2026 it offered endpoints for both branches and briefly ran a dual share log; it has since returned its default to the non-BIP-110 chain. CONVOY, by contrast, mines only the BLAKE2b minority branch.</p>
+    <div class="ap-table"><table>
+      <thead><tr><th>Item</th><th>Value (23 Oct 2026)</th><th>Source</th></tr></thead>
+      <tbody>
+        <tr><td>Operator</td><td>Bitcoin Ocean, LLC (Wyoming), subsidiary of Mummolin, Inc.</td><td>Terms of Service</td></tr>
+        <tr><td>Governing law / venue</td><td>Wyoming; Laramie County courts, Wyoming Chancery Court</td><td>Terms of Service</td></tr>
+        <tr><td>Pool hashrate</td><td>26.8–33.3 EH/s (3-hour); ~2.9% of network (week of 30 Aug)</td><td>Dashboard, CryptoSlate</td></tr>
+        <tr><td>Network difficulty</td><td>140.58T; share-log window 1,124.62T (8×)</td><td>Dashboard</td></tr>
+        <tr><td>Participants</td><td>2,594 addresses with shares in the last 3 hours</td><td>Dashboard</td></tr>
+        <tr><td>Largest participant</td><td>17.86% of hashrate, 9.43% of window (NiceHash rented hash)</td><td>Dashboard</td></tr>
+        <tr><td>Blocks found / DATUM blocks</td><td>1,621 / 1,380 since Nov 2023; 5,219 BTC mined</td><td>Dashboard</td></tr>
+        <tr><td>Fees</td><td>1% via own DATUM gateway; 2% on pool stratum</td><td>ocean.xyz</td></tr>
+        <tr><td>Payout threshold</td><td>0.01048576 BTC on-chain; Lightning (Bolt12) for smaller amounts; discretionary ≥ 0.00065536 BTC on leaving</td><td>ocean.xyz</td></tr>
+        <tr><td>Pool node</td><td>Bitcoin Knots (OCEAN, Core, Core+Antispam and Data-Free policies published)</td><td>Docs</td></tr>
+        <tr><td>Gateway</td><td>OCEAN-xyz/datum_gateway v0.5.1beta (19 Oct 2026), MIT; 147 stars, 88 forks, 36 open issues, 58 open PRs</td><td>GitHub</td></tr>
+        <tr><td>Attestations</td><td>SOC 2 Type 1 (Nov 2025), SOC 1 Type 1 (Mar 2026), SOC 1 and SOC 2 Type 2 (Sep 2026); reports under NDA</td><td>Press release</td></tr>
+      </tbody></table></div>
+
+    <h3>What TIDES tracking has to get right</h3>
+    <p>OCEAN is the original implementer of TIDES; the specification was written by Jason Hughes for OCEAN on 29 February 2024 and is published at ocean.xyz/docs/tides. Every accepted proof is appended in order to a share log that is never pruned; when a block is found, the last 8 × difficulty of shares (as of the moment the winning work was issued) is tallied per user and each user receives that fraction of subsidy plus fees, less a per-share fee flag, rounded down to the satoshi. The maths is simple to check, if you have the share log.</p>
+    <p>For a miner to be safe, five things must hold:</p>
+    <ol>
+      <li><b>Share acceptance:</b> the gateway submits every valid proof and the pool records it.</li>
+      <li><b>Share-log integrity:</b> the pool’s private log is complete, ordered and unaltered. The only external view is the dashboard’s per-user “Share %”, a 3-hour figure updated every 10 minutes.</li>
+      <li><b>Window and split computation:</b> the pool-side server (DATUM Prime, closed source) computes each block’s split correctly and delivers it to the finder’s gateway in time.</li>
+      <li><b>Coinbase construction:</b> the finder’s gateway fits the split into the generation transaction.</li>
+      <li><b>Balance custody and payout:</b> rewards not paid in a coinbase are held by the pool until the 0.01048576 BTC threshold, or paid over Lightning. This is the custodial part, and it is governed by the Terms of Service, not by code.</li>
+    </ol>
+    <p>One structural fact about OCEAN’s implementation matters for everything below. With 2,594 participants and a 0.01048576 BTC threshold, only miners whose accrued balance has crossed the threshold are paid in a given coinbase. The three blocks examined paid 59, 17 and 9 outputs respectively. Everyone else’s share of that block is credited to a balance. So at any moment the majority of OCEAN’s participants, by headcount, are holding a balance rather than coins, and point 5 is not an edge case but the normal state for small miners.</p>
+
+    <h3>Findings</h3>
+    <div class="ap-table"><table>
+      <thead><tr><th>#</th><th>Finding</th><th>Rating</th><th>Trust point</th></tr></thead>
+      <tbody>
+        <tr><td>F1</td><td>Most participants hold custodial balances; a recurring unlabelled address absorbs large residuals (40% of one block)</td><td><span class="au-r high">High</span></td><td>5</td></tr>
+        <tr><td>F2</td><td>Sub-threshold balances are legally OCEAN’s property, with a USD 100 liability cap</td><td><span class="au-r high">High</span></td><td>5</td></tr>
+        <tr><td>F3</td><td>The share log is unverifiable from outside; published Share % does not reconcile with coinbase splits</td><td><span class="au-r high">High</span></td><td>2, 3</td></tr>
+        <tr><td>F4</td><td>August 2026 chain-split misrouting: 18 hours of hashrate on the wrong chain, 0.3 BTC rebate, Lightning paused</td><td><span class="au-r medium">Medium</span></td><td>1, 3</td></tr>
+        <tr><td>F5</td><td>SOC 1/2 Type 2 attestations exist, but scope is undisclosed and reports are NDA-only</td><td><span class="au-r medium">Medium</span></td><td>all</td></tr>
+        <tr><td>F6</td><td>Post-Dashjr governance: CTO vacant, expired release signing key, 36 open issues / 58 open PRs on the gateway</td><td><span class="au-r medium">Medium</span></td><td>1, 4</td></tr>
+        <tr><td>F7</td><td>No per-block reward ledger or documented API</td><td><span class="au-r medium">Medium</span></td><td>2, 3</td></tr>
+        <tr><td>F8</td><td>Window concentration: top address 17.9% of hashrate, top four ~50%, largest is rented hash</td><td><span class="au-r low">Low</span></td><td>2</td></tr>
+        <tr><td>F9</td><td>What is done well</td><td>n/a</td><td>n/a</td></tr>
+      </tbody></table></div>
+
+    <h4>F1: Custody is larger than “non-custodial” suggests (High)</h4>
+    <p>Three blocks from 20–22 October 2026, each with roughly 2,600 participants in the window:</p>
+    <div class="ap-table"><table>
+      <thead><tr><th>Block</th><th>Template</th><th>Reward</th><th>Coinbase outputs</th><th>Sum vs subsidy+fees</th><th>Largest output</th></tr></thead>
+      <tbody>
+        <tr><td>972548</td><td>Pool stratum</td><td>3.16826956 BTC</td><td>59</td><td>matches to 1 sat</td><td>0.59420695 BTC (18.8%) to bc1qzk8… (NiceHash)</td></tr>
+        <tr><td>972282</td><td>DATUM, small miner</td><td>3.12530604 BTC</td><td>17</td><td>matches to 1 sat</td><td>1.21659363 BTC (38.9%) to bc1qzk8… (NiceHash)</td></tr>
+        <tr><td>972707</td><td>DATUM, NiceHash</td><td>3.13209159 BTC</td><td>9</td><td>matches to 2 sat</td><td>1.25422147 BTC (40.0%) to 37dvwZZ…</td></tr>
+      </tbody></table></div>
+    <p>Two things stand out. First, the smallest output in block 972548 is 0.01048913 BTC, just over the 0.01048576 BTC threshold, which confirms that coinbase outputs are threshold-triggered balance settlements, not per-block window splits. The 2,500-odd participants not in the coinbase were credited to balances. Second, the address 37dvwZZoT3D7RXpTCpN2yKzMmNs2i2Fd1n appears in all three blocks (3.8%, 7.1% and 40.0% of the reward), is not in the dashboard’s top 15 contributors, and in block 972282 sits at the last output index with the fourth-largest amount. <i>Inference, not confirmed:</i> this is a pool-controlled address receiving the undistributed remainder (balances plus fees). If so, 40% of block 972707 went into OCEAN’s custody in a single transaction. OCEAN does not label fee or residual outputs on its block pages, so a miner cannot tell operator outputs from miner outputs.</p>
+    <p><b>Why High:</b> the amount in custody at any moment is unknowable from outside, it is large relative to a single block, and (F2) it is held under terms that give the miner no property right. Lightning payouts mitigate this for miners who set them up, but Lightning was paused on 7 August 2026 “while dual-TIDES is possible” and the announcements page does not record its resumption.</p>
+
+    <h4>F2: Balances belong to OCEAN (High)</h4>
+    <p>The Terms of Service (last updated 4 August 2026) are the same template CONVOY later adopted. §3(a): sub-threshold amounts are “a contingent contractual entitlement to future Payouts only”; “the underlying bitcoin remains OCEAN’s, and you hold no property interest in, or claim to, any specific bitcoin.” No trust, escrow or bailment (§21(g)). Aggregate liability is capped at the greater of 90 days of fees or USD 100 (§17(d)). Confidential custom payout agreements with particular users may override the standard terms (§3(b)). Balances on a chain OCEAN stops supporting are extinguished with no compensation (§22(e)–(f)). There is no reconciliation or make-good process in the Agreement. Given F1, this governs most participants’ earnings most of the time.</p>
+
+    <h4>F3: The share log cannot be verified from outside (High)</h4>
+    <p>OCEAN publishes per-user 3-hour hashrate, Share % and Hash % (every 10 minutes), a block list, and coinbase outputs per block. It does not publish a per-block reward ledger, share-window snapshots at block time, balances, or an API; the documentation index lists none, and the TIDES paper only says pools “can” expose such data. The practical consequence: NiceHash’s address shows 9.43% of the window on the dashboard yet received 38.9% of block 972282 and 18.8% of block 972548. Rented hashrate fluctuates, and the window at block time may have looked very different, but nothing OCEAN publishes lets anyone check. “Any dishonesty by the pool would be immediately provable” is true only if the share log were published; it is not. A reported stats incident on 29 August 2025 (“stats are back to normal”) shows the published figures themselves can be wrong without any effect on the underlying accounting, or vice versa.</p>
+
+    <h4>F4: The August 2026 chain-split incident (Medium)</h4>
+    <p>On 7 August 2026 OCEAN paused Lightning payouts at block 961,488 because a dual TIDES share log was possible. On 8–9 August a Stratum configuration error routed miners who had selected the non-BIP-110 endpoint onto the BIP-110 chain for about 18 hours; OCEAN restored the default, pledged roughly 0.3 BTC in rebates within 72 hours and said it would publish the transactions (Bitcoin.com). Peter Todd criticised the default DATUM settings for routing unassigned hashpower to the minority chain. The ToS §22(d) places chain selection entirely on the miner, including defaults they did not change, so the rebate was a goodwill payment, not an obligation. The operator handled the incident well (fast, public, with a stated amount), but it shows that pool-side configuration can silently redirect the work of miners who thought they were on the right endpoint, and the announcements page does not record the rebate transactions or Lightning’s resumption.</p>
+
+    <h4>F5: Attestations exist but their scope is not public (Medium)</h4>
+    <p>OCEAN holds SOC 2 Type 1 (AARC-360, 11 Nov 2025), SOC 1 Type 1 (12 Mar 2026) and SOC 1 and SOC 2 Type 2 (15 Sep 2026; Security and Availability criteria). This is unique among Bitcoin pools and is a real control over points 2 and 3, but the press release names no auditor for the Type 2 reports, no observation period, and no in-scope systems; it does not say whether the TIDES share log, reward calculation or coinbase construction were tested. Reports are available only to customers and qualified partners under NDA. A home miner cannot see them.</p>
+
+    <h4>F6: Governance and release hygiene after the Dashjr exit (Medium)</h4>
+    <p>The CTO and Chairman roles have been vacant since 29 August 2026 with no successor named. All DATUM gateway release tags on OCEAN-xyz/datum_gateway were signed by luke-jr with a key GitHub now marks as expired; the first post-separation release, v0.5.1beta (19 October 2026), is a one-line fix by wizkid057. The repository has 36 open issues and 58 open pull requests. The gateway README still calls the software a public beta that may require upgrades with little or no notice. OCEAN’s SHA-256 gateway did not inherit CONVOY’s BLAKE2b payout-path bugs, and no equivalent open issue was found, but review capacity has visibly thinned.</p>
+
+    <h4>F7: No ledger, no API (Medium)</h4>
+    <p>As with CONVOY: no per-block (user to reward, fee, paid-in-coinbase, credited-to-balance) ledger, no window snapshot, no documented API. A third-party guide mentions an API and CSV exports “when available” but OCEAN’s own docs index lists neither. Portal (July 2026) adds end-to-end-encrypted private dashboards, which improves confidentiality but not verifiability.</p>
+
+    <h4>F8: Window concentration (Low)</h4>
+    <p>The largest participant (NiceHash, rented hash) holds 17.9% of hashrate; the top four hold about 50%; the remaining ~2,590 addresses share the rest. This is far healthier than CONVOY’s 77% single miner, and the dominant address is a marketplace rather than an operator-affiliated miner. The risk is window volatility from rented hash, which makes small miners’ per-block earnings jumpy and makes reconciliation harder (F3), not capture of the share log.</p>
+
+    <h4>F9: What is done well</h4>
+    <ul>
+      <li>Coinbase totals reconcile to subsidy plus fees to the satoshi in all three blocks examined; no truncated or single-output splits were seen, unlike CONVOY’s blocks 978480 and 978503.</li>
+      <li>1,621 blocks and 5,219 BTC paid over 23 months with no public record of a miner being short-paid on an on-chain settlement.</li>
+      <li>Independent SOC 1 and SOC 2 Type 2 attestations; no other TIDES pool has any.</li>
+      <li>A public, dated announcements log, and a fast, public, quantified response to the August 2026 incident.</li>
+      <li>Lightning (Bolt12) payouts below the threshold, which shrink the custodial balance for miners who use them.</li>
+      <li>Open-source gateway (MIT) with a large contributor base; four published node policies; DATUM miners build their own templates.</li>
+      <li>Every block page lists coinbase outputs with a link to an independent explorer.</li>
+    </ul>
+
+    <h3>Verdict: how safe is the share tracking?</h3>
+    <p><b>Design: sound. Implementation: mature and behaving correctly on-chain. Assurance: better than any peer, but still opaque where it matters most.</b> OCEAN’s coinbases reconcile, its gateway has not shown the payout-path bugs CONVOY’s has, it has 23 months of history and Type 2 attestations. What it has not done is publish anything that lets a miner verify their own share count or balance, and the threshold model means most participants are trusting that balance most of the time, under terms that say the coins are OCEAN’s.</p>
+    <div class="ap-table"><table>
+      <thead><tr><th>Trust point</th><th>OCEAN status</th><th>CONVOY status (22 Oct)</th><th>Basis</th></tr></thead>
+      <tbody>
+        <tr><td>1. Share acceptance</td><td>Sound</td><td>At risk</td><td>No open share-drop issue on the SHA-256 gateway; CONVOY issue #19 open</td></tr>
+        <tr><td>2. Share-log integrity</td><td>Unverifiable, attested</td><td>Unverifiable, unattested</td><td>SOC Type 2 covers controls of undisclosed scope; no ledger published by either</td></tr>
+        <tr><td>3. Split computation</td><td>Unverifiable; dashboard Share % does not reconcile with coinbases</td><td>Unverifiable</td><td>Both run closed DATUM Prime; OCEAN’s rented-hash volatility makes reconciliation harder</td></tr>
+        <tr><td>4. Coinbase construction</td><td>Working</td><td>Failing intermittently</td><td>OCEAN blocks sum to the satoshi; CONVOY blocks 978480/978503 mis-split</td></tr>
+        <tr><td>5. Balance custody</td><td>Weak legal protection, large in practice</td><td>Weak legal protection</td><td>Identical ToS; OCEAN’s 9–59 outputs per block vs 2,594 participants means most hold balances</td></tr>
+      </tbody></table></div>
+    <p>Put plainly: an OCEAN miner above the threshold, or on Lightning, is paid correctly and can see it on-chain. An OCEAN miner below the threshold, which is most of the 2,594 by headcount, holds an unsecured contractual claim whose size they can see only on OCEAN’s own dashboard, and which OCEAN’s terms say is not their property. Nothing found suggests OCEAN mishandles those balances; the August 2026 rebate suggests the opposite. But “provably fair” remains a claim about the design, not something the published data allows anyone to prove.</p>
+    <p>Relative to CONVOY: OCEAN is materially safer on points 1 and 4 (the gateway works and the blocks pay out as specified), somewhat safer on points 2 and 3 (independent attestation and a long clean record versus none), and identical on point 5 (same contract). The reasonable posture for a miner is to treat OCEAN as a well-run pool with a strong public specification and a custodial balance layer: use Lightning payouts to keep the balance near zero, reconcile on-chain settlements against your own share counts, and ask for the ledger that would turn “transparent” into “verifiable”.</p>
+
+    <h3>What you can verify today, and what to ask OCEAN for</h3>
+    <h4>Checks a miner can run now</h4>
+    <ul>
+      <li>Set up a Bolt12 Lightning offer so sub-threshold earnings are paid per block rather than accrued; confirm on the announcements page or in Discord that Lightning payouts have resumed since the 7 August 2026 pause.</li>
+      <li>Run the gateway from OCEAN-xyz/datum_gateway v0.5.1beta or later; verify the tag against the commit rather than the signature, since the signing key has expired.</li>
+      <li>Compare the gateway’s pool-accepted share count against the local accepted count daily; a widening gap is dropped work.</li>
+      <li>For each on-chain payout you receive, open the block page and confirm (a) the sum of coinbase outputs equals subsidy plus fees and (b) your amount equals the balance the dashboard showed before the block.</li>
+      <li>Keep a running estimate per block: your Hash % at the time × (subsidy + fees) × 0.99 (DATUM) or 0.98 (stratum), and reconcile the cumulative figure against dashboard Lifetime Earnings. Rented-hash swings make this noisy; escalate persistent gaps.</li>
+      <li>Confirm your miners are on the endpoint you intend (the August 2026 incident redirected miners who had chosen correctly).</li>
+      <li>If you are an institutional miner, request the SOC 1 and SOC 2 Type 2 reports under NDA and check whether TIDES reward calculation and coinbase construction are in scope.</li>
+    </ul>
+    <h4>Requests that would change the rating</h4>
+    <div class="ap-table"><table>
+      <thead><tr><th>Ask</th><th>Resolves</th><th>Why it matters</th></tr></thead>
+      <tbody>
+        <tr><td>Publish a per-block reward ledger: for each block, each user’s window share, gross reward, fee, amount paid in coinbase, amount credited to balance</td><td>F1, F3, F7</td><td>Turns “transparent” into “verifiable”; lets miners reconcile without trusting the dashboard</td></tr>
+        <tr><td>Label fee and residual outputs on block pages and disclose the address that receives undistributed balances</td><td>F1</td><td>Lets miners see how much of each block went into custody</td></tr>
+        <tr><td>Publish a signed share-window snapshot with each block</td><td>F3</td><td>Lets third parties re-derive the split, especially under rented-hash volatility</td></tr>
+        <tr><td>Publish the scope of the SOC reports: auditor, observation period, and whether the share log, reward calculation and coinbase construction were tested</td><td>F5</td><td>Makes the attestation meaningful to miners who cannot sign an NDA</td></tr>
+        <tr><td>Publish a proof-of-reserves for aggregate miner balances, or amend ToS §3(a) so balances are held on trust</td><td>F1, F2</td><td>Converts an IOU into a protected claim</td></tr>
+        <tr><td>Record on the announcements page the 0.3 BTC rebate transactions and the date Lightning payouts resumed</td><td>F4</td><td>Closes the public record on the only incident to date</td></tr>
+        <tr><td>Name a CTO or engineering lead, re-sign releases with a current key, and triage the 36 open issues / 58 open PRs</td><td>F6</td><td>Restores confidence in gateway stewardship after the founder’s exit</td></tr>
+      </tbody></table></div>
+
+    <h3>Sources</h3>
+    <p class="ap-src">All pages opened on 23 October 2026 unless noted.</p>
+    <h4>OCEAN / Bitcoin Ocean, LLC / Mummolin, Inc.</h4>
+    <ul class="ap-srcl"><li>ocean.xyz: home and FAQ (opened 22 Oct)</li><li>Pool dashboard and stats</li><li>Blocks 972548, 972282, 972707</li><li>Terms of Service, 4 Aug 2026</li><li>TIDES Technical Documentation, Jason Hughes, 29 Feb 2024</li><li>Documentation index and Announcements</li><li>OCEAN earns SOC 1 and SOC 2 Type 2, 15 Sep 2026</li><li>OCEAN completes SOC 1 Type 1, 12 Mar 2026</li><li>OCEAN earns SOC 2 Type 1 (AARC-360), Nov 2025</li><li>Joint statement of OCEAN and Luke Dashjr, 29 Aug 2026</li><li>OCEAN launches Portal, 22 Jul 2026</li></ul>
+    <h4>Gateway source</h4>
+    <ul class="ap-srcl"><li>OCEAN-xyz/datum_gateway and releases</li><li>Freedom.tech: OCEAN DATUM Gateway 0.5(.1), 19 Oct 2026</li></ul>
+    <h4>Incident and context</h4>
+    <ul class="ap-srcl"><li>Bitcoin.com: OCEAN pledges BTC refunds after chain-split error, 10 Aug 2026</li><li>The Defiant: BIP-110 fork stalls, 10 Aug 2026</li><li>CryptoSlate: Dashjr exits OCEAN, 30 Aug 2026</li><li>CoinDesk: Dashjr exits OCEAN, 31 Aug 2026</li><li>PaulsCode forum: Ocean payout stuck on “Next Block”, Jun 2026</li><li>Simple Mining: Understanding the OCEAN dashboard</li><li>Companion assessment: CONVOY / Tilo Solutions, Inc., 22 Oct 2026</li></ul>
   </article>
 </section>
 <!-- DATUM Verified: where a visitor can join the community (the link of the blue DATUM/TIDES blocks on How to read the blocks) -->
@@ -4665,16 +4827,17 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
 
   function showView(v) {
     if (v === 'learn-blocks') v = 'blocks';
-    view = ['calc', 'poolcalc', 'blocks', 'learn', 'about', 'verified', 'convoyaudit', 'pool', 'pools', 'xmrsplit', 'solomine'].includes(v) ? v : 'dashboard';
+    view = ['calc', 'poolcalc', 'blocks', 'learn', 'about', 'verified', 'convoyaudit', 'oceanaudit', 'pool', 'pools', 'xmrsplit', 'solomine'].includes(v) ? v : 'dashboard';
     ['asic', 'cpu', 'dashboard', 'settings', 'fleet'].forEach((k) => { $('view-' + k).hidden = view !== k; $('tab-' + k).classList.toggle('on', view === k); });
-    $('chain-area').hidden = view === 'learn' || view === 'blocks' || view === 'about' || view === 'verified' || view === 'convoyaudit';            // the proof-of-work bar stands on the mempool and calculator pages
+    $('chain-area').hidden = view === 'learn' || view === 'blocks' || view === 'about' || view === 'verified' || view === 'convoyaudit' || view === 'oceanaudit';            // the proof-of-work bar stands on the mempool and calculator pages
     document.querySelector('.strip').hidden = view !== 'dashboard';
     document.getElementById('learn').hidden = view !== 'learn';
     document.getElementById('blocks-page').hidden = view !== 'blocks';
     document.getElementById('about-page').hidden = view !== 'about';
     document.getElementById('verified-page').hidden = view !== 'verified';
     document.getElementById('audit-page').hidden = view !== 'convoyaudit';
-    if (view === 'learn' || view === 'blocks' || view === 'verified' || view === 'convoyaudit') { if (window.learnBuildMinis) window.learnBuildMinis(); window.scrollTo(0, 0); }
+    document.getElementById('ocean-audit-page').hidden = view !== 'oceanaudit';
+    if (view === 'learn' || view === 'blocks' || view === 'verified' || view === 'convoyaudit' || view === 'oceanaudit') { if (window.learnBuildMinis) window.learnBuildMinis(); window.scrollTo(0, 0); }
     for (const [t, v] of [['tab-dashboard', 'dashboard'], ['tab-about', 'about'], ['tab-calc', 'calc'], ['tab-learn', 'learn']]) $(t).classList.toggle('on', view === v || false);
     $('tab-dashboard').classList.toggle('on', view === 'dashboard' || view === 'pool' || view === 'pools' || view === 'xmrsplit' || view === 'solomine');
     if (typeof renderMiningStats === 'function') renderMiningStats();
@@ -6128,6 +6291,7 @@ window.__coins = COIN_LOGOS;
       : `The blocks this page has seen ${name} mine on ${network().chain}.`;
     { const po = $('pool-payout'), sch = POOL_PAYOUT[netId]?.[name.toLowerCase().replace(/[^a-z0-9]/g, '')]; po.hidden = !sch; po.innerHTML = sch ? `Payout scheme: <b>${esc(sch)}</b>` : ''; }
     { const au = $('pool-audit'); if (au) au.hidden = !(netId === 'blake2b' && name.toLowerCase().replace(/[^a-z0-9]/g, '') === 'convoy'); }   // the security audit of CONVOY (22 October 2026)
+    { const au = $('pool-audit-ocean'); if (au) au.hidden = !(netId === 'sha256' && name.toLowerCase().replace(/[^a-z0-9]/g, '') === 'ocean'); }   // the security audit of OCEAN (23 October 2026)
     if (poolQFor !== netId + '|' + name.toLowerCase()) { poolQFor = netId + '|' + name.toLowerCase(); poolQ = ''; $('pool-filter').value = ''; }   // a pool opened anew starts without a search
     renderPoolBlocks(name);
   }
