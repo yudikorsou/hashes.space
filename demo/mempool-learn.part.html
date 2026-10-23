@@ -457,6 +457,165 @@
     <ul class="ap-srcl"><li>Bitcoin.com: OCEAN pledges BTC refunds after chain-split error, 10 Aug 2026</li><li>The Defiant: BIP-110 fork stalls, 10 Aug 2026</li><li>CryptoSlate: Dashjr exits OCEAN, 30 Aug 2026</li><li>CoinDesk: Dashjr exits OCEAN, 31 Aug 2026</li><li>PaulsCode forum: Ocean payout stuck on “Next Block”, Jun 2026</li><li>Simple Mining: Understanding the OCEAN dashboard</li><li>Companion assessment: CONVOY / Tilo Solutions, Inc., 22 Oct 2026</li></ul>
   </article>
 </section>
+<!-- Omega Pool security audit of 23 October 2026: the full report, read on the page (reached from the Omega Pool profile page) -->
+<section class="learn audit-page" id="omega-audit-page" aria-labelledby="map-title" hidden>
+  <a class="back-link" href="#pool"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M9.5 6h-7M5.5 3l-3 3 3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Back to Omega Pool</a>
+  <article class="ap-doc">
+    <header>
+      <p class="ap-eyebrow">Security assessment</p>
+      <h2 id="map-title">Omega Pool (iohzrd): TIDES Share-Tracking Security Assessment</h2>
+      <p class="ap-date"><time datetime="2026-10-23">23 October 2026</time></p>
+    </header>
+
+    <h3>Scope and method</h3>
+    <p>This is an external assessment of how safely Omega Pool tracks TIDES shares and turns them into payouts on the Bitcoin BLAKE2b (BIP-110 / XBT) chain, as of 23 October 2026. It is the third in the series after CONVOY (22 October) and OCEAN (23 October) and uses the same five-point framework and rating scale. It is not a penetration test; no pool server was accessed beyond its public, read-only stats endpoint.</p>
+    <p>Omega differs from the other two in a way that changes what can be checked. Its pool server, RATUM Prime, is open source (AGPL-3.0), and it publishes a live JSON snapshot at omegapool.tech/stats.json containing every miner’s current window share and expected payout, every block’s split, and a ledger of “owed” blocks with per-identity amounts and settlement timestamps. That made it possible to do something not possible for CONVOY or OCEAN: reconcile the pool’s own ledger against the chain. Evidence therefore comes from the stats.json snapshot (taken 23 Oct 2026 ~11:20 UTC), the iohzrd/ratum repository README and releases, the omegapool.tech pages, the mempool.guide explorer API (coinbase outputs, address histories and settlement transactions), and the Lazarus pool’s published comparison and gateway measurements.</p>
+    <p>Ratings: <b>High</b> = can cause miners to be paid wrongly or lose funds today, with evidence; <b>Medium</b> = material weakness or unverifiable claim; <b>Low</b> = hygiene or trust-signal gap. Inferences are labelled as such.</p>
+
+    <h3>Who runs the TIDES servers</h3>
+    <p>There is no company. Omega Pool is run by a pseudonymous individual known as iohzrd, the author of RATUM (the Rust DATUM pool and gateway) and a long-standing open-source developer (71 public repositories, including the deprecated IPFS social app identia). No real name, location, legal entity, terms of service, privacy policy or contact address is published anywhere on omegapool.tech, pool.iohzrd.tech, gateway.iohzrd.tech or the GitHub profile. The only avenues of contact are GitHub issues on iohzrd/ratum and the general BLAKE2b mining Discord. The Telegram channel @omegapool is an unrelated lookalike (omegapool.cc, “stable and profitable mining pools!”, 16 members) and should not be trusted.</p>
+    <p>The pool’s fee address is bc1qqlye53rjsgssrwvms8xgelsqwfclmgjk49u6sy (decoded from payout_script in stats.json). On-chain, that address has received 41.97 BTC in 420 transactions since 31 August 2026 and swept 31.93 BTC to a cold address (bc1qvfscvx…) on 11 September. At 0.5% of 413 blocks the fee income alone would be about 6.5 BTC, so the address also collects the operator’s own mining revenue and the 10% public-gateway fee; it is a commingled operator wallet, not a segregated fee or custody account.</p>
+    <div class="ap-table"><table>
+      <thead><tr><th>Item</th><th>Value (23 Oct 2026, ~11:20 UTC)</th><th>Source</th></tr></thead>
+      <tbody>
+        <tr><td>Operator</td><td>iohzrd (pseudonymous individual); no legal entity, no ToS</td><td>GitHub, omegapool.tech</td></tr>
+        <tr><td>Pool software</td><td>RATUM Prime 0.1.74 (b9ea9f6), AGPL-3.0, open source</td><td>stats.json; iohzrd/ratum</td></tr>
+        <tr><td>Chain</td><td>Bitcoin BLAKE2b (BIP-110 branch); tip 978,619; difficulty 5.94G</td><td>stats.json</td></tr>
+        <tr><td>Pool hashrate / share</td><td>3.83 PH/s of 47.2 PH/s network = 8.1%</td><td>stats.json</td></tr>
+        <tr><td>Connected gateways</td><td>18</td><td>stats.json</td></tr>
+        <tr><td>Miners in window</td><td>11</td><td>stats.json</td></tr>
+        <tr><td>Largest participant</td><td>bc1qzznd… at 96.8% of window; found 48 of the last 50 blocks</td><td>stats.json</td></tr>
+        <tr><td>Fee</td><td>0.5% (fee_bps 50) via own gateway; public gateway 10% per Lazarus</td><td>stats.json; Lazarus</td></tr>
+        <tr><td>Window</td><td>8 × difficulty; 2,980,754 shares of a 4,194,304 cap; not capped</td><td>stats.json</td></tr>
+        <tr><td>Minimum payout</td><td>546 sats: every window miner is paid every block</td><td>stats.json</td></tr>
+        <tr><td>Blocks found / luck</td><td>413; 108.3%</td><td>stats.json</td></tr>
+        <tr><td>Owed-block ledger</td><td>25 blocks, 9.946 BTC total, all marked settled, 0 unsettled</td><td>stats.json</td></tr>
+        <tr><td>DATUM endpoint</td><td>port 28915; pubkey e0af9254…bb63</td><td>stats.json</td></tr>
+        <tr><td>Node</td><td>Bitcoin Knots v29.4.2.knots20260508 required from block 973,440</td><td>omegapool.tech</td></tr>
+      </tbody></table></div>
+
+    <h3>What TIDES tracking has to get right, and what is different here</h3>
+    <p>RATUM Prime implements the OCEAN TIDES rule: accepted shares are appended to a persistent ledger (a redb database), and each block pays every identity in proportion to its work in the most recent 8 × difficulty of shares. Fee (0.5%) is taken before the split. Identities over the 512-output limit, under 546 sats, or with an unpayable script are dropped and their portion goes to the pool’s address.</p>
+    <p>The same five trust points apply:</p>
+    <ol>
+      <li><b>Share acceptance:</b> the gateway submits every valid proof and the pool records it.</li>
+      <li><b>Share-log integrity:</b> the ledger is complete, ordered and unaltered.</li>
+      <li><b>Window and split computation:</b> the pool computes each block’s split correctly and delivers it in time.</li>
+      <li><b>Coinbase construction:</b> the finder’s gateway fits the split into the generation transaction.</li>
+      <li><b>Balance custody and payout:</b> anything not paid in a coinbase is held by the pool until settled.</li>
+    </ol>
+    <p>Three things make Omega structurally different from CONVOY and OCEAN:</p>
+    <ul>
+      <li><b>No balances by design.</b> With a 546-sat minimum and 11 window miners, every participant is paid in every coinbase. There is no threshold, no accrual, no “estimated earnings next block”. Point 5 arises only in the exceptional case below.</li>
+      <li><b>The exceptional case is explicit.</b> When a gateway finds a block on a “subsidy-only” job (issued in the seconds after a new tip, before the pool’s split arrives), the entire reward goes to the pool address. RATUM records this as an owed block with the per-identity amounts that the window would have paid, and the operator settles it manually from the pool’s wallet. All 25 such blocks (9.946 BTC) are listed in stats.json with timestamps.</li>
+      <li><b>The server is open and the ledger is published.</b> Anyone can read the code that computes the split, and the live JSON exposes each identity’s work in the window, its expected payout, every block’s paid_to_split and paid_to_pool, and the owed ledger. This does not prove the ledger is honest, but it means a miner can compare the pool’s stated split against the on-chain coinbase block by block, which is the check the other two pools make impossible.</li>
+    </ul>
+
+    <h3>Findings</h3>
+    <div class="ap-table"><table>
+      <thead><tr><th>#</th><th>Finding</th><th>Rating</th><th>Trust point</th></tr></thead>
+      <tbody>
+        <tr><td>F1</td><td>Pseudonymous sole operator, no legal entity, no terms: no recourse if anything goes wrong</td><td><span class="au-r high">High</span></td><td>5</td></tr>
+        <tr><td>F2</td><td>9.95 BTC has passed through operator custody via owed blocks; one launch-day settlement leaves ~1.36 BTC unreconciled on-chain</td><td><span class="au-r high">High</span></td><td>5</td></tr>
+        <tr><td>F3</td><td>One miner holds 96.8% of the window and finds 48 of 50 blocks; the pool is effectively that miner plus ten others</td><td><span class="au-r medium">Medium</span></td><td>2, 3</td></tr>
+        <tr><td>F4</td><td>Operator mines on his own pool and commingles mining revenue, fees and owed funds in one wallet</td><td><span class="au-r medium">Medium</span></td><td>2, 5</td></tr>
+        <tr><td>F5</td><td>Window share-count cap (2^22) can silently shorten the TIDES window below 8×; disclosed but not enforced</td><td><span class="au-r medium">Medium</span></td><td>2, 3</td></tr>
+        <tr><td>F6</td><td>Gateway fallback pays only the local address for 12–26 s after pool loss; Ratum gateway retains no withholding proofs</td><td><span class="au-r low">Low</span></td><td>1, 4</td></tr>
+        <tr><td>F7</td><td>Single-developer project: 1 star, 27 commits on master, unsigned bot-published releases, no release notes</td><td><span class="au-r low">Low</span></td><td>1, 4</td></tr>
+        <tr><td>F8</td><td>What is done well, and verified on-chain</td><td>n/a</td><td>n/a</td></tr>
+      </tbody></table></div>
+
+    <h4>F1: No entity, no terms, no recourse (High)</h4>
+    <p>CONVOY and OCEAN publish terms that say sub-threshold balances belong to the pool. Omega publishes nothing: no ToS, no privacy policy, no name, no jurisdiction. For a pool that never holds balances this matters less than it would elsewhere, but Omega does hold funds in the owed-block case (F2), and when it does the miner’s only protection is the operator’s track record and the fact that the ledger is public. There is no party to serve, no court to go to, and nothing stopping the operator from walking away. The pool page’s claim that it “never holds your funds” is true for ordinary blocks and false for owed ones.</p>
+
+    <h4>F2: Owed-block custody: mostly verified, partly not (High)</h4>
+    <p>The owed ledger lists 25 blocks totalling 9.946 BTC, all marked settled. Settlements were traced on the BLAKE2b chain via mempool.guide:</p>
+    <div class="ap-table"><table>
+      <thead><tr><th>Owed block(s)</th><th>Owed</th><th>Ledger says settled</th><th>What the chain shows</th></tr></thead>
+      <tbody>
+        <tr><td>975744 (5 Oct, 3.109 BTC, 14 identities)</td><td>310,943,856 sats</td><td>6 Oct 01:51</td><td><b>Verified exactly.</b> Tx c1d8914d… at 01:50 from the operator’s cold wallet bc1qvfscvx… pays all 14 identities to the satoshi (e.g. 273,818,096; 2,553,612; 160,006). The locked coinbase UTXO (312,506,387 sats, unspendable for 6,480 blocks) is still unspent: the operator fronted the settlement from his own funds.</td></tr>
+        <tr><td>967928–968523 (5–6 Sep, 4 blocks)</td><td>14,786,209 sats</td><td>7 Sep 03:41</td><td><b>Verified.</b> Tx 2dfdc3c1… at 03:39 from an intermediate address 1JZBaMLq…; sampled identities match exactly (bc1qlyxx 3,416,323; bc1qfnrq 1,438,733; bc1qey8 1,203,207).</td></tr>
+        <tr><td>972542–973021 (17–19 Sep, 16 small blocks)</td><td>~2.3M sats</td><td>18, 19, 20 Sep</td><td><b>Consistent.</b> Spends from the pool address at 05:15, 06:21 and 08:26 on those dates with 12, 12 and 7 outputs match the ledger’s settlement groups by time and count.</td></tr>
+        <tr><td>962232 + 962387 (31 Aug, launch day, 2 × 3.13 BTC, 12 identities)</td><td>626,129,310 sats</td><td>31 Aug 19:38</td><td><b>Partly unreconciled.</b> The pool address spent 626.1M in one tx (1458a30c…) to only two outputs: 323.3M to bc1q3pcg5t… (owed 167.7M) and 302.8M to a fresh legacy address 1KwJKhV6…, which then hopped through 14soBLrN… and 1JZBaMLq…. Along those hops bc1qmf283 (46,052,802), bc1q7mkt (90,188,710), bc1qfnrq (17,692,389), bc1qlfhz (8,717,788) and three dust identities were paid exactly. But bc1q7cmf… (owed 106,866,610 sats = 1.07 BTC) has no non-coinbase receipt in its entire 18-tx history, and bc1qey8 (18.7M) and bc1qlyxx (10.1M) show no 31 Aug receipt either; 140M went onward to 1KA3RhMg… and was later used for September settlements. Meanwhile bc1q3pcg5t received 155.6M more than it was owed.</td></tr>
+      </tbody></table></div>
+    <p><i>Inference:</i> launch-day hashrate was largely the operator’s own (the pool fee address bc1qqlye… itself appears as a miner owed 160M sats across those two blocks), and the “overpayment” to bc1q3pcg5t and the “unpaid” bc1q7cmf are probably the same person’s addresses being settled in aggregate. That is plausible but unverifiable, and it means roughly 1.36 BTC of ledger entries marked “settled” cannot be matched to a payment to the identity named. The routing of settlements through fresh single-use legacy addresses, rather than directly from the pool wallet, also makes auditing harder than it needs to be.</p>
+    <p><b>Why High:</b> the October case shows the operator settling 3.1 BTC promptly and exactly out of pocket, which is the strongest evidence of good faith in any of the three assessments. But the mechanism is manual, the funds sit in a commingled wallet, the ledger records a settlement timestamp with no txid, and for the first two blocks the chain does not confirm the ledger. A miner is relying on one person’s honesty and solvency for every owed block, with nothing in writing.</p>
+
+    <h4>F3: One miner is the pool (Medium)</h4>
+    <p>bc1qzznd3s0… holds 96.80% of the window (3.72 of 3.83 PH/s), is owed 3.0099 BTC of the next 3.125 BTC block, and found 48 of the last 50 blocks. The other ten identities share 3.2%. This is worse concentration than CONVOY’s 77% and far from OCEAN’s 18%. The share log cannot be captured by this miner (the pool computes it), but the pool’s existence depends on them, their window share dominates every block’s economics, and a small miner’s per-block payout is set almost entirely by one counterparty’s hashrate stability. Whether bc1qzznd is operator-affiliated is unknown.</p>
+
+    <h4>F4: Operator mines on his own pool; one wallet for everything (Medium)</h4>
+    <p>The fee address bc1qqlye… appears in the owed ledger as a mining identity with roughly 25% of the window on 31 August. Fees, owed-block coinbases, the operator’s own mining rewards and the 10% public-gateway cut all land in that address; 31.93 BTC was swept from it on 11 September. There is nothing improper about an operator mining, but it means the party computing the share log also has shares in it, and the funds held on miners’ behalf are not segregated from the operator’s own.</p>
+
+    <h4>F5: Window cap can shorten the TIDES window (Medium)</h4>
+    <p>stats.json reports shares: 2,980,754, max_shares: 4,194,304, count_capped: false. RATUM keeps the newest n × 2^20 shares (--ledger-keep) and, per the README, falls back to a shorter window if the cap is hit before 8 × difficulty of work is reached. At today’s difficulty the window needs 47.5G of work; with a 1,024 minimum share difficulty that fits in ~2.98M shares, so the cap is 71% used. A difficulty increase (the next retarget is estimated at +18%) or more low-difficulty shares would push it over, at which point the pool pays on fewer than 8 blocks’ worth of work and older shares lose rewards they are entitled to under TIDES. The flag is published, which is good, but nothing warns miners when it flips.</p>
+
+    <h4>F6: Gateway edge cases (Low)</h4>
+    <p>Lazarus’s measurements of the Ratum gateway report that for 12–26 seconds after losing the pool connection it serves work paying only the local mining.pool_address; a block found then is not a pool block and the window gets nothing (0.000–0.084% of accepted shares depending on build). The author has been told. Ratum’s gateway also “retains no proofs and audits no reveal” for the anti-block-withholding scheme, so it trusts the pool’s withholding verdicts rather than checking them. Neither is a direct loss path for an honest miner.</p>
+
+    <h4>F7: Single-developer software (Low)</h4>
+    <p>iohzrd/ratum has 1 star, 1 fork, 27 commits on master and releases published by a GitHub Actions bot with no changelog and no signatures (v0.1.28, 0.1.53, 0.1.57 all read “Full Changelog” only). The pool runs 0.1.74. The --allow-agent option trusts self-reported user agents; the stats page has no authentication and the README says to bind it to localhost unless proxied. Lazarus’s regtest runs are the only third-party testing found. A bug here has no second reviewer, and the operator’s departure would end the pool.</p>
+
+    <h4>F8: What is done well, and verified</h4>
+    <ul>
+      <li><b>Coinbase reconciles exactly.</b> Block 978,619’s coinbase (txid fcff01fc…) has 13 outputs: all 11 window identities down to a 1,072-sat output, the pool fee of 1,562,576 sats (0.500%), and an OP_RETURN; total 312,515,350 sats equals stats.json’s paid_to_split + paid_to_pool to the satoshi. Each miner’s on-chain amount is within 0.3% of the published payout_sats (the gap is window drift between snapshot and block).</li>
+      <li>Fee is exactly as stated in all 50 recent blocks sampled: paid_to_pool / total = 0.500% every time.</li>
+      <li><b>Everyone is paid every block.</b> No thresholds, no balances, no “estimated” anything.</li>
+      <li>The ledger is public and machine-readable, including per-identity owed amounts, which is how F2 could be checked at all.</li>
+      <li>Owed blocks are settled, mostly provably, and in the October case from the operator’s own funds before the coinbase matured.</li>
+      <li>The pool server is open source under AGPL; the window, split and exclusion rules can be read rather than taken on trust.</li>
+      <li>413 blocks at 108% luck with no public complaint found.</li>
+    </ul>
+
+    <h3>Verdict: how safe is the share tracking?</h3>
+    <p><b>Mechanically the most verifiable of the three; institutionally the least protected.</b> Omega is the only pool where the split can be checked block by block against the chain, and it passes that check: the coinbase matches the published split to the satoshi, the fee is exactly 0.5%, and every window miner is paid every block. Its one custody mechanism, owed blocks, is disclosed, ledgered and, for September and October, provably settled from the operator’s own pocket. What it lacks is everything that would protect a miner if the operator stopped being honest, solvent or present: there is no entity, no terms, no second maintainer, and the launch-day settlement shows the ledger and the chain can disagree without anyone being able to say why.</p>
+    <div class="ap-table"><table>
+      <thead><tr><th>Trust point</th><th>Omega</th><th>OCEAN (23 Oct)</th><th>CONVOY (22 Oct)</th></tr></thead>
+      <tbody>
+        <tr><td>1. Share acceptance</td><td>Sound; minor gateway fallback gap</td><td>Sound</td><td>At risk (issue #19)</td></tr>
+        <tr><td>2. Share-log integrity</td><td>Open-source server, published window; operator also mines</td><td>Closed, attested, no ledger</td><td>Closed, unattested, no ledger</td></tr>
+        <tr><td>3. Split computation</td><td>Verified on-chain to the satoshi</td><td>Unverifiable</td><td>Unverifiable; blocks mis-split</td></tr>
+        <tr><td>4. Coinbase construction</td><td>Working; owed-block path disclosed</td><td>Working</td><td>Failing intermittently</td></tr>
+        <tr><td>5. Balance custody</td><td>None normally; 9.95 BTC via owed blocks, ~1.36 BTC unreconciled; no terms, no entity</td><td>Large, legally the pool’s property</td><td>Legally the pool’s property</td></tr>
+      </tbody></table></div>
+    <p>Put plainly: a miner on Omega can prove, today, that they were paid what the pool said they were owed, something no OCEAN or CONVOY miner can do. What they cannot do is hold anyone to account if the pool, or its single operator, disappears with an owed block in flight. With 3.1 BTC blocks and a 96.8% whale, an owed block is a material sum for everyone else in the window.</p>
+    <p>The reasonable posture: Omega is a sound choice for a miner who runs their own gateway, keeps pooled_mining_only on, sets mining.pool_address to their own address, and is prepared to treat any owed-block entry as an unsecured IOU from an anonymous counterparty. The counterparty’s record so far is good. The larger question for the chain is that its most transparent pool is one developer and one whale.</p>
+
+    <h3>What you can verify today, and what to ask the operator for</h3>
+    <h4>Checks a miner can run now</h4>
+    <ul>
+      <li>Fetch https://omegapool.tech/stats.json and record your identity’s work, share_percent and payout_sats under window.miners; after each block, compare payout_sats with your coinbase output on mempool.guide (expect agreement within a fraction of a percent).</li>
+      <li>For each block, confirm on-chain sum(outputs) = paid_to_split + paid_to_pool and paid_to_pool / total = 0.5%.</li>
+      <li>Watch window.count_capped; if it turns true, your older shares are being paid on less than 8 × difficulty of work: raise it with the operator.</li>
+      <li>If a block appears under owed.blocks with your identity, note the settled_at time and then look for a non-coinbase receipt of exactly that amount at your address; the October precedent was settlement within 6 hours from bc1qvfscvx….</li>
+      <li>Keep pooled_mining_only: true and set mining.pool_address to your own address so a block found during a pool outage pays you, not nobody.</li>
+      <li>Upgrade the node behind your gateway to Knots 29.4.2 (required since block 973,440) or your shares are refused and earn nothing.</li>
+      <li>Use a fresh address for this chain and expect the 6,480-block maturity on coins mined before block 979,920.</li>
+      <li>Do not trust the Telegram channel @omegapool; it is not this pool.</li>
+    </ul>
+    <h4>Requests that would change the rating</h4>
+    <div class="ap-table"><table>
+      <thead><tr><th>Ask</th><th>Resolves</th><th>Why it matters</th></tr></thead>
+      <tbody>
+        <tr><td>Publish a name or entity and a contact, or at minimum a signed statement of who operates the pool and in what jurisdiction</td><td>F1</td><td>Turns an anonymous IOU into one with a counterparty</td></tr>
+        <tr><td>Add the settlement txid to each owed-block record, and pay settlements directly from the pool wallet rather than through fresh legacy addresses</td><td>F2</td><td>Makes every owed block provably settled in one hop</td></tr>
+        <tr><td>Reconcile the 31 August owed blocks publicly: which txids paid bc1q7cmf (1.07 BTC), bc1qey8 and bc1qlyxx, and why bc1q3pcg5t received 1.56 BTC more than owed</td><td>F2</td><td>Closes the only unexplained gap in the ledger</td></tr>
+        <tr><td>Segregate owed-block funds from the operator’s mining revenue and fees (a separate address, or settle automatically from the next block’s coinbase)</td><td>F2, F4</td><td>Removes commingling and the manual step</td></tr>
+        <tr><td>Disclose whether bc1qzznd… is operator-affiliated and publish a self-cap or relay policy</td><td>F3, F4</td><td>The pool is 97% one miner; miners should know who</td></tr>
+        <tr><td>Alert on count_capped and raise --ledger-keep ahead of the next difficulty increase</td><td>F5</td><td>Keeps the window at a true 8 × difficulty</td></tr>
+        <tr><td>Sign release tags, write changelogs, and find a second maintainer or reviewer for ratum-prime</td><td>F7</td><td>A single point of failure for the only open TIDES server on the chain</td></tr>
+      </tbody></table></div>
+
+    <h3>Sources</h3>
+    <p class="ap-src">All opened on 23 October 2026.</p>
+    <h4>Omega Pool / iohzrd</h4>
+    <ul class="ap-srcl"><li>omegapool.tech: overview, miners, blocks, connect; live data read from omegapool.tech/stats.json at ~11:20 UTC</li><li>gateway.iohzrd.tech: public RATUM gateway status page</li><li>iohzrd/ratum: README (ledger, window, exclusions, owed blocks, security notes); releases v0.1.28, v0.1.53, v0.1.57</li><li>iohzrd GitHub profile; privkeyio/ratum fork</li><li>Telegram @omegapool: confirmed unrelated</li></ul>
+    <h4>On-chain (mempool.guide, BLAKE2b chain)</h4>
+    <ul class="ap-srcl"><li>Block 978,619 (hash 00000000000000005378a64d…) coinbase fcff01fc…: 13 outputs, 312,515,350 sats</li><li>Owed block 962,232 coinbase (313,031,246 sats to the pool address) and 975,744 coinbase (312,506,387 sats, unspent)</li><li>Pool address bc1qqlye53rjsgssrwvms8xgelsqwfclmgjk49u6sy: 421 txs, 7 spends (31 Aug; 11, 18, 19, 20, 21 Sep)</li><li>Settlement txs 1458a30c… (31 Aug), 4b89e270… (31 Aug via 1KwJKhV6…), 2cedfe4e… (1 Sep via 14soBLrN…), 2dfdc3c1… (7 Sep via 1JZBaMLq…), 1d74b36c… (11 Sep), c1d8914d… (6 Oct from bc1qvfscvx…)</li><li>Address histories of bc1q7cmf…, bc1q7mkt…, bc1qmf283…, bc1qlyxx…, bc1q3pcg5t…, bc1qkmllgk…, bc1qyjvemp…, bc1qtkuz3m…</li></ul>
+    <h4>Context and comparison</h4>
+    <ul class="ap-srcl"><li>Lazarus Pool: XBT pools compared and Mine at Lazarus with a Ratum gateway (gateway measurements, fallback-payout caveat)</li><li>Lazarus Pool: BIP-110 / BLAKE2b explainer</li><li>OCEAN TIDES Technical Documentation: the rule RATUM implements</li><li>Companion assessments: CONVOY / Tilo Solutions, Inc. (22 Oct 2026); OCEAN / Mummolin, Inc. (23 Oct 2026)</li></ul>
+  </article>
+</section>
 <!-- DATUM Verified: where a visitor can join the community (the link of the blue DATUM/TIDES blocks on How to read the blocks) -->
 <section class="learn verified-page" id="verified-page" aria-labelledby="vp-title" hidden>
   <a class="back-link" href="#blocks"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M9.5 6h-7M5.5 3l-3 3 3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Back to How to read the blocks</a>
