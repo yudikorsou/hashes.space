@@ -5147,6 +5147,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
 
   function showView(v) {
     if (v === 'learn-blocks') v = 'blocks';
+    if (!SHOW_AUDITS && /audit$/.test(v)) v = 'dashboard';   // the security audits are switched off for now
     view = ['calc', 'poolcalc', 'blocks', 'learn', 'about', 'verified', 'convoyaudit', 'oceanaudit', 'omegaaudit', 'braiinsaudit', 'pool', 'pools', 'xmrsplit', 'solomine'].includes(v) ? v : 'dashboard';
     ['asic', 'cpu', 'dashboard', 'settings', 'fleet'].forEach((k) => { $('view-' + k).hidden = view !== k; $('tab-' + k).classList.toggle('on', view === k); });
     $('chain-area').hidden = view === 'learn' || view === 'blocks' || view === 'about' || view === 'verified' || view === 'convoyaudit' || view === 'oceanaudit' || view === 'omegaaudit' || view === 'braiinsaudit';            // the proof-of-work bar stands on the mempool and calculator pages
@@ -6513,6 +6514,7 @@ window.__coins = COIN_LOGOS;
     return { log: true, Y: (v) => (v > 0 ? B - Math.max(0, Math.min(1, Math.log10(v / lo) / span)) * (B - T) : B), ticks: ticks.filter((_, i, a) => i === a.length - 1 || i % every === 0) };
   }
   // ---------- the page that lists every mining pool: pick one to open its own page ----------
+  var SHOW_AUDITS = false;   // the pool security audits (CONVOY, OCEAN, Omega Pool, Braiins Pool) are left out for now; set to true to show them again
   var poolFrom = 'dashboard';   // where the pool page was opened from, for its back link
   var poolsFilter = '';
   var skyHome = null, picking = false;
@@ -6604,7 +6606,7 @@ window.__coins = COIN_LOGOS;
     page.hidden = !on; $('chain-area')?.classList.toggle('pool-open', on); if (!on) return;   // a pool's page has no chain picker / search bar above it
     const name = poolView, m = poolsView(netId) ?? mining, stat = poolStat(name);
     $('poolpage-title').textContent = name;
-    { const nm = name.toLowerCase().replace(/[^a-z0-9]/g, ''), audited = (netId === 'blake2b' && (nm === 'convoy' || /^omega/.test(nm))) || (netId === 'sha256' && (nm === 'ocean' || nm === 'braiinspool'));   // a pool with a security audit has its back button at the top of the page, above the audit
+    { const nm = name.toLowerCase().replace(/[^a-z0-9]/g, ''), audited = SHOW_AUDITS && ((netId === 'blake2b' && (nm === 'convoy' || /^omega/.test(nm))) || (netId === 'sha256' && (nm === 'ocean' || nm === 'braiinspool')));   // a pool with a security audit has its back button at the top of the page, above the audit
       for (const id of ['pool-back', 'pool-back-top']) { const bk = $(id); bk.href = poolFrom === 'pools' ? '#pools' : '#dashboard'; bk.textContent = poolFrom === 'pools' ? '« Back to the mining pools' : '« Back to the mempool'; }
       $('pool-tools-top').hidden = !audited; $('pool-back').hidden = audited; }
     $('pool-eyebrow').textContent = `Mining pool on ${network().chain}`;
@@ -6614,10 +6616,10 @@ window.__coins = COIN_LOGOS;
         + (m.hash ? `, about ${si((stat.blocks / m.blockCount) * m.hash, 1)}H/s of the ${si(m.hash, 1)}H/s on the chain.` : '.')
       : `The blocks this page has seen ${name} mine on ${network().chain}.`;
     { const po = $('pool-payout'), sch = POOL_PAYOUT[netId]?.[name.toLowerCase().replace(/[^a-z0-9]/g, '')]; po.hidden = !sch; po.innerHTML = sch ? `Payout scheme: <b>${esc(sch)}</b>` : ''; }
-    { const au = $('pool-audit'); if (au) au.hidden = !(netId === 'blake2b' && name.toLowerCase().replace(/[^a-z0-9]/g, '') === 'convoy'); }   // the security audit of CONVOY (22 October 2026)
-    { const au = $('pool-audit-ocean'); if (au) au.hidden = !(netId === 'sha256' && name.toLowerCase().replace(/[^a-z0-9]/g, '') === 'ocean'); }   // the security audit of OCEAN (23 October 2026)
-    { const au = $('pool-audit-omega'); if (au) au.hidden = !(netId === 'blake2b' && /^omega/.test(name.toLowerCase().replace(/[^a-z0-9]/g, ''))); }   // the security audit of Omega Pool (23 October 2026)
-    { const au = $('pool-audit-braiins'); if (au) au.hidden = !(netId === 'sha256' && name.toLowerCase().replace(/[^a-z0-9]/g, '') === 'braiinspool'); }   // the security assessment of Braiins Pool (23 October 2026)
+    { const au = $('pool-audit'); if (au) au.hidden = !(SHOW_AUDITS && netId === 'blake2b' && name.toLowerCase().replace(/[^a-z0-9]/g, '') === 'convoy'); }   // the security audit of CONVOY (22 October 2026)
+    { const au = $('pool-audit-ocean'); if (au) au.hidden = !(SHOW_AUDITS && netId === 'sha256' && name.toLowerCase().replace(/[^a-z0-9]/g, '') === 'ocean'); }   // the security audit of OCEAN (23 October 2026)
+    { const au = $('pool-audit-omega'); if (au) au.hidden = !(SHOW_AUDITS && netId === 'blake2b' && /^omega/.test(name.toLowerCase().replace(/[^a-z0-9]/g, ''))); }   // the security audit of Omega Pool (23 October 2026)
+    { const au = $('pool-audit-braiins'); if (au) au.hidden = !(SHOW_AUDITS && netId === 'sha256' && name.toLowerCase().replace(/[^a-z0-9]/g, '') === 'braiinspool'); }   // the security assessment of Braiins Pool (23 October 2026)
     if (poolQFor !== netId + '|' + name.toLowerCase()) { poolQFor = netId + '|' + name.toLowerCase(); poolQ = ''; $('pool-filter').value = ''; }   // a pool opened anew starts without a search
     renderPoolBlocks(name);
   }
