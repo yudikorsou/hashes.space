@@ -998,6 +998,7 @@
   @media (prefers-reduced-motion: reduce) { .pool-load.indet .bar i { animation: none; width: 100%; opacity: .5; } }
   #chain-area.pool-open .netbar, #chain-area.pools-open .netbar { display: none; }
   .pool-source { grid-area: auto; padding-inline: 8px; }
+  .pool-backbtn[hidden], .pool-tools[hidden] { display: none !important; } .pool-tools-top { margin-bottom: 6px; }
   .pool-tools { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; width: 100%; }
   .pool-backbtn { flex: 0 0 auto; box-sizing: border-box; padding: 10px 16px; border: 1px solid var(--line-strong); border-radius: 999px; background: rgba(10, 12, 24, .55); color: var(--text); text-decoration: none; white-space: nowrap; font: 500 14px/1.2 var(--sans); transition: border-color .15s, color .15s; }
   .pool-backbtn:hover { border-color: var(--link); color: var(--link); }
@@ -1723,6 +1724,7 @@
 
 <!-- a mining pool's page, reached by searching its name in the bar above -->
 <section class="poolpage" id="pool-page" aria-labelledby="poolpage-title" hidden>
+  <div class="pool-tools pool-tools-top" id="pool-tools-top" hidden><a class="pool-backbtn" id="pool-back-top" href="#dashboard">« Back to the mempool</a></div>
   <header class="poolhead">
     <p class="pool-eyebrow" id="pool-eyebrow"></p>
     <h1 id="poolpage-title">Mining pool</h1>
@@ -6602,7 +6604,9 @@ window.__coins = COIN_LOGOS;
     page.hidden = !on; $('chain-area')?.classList.toggle('pool-open', on); if (!on) return;   // a pool's page has no chain picker / search bar above it
     const name = poolView, m = poolsView(netId) ?? mining, stat = poolStat(name);
     $('poolpage-title').textContent = name;
-    { const bk = $('pool-back'); bk.href = poolFrom === 'pools' ? '#pools' : '#dashboard'; bk.textContent = poolFrom === 'pools' ? '« Back to the mining pools' : '« Back to the mempool'; }
+    { const nm = name.toLowerCase().replace(/[^a-z0-9]/g, ''), audited = (netId === 'blake2b' && (nm === 'convoy' || /^omega/.test(nm))) || (netId === 'sha256' && (nm === 'ocean' || nm === 'braiinspool'));   // a pool with a security audit has its back button at the top of the page, above the audit
+      for (const id of ['pool-back', 'pool-back-top']) { const bk = $(id); bk.href = poolFrom === 'pools' ? '#pools' : '#dashboard'; bk.textContent = poolFrom === 'pools' ? '« Back to the mining pools' : '« Back to the mempool'; }
+      $('pool-tools-top').hidden = !audited; $('pool-back').hidden = audited; }
     $('pool-eyebrow').textContent = `Mining pool on ${network().chain}`;
     const win = windowSpoken(m && m.window);
     $('pool-context').textContent = stat && m.blockCount
