@@ -1749,6 +1749,13 @@
     <details><summary>The 7 findings</summary><ul class="au-list"><li><span class="au-r high">High</span><span class="au-t"><b>F1</b> Pseudonymous sole operator, no legal entity, no terms: no recourse if anything goes wrong</span></li><li><span class="au-r high">High</span><span class="au-t"><b>F2</b> 9.95 BTC has passed through operator custody via owed blocks; one launch-day settlement leaves ~1.36 BTC unreconciled on-chain</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F3</b> One miner holds 96.8% of the window and finds 48 of 50 blocks; the pool is effectively that miner plus ten others</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F4</b> Operator mines on his own pool and commingles mining revenue, fees and owed funds in one wallet</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F5</b> Window share-count cap (2^22) can silently shorten the TIDES window below 8×; disclosed but not enforced</span></li><li><span class="au-r low">Low</span><span class="au-t"><b>F6</b> Gateway fallback pays only the local address for 12–26 s after pool loss; Ratum gateway retains no withholding proofs</span></li><li><span class="au-r low">Low</span><span class="au-t"><b>F7</b> Single-developer project: 1 star, 27 commits on master, unsigned bot-published releases, no release notes</span></li></ul><p class="au-note">The assessment also lists what is done well and verified on-chain: the coinbase matches the published split to the satoshi, the fee is exactly 0.5%, everyone is paid every block, and the server is open source.</p></details>
     <a class="au-link" href="#omegaaudit">Read the full report</a>
   </section>
+  <section class="pool-audit" id="pool-audit-braiins" aria-labelledby="pool-audit-braiins-t" hidden>
+    <h2 id="pool-audit-braiins-t">Security audit <time datetime="2026-10-23">23 October 2026</time></h2>
+    <p class="au-sub">Braiins Pool: share-tracking and payout security assessment on the Bitcoin (SHA-256d) chain. Braiins pays with FPPS, a custodial pay-per-share scheme, so the ratings are applied against what FPPS promises. An external, public-information assessment, not a penetration test.</p>
+    <p class="au-verdict"><b>Verdict:</b> operationally the most reliable pool in the series, structurally the one that asks for the most trust. Braiins has paid daily as published for fifteen years, but a miner never sees their own work on-chain, the daily credit cannot be recomputed from outside, and the counterparty is an offshore company with wide discretion over the balances it holds.</p>
+    <details><summary>The 7 findings</summary><ul class="au-list"><li><span class="au-r high">High</span><span class="au-t"><b>F1</b> Fully custodial by design; the terms let the pool withhold, nullify, claw back, set off and forfeit balances, and cap liability at six months of fees</span></li><li><span class="au-r high">High</span><span class="au-t"><b>F2</b> The contracting party is a BVI shell with no published officers, not the Prague company whose founders are public</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F3</b> Share counts and the daily credit cannot be verified from outside; the fee input (“trimmed average”) is undefined and unpublished</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F4</b> Reserve-fund size, policy and solvency are undisclosed</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F5</b> SOC 1/2 Type 2 reports exist but the published scope does not name the pool’s reward or payout systems; reports are not offered to miners</span></li><li><span class="au-r low">Low</span><span class="au-t"><b>F6</b> Pool-built templates (Stratum V2 transport only), so the pool alone decides which work counts</span></li><li><span class="au-r low">Low</span><span class="au-t"><b>F7</b> Unsubstantiated “stolen block” complaint; no verified payout incident found in 15 years</span></li></ul><p class="au-note">The assessment also lists what is done well: payouts that match the published schedule on-chain, a published formula, public operators with a 15-year record, SOC 1 and SOC 2 Type 2 attestations and fee-free Lightning payouts.</p></details>
+    <a class="au-link" href="#braiinsaudit">Read the full report</a>
+  </section>
   <div class="pool-tools"><a class="pool-backbtn" id="pool-back" href="#dashboard">« Back to the mempool</a><label class="pool-find" id="pool-find"><span class="sr-only">Search the blocks of this mining pool</span><input id="pool-filter" type="search" placeholder="Search a block by height or hash" autocomplete="off" spellcheck="false"></label></div>
   <div class="pool-load" id="pool-load" role="status" aria-live="polite" hidden><div class="bar"><i></i></div><span id="pool-load-t"></span></div>
   <div class="pool-slider" id="pool-slider"><button type="button" class="pool-slide prev" id="pool-prev" aria-label="Show earlier blocks of this pool" hidden>‹</button><div class="pool-blocks" id="pool-blocks" tabindex="0" role="region" aria-label="The blocks of this mining pool, in one row: scroll sideways to see them all"></div><button type="button" class="pool-slide next" id="pool-next" aria-label="Show more blocks of this pool" hidden>›</button></div>
@@ -2300,6 +2307,150 @@
     <ul class="ap-srcl"><li>Block 978,619 (hash 00000000000000005378a64d…) coinbase fcff01fc…: 13 outputs, 312,515,350 sats</li><li>Owed block 962,232 coinbase (313,031,246 sats to the pool address) and 975,744 coinbase (312,506,387 sats, unspent)</li><li>Pool address bc1qqlye53rjsgssrwvms8xgelsqwfclmgjk49u6sy: 421 txs, 7 spends (31 Aug; 11, 18, 19, 20, 21 Sep)</li><li>Settlement txs 1458a30c… (31 Aug), 4b89e270… (31 Aug via 1KwJKhV6…), 2cedfe4e… (1 Sep via 14soBLrN…), 2dfdc3c1… (7 Sep via 1JZBaMLq…), 1d74b36c… (11 Sep), c1d8914d… (6 Oct from bc1qvfscvx…)</li><li>Address histories of bc1q7cmf…, bc1q7mkt…, bc1qmf283…, bc1qlyxx…, bc1q3pcg5t…, bc1qkmllgk…, bc1qyjvemp…, bc1qtkuz3m…</li></ul>
     <h4>Context and comparison</h4>
     <ul class="ap-srcl"><li>Lazarus Pool: XBT pools compared and Mine at Lazarus with a Ratum gateway (gateway measurements, fallback-payout caveat)</li><li>Lazarus Pool: BIP-110 / BLAKE2b explainer</li><li>OCEAN TIDES Technical Documentation: the rule RATUM implements</li><li>Companion assessments: CONVOY / Tilo Solutions, Inc. (22 Oct 2026); OCEAN / Mummolin, Inc. (23 Oct 2026)</li></ul>
+  </article>
+</section>
+<!-- Braiins Pool security assessment of 23 October 2026: the full report, read on the page (reached from the Braiins Pool profile page) -->
+<section class="learn audit-page" id="braiins-audit-page" aria-labelledby="bap-title" hidden>
+  <a class="back-link" href="#pool"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M9.5 6h-7M5.5 3l-3 3 3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Back to Braiins Pool</a>
+  <article class="ap-doc">
+    <header>
+      <p class="ap-eyebrow">Security assessment</p>
+      <h2 id="bap-title">Braiins Pool: Share-Tracking and Payout Security Assessment</h2>
+      <p class="ap-date"><time datetime="2026-10-23">23 October 2026</time></p>
+    </header>
+
+    <h3>Scope and method</h3>
+    <p>This is an external, public-information assessment of how safely Braiins Pool tracks miners’ shares and turns them into payouts on the Bitcoin (SHA-256d) chain, as of 23 October 2026. It is the fourth in the series after CONVOY, OCEAN and Omega. Braiins does not use TIDES; it uses FPPS, a custodial pay-per-share scheme, so the five trust points are restated for that model below and the ratings are applied against what FPPS promises rather than what TIDES promises. It is not a penetration test; no Braiins system was accessed beyond public pages and the public blockchain.</p>
+    <p>Evidence comes from braiins.com (pool page, FPPS specification and rewards FAQ on academy.braiins.com, the Braiins Mining Limited pool terms, the pool privacy policy, the SOC announcements, the FPPS transition post and the 2021 ownership post), the mempool.space explorer and API (pool statistics, three coinbases from 21–23 October 2026, and the payout address’s history), Czech business press on the company’s ownership and financing, and a Bitcointalk complaint thread. The SOC reports themselves were not seen. Braiins’ own stats site (pool.braiins.com) blocks automated access, so figures there were not reviewed.</p>
+    <p>Ratings: <b>High</b> = can cause miners to be paid wrongly or lose funds today, with evidence; <b>Medium</b> = material weakness or unverifiable claim; <b>Low</b> = hygiene or trust-signal gap. Inferences are labelled as such.</p>
+
+    <h3>Who runs the payout servers</h3>
+    <p>Two companies, and it matters which one you are dealing with. The pool was founded in Prague in December 2010 by Marek “Slush” Palatinus as Bitcoin.cz / Slush Pool. Braiins Systems s.r.o. (Czech ID 241 47 931, Křižíkova 148/34, Prague 8) took over operations in 2013 and bought Palatinus’s remaining stake on 1 September 2020; the pool was renamed Braiins Pool in 2022. The company is owned and run by its founders Jan Čapek and Pavel Moravec, has taken no venture capital, reported revenue above CZK 100M a year, and financed its hardware development with CZK 120M of bonds in 2021 and 2023 (9.5%, maturing 2025).</p>
+    <p>However, the pool’s contract with miners is not with the Prague company. The pool terms (signed Road Town, 11 December 2023) name Braiins Mining Limited, a British Virgin Islands company (No. 2038702, Road Town, Tortola), governed by BVI law with disputes in BVI courts. The pool privacy policy names the same BVI entity as data controller and Braiins Systems s.r.o. only as EU representative. The general terms for software are with the Czech entity. So the servers are run by a Prague team with public founders, but the party that owes a miner their balance is an offshore company with no published officers.</p>
+    <div class="ap-table"><table>
+      <thead><tr><th>Item</th><th>Value (23 Oct 2026)</th><th>Source</th></tr></thead>
+      <tbody>
+        <tr><td>Contracting entity (pool)</td><td>Braiins Mining Limited, BVI No. 2038702; BVI law and courts</td><td>Pool terms</td></tr>
+        <tr><td>Operating company</td><td>Braiins Systems s.r.o., Prague; founders Jan Čapek and Pavel Moravec</td><td>Braiins blog, CzechCrunch</td></tr>
+        <tr><td>Payout scheme</td><td>FPPS only since 12 Dec 2023 (Score system retired)</td><td>Academy FAQ</td></tr>
+        <tr><td>Fee</td><td>2.5% FPPS; 0% for Braiins OS firmware users</td><td>FPPS spec, braiins.com/pool</td></tr>
+        <tr><td>Hashrate / network share</td><td>35.3 EH/s (24h est.), 3.36% 24h, 1.80% 1w; braiins.com shows 13.91 EH/s</td><td>mempool.space</td></tr>
+        <tr><td>Users / workers</td><td>13,112 active users; 177,359 active workers</td><td>braiins.com/pool</td></tr>
+        <tr><td>Blocks</td><td>42,177 all-time (4.34% of all blocks); 19 in the last week</td><td>mempool.space</td></tr>
+        <tr><td>Coinbase address</td><td>1CK6KHY6MHgYvmRQ4PAafKYDrg1ejbH1cE; 377,018 BTC received lifetime, 9.46 BTC balance at snapshot</td><td>mempool.space API</td></tr>
+        <tr><td>Payouts</td><td>Daily 09:00 UTC; on-chain min 0.0002 BTC (free ≥ 0.005 BTC); Lightning 1 sat to 0.005 BTC, free</td><td>FPPS spec</td></tr>
+        <tr><td>Attestations</td><td>SOC 1 Type 2 (A-LIGN, 2024, 3-month period, no exceptions); SOC 2 Type 2 (Feb 2025)</td><td>Braiins blog, SOC 2 post</td></tr>
+        <tr><td>Stratum V2</td><td>Transport only in production; no job declaration (miners do not build templates)</td><td>D-Central tracker</td></tr>
+      </tbody></table></div>
+
+    <h3>How FPPS differs from TIDES, and what share tracking has to get right</h3>
+    <p>Under TIDES the pool coordinates a split of each block it finds and (ideally) pays miners in the coinbase. Under FPPS the pool keeps every block it finds and instead pays each miner a fixed price per share, whether or not the pool found a block that day. Braiins’ specification is:</p>
+    <p><code>TR = Σ Cᵢ × (Sᵢ / Dᵢ) + Σ AFⱼ × (Sⱼ / Dⱼ); payable = TR × (1 − 0.025)</code></p>
+    <p>where S is the miner’s accepted shares in a UTC day (split into slots if difficulty or subsidy changes), D the network difficulty, C the block subsidy, and AF a “trimmed average mining fee” over all blocks mined by the whole network that day, normalised to 144 blocks. Rewards are computed once the UTC day ends and paid at 09:00 UTC. Variance is absorbed by a pool reserve fund: surplus when luck exceeds 100%, drawn down when it does not.</p>
+    <p>This changes what a miner must trust. All three observable coinbases (blocks 972545, 972676, 972731) pay a single pool address, 1CK6KHY6…, which has received 377,018 BTC since 2010. Nothing about an individual miner’s work appears on-chain until the pool’s daily batch payout. The five trust points become:</p>
+    <ol>
+      <li><b>Share acceptance and counting:</b> the pool records every valid share at the difficulty it assigned; the miner’s only cross-check is their own firmware’s accepted-share counter against the dashboard.</li>
+      <li><b>Formula inputs:</b> D and C are public; AF is defined by Braiins (“trimmed”, method unstated) and not published per day, so the fee component cannot be recomputed from outside.</li>
+      <li><b>Daily credit computation:</b> the pool applies the formula correctly, in the right slots, with the right fee rate per account (2.5% or 0%).</li>
+      <li><b>Pool solvency and the reserve:</b> FPPS is a promise to pay from the pool’s own funds; a long run of bad luck, a reorg, or a treasury loss falls on the pool, and on miners if the pool cannot cover it.</li>
+      <li><b>Payout execution and terms:</b> the balance is held in the pool’s wallet until paid, under the BVI terms.</li>
+    </ol>
+    <p>Points 1 and 5 can be checked against the dashboard and the chain; point 2 only in part; points 3 and 4 not at all from outside, which is where the SOC attestations are meant to stand in.</p>
+
+    <h3>Findings</h3>
+    <div class="ap-table"><table>
+      <thead><tr><th>#</th><th>Finding</th><th>Rating</th><th>Trust point</th></tr></thead>
+      <tbody>
+        <tr><td>F1</td><td>Fully custodial by design; the terms let the pool withhold, nullify, claw back, set off and forfeit balances, and cap liability at six months of fees</td><td><span class="au-r high">High</span></td><td>4, 5</td></tr>
+        <tr><td>F2</td><td>The contracting party is a BVI shell with no published officers, not the Prague company whose founders are public</td><td><span class="au-r high">High</span></td><td>5</td></tr>
+        <tr><td>F3</td><td>Share counts and the daily credit cannot be verified from outside; the fee input (“trimmed average”) is undefined and unpublished</td><td><span class="au-r medium">Medium</span></td><td>1, 2, 3</td></tr>
+        <tr><td>F4</td><td>Reserve-fund size, policy and solvency are undisclosed</td><td><span class="au-r medium">Medium</span></td><td>4</td></tr>
+        <tr><td>F5</td><td>SOC 1/2 Type 2 reports exist but the published scope does not name the pool’s reward or payout systems; reports are not offered to miners</td><td><span class="au-r medium">Medium</span></td><td>3, 4</td></tr>
+        <tr><td>F6</td><td>Pool-built templates (Stratum V2 transport only), so the pool alone decides which work counts</td><td><span class="au-r low">Low</span></td><td>1</td></tr>
+        <tr><td>F7</td><td>Unsubstantiated “stolen block” complaint; no verified payout incident found in 15 years</td><td><span class="au-r low">Low</span></td><td>n/a</td></tr>
+        <tr><td>F8</td><td>What is done well, and verified</td><td>n/a</td><td>n/a</td></tr>
+      </tbody></table></div>
+
+    <h4>F1: Custodial by design, with broad operator rights (High)</h4>
+    <p>Every block reward goes to the pool (377,018 BTC lifetime through 1CK6KHY6…), and every miner’s earnings exist only as a ledger entry until the 09:00 UTC batch. The terms say the pool holds mined funds “in its own wallet” that is “not intended as a long-term wallet” and that funds “can be lost to attacks”; they do not say when a reward becomes the miner’s property, only when a payout counts as made. The pool may offset unpaid rewards against any claim it has against the user; for breaches that affect other miners or availability it may withhold unconfirmed rewards, nullify confirmed ones, and reclaim rewards already paid; sanctions reviews allow immediate, indefinite suspension of payouts and termination without payment after a year; deleting an account forfeits unpaid rewards, and 12 months’ inactivity allows deletion with the same effect; the pool may refuse any user’s hashrate without a reason. Liability is capped at the pool fee earned from that user in the preceding six months; for a 0%-fee Braiins OS user, that is zero. No audit, proof-of-reserves or segregation commitment appears anywhere in the terms.</p>
+    <p>In practice the float is small: the coinbase address held 9.46 BTC at the snapshot and spends daily in 51-output batches (three batches at 09:27 UTC on 23 October totalling 12.58 BTC), so for most miners the custodial window is under 24 hours. The exposure is the terms, not the balance.</p>
+
+    <h4>F2: Offshore counterparty (High)</h4>
+    <p>The operating company, its founders, its revenue and its bond financing are public; its two co-owners have run the pool since 2013. But a miner’s claim is against Braiins Mining Limited, BVI No. 2038702, under BVI law in BVI courts, and nothing published says who its directors are, what assets it holds, or how it relates to the Czech entity beyond the Czech entity being its EU data representative. The 2023 Czech press coverage of the company’s finances does not mention a BVI structure at all. For a miner, the practical question (who is on the hook if balances are not paid) has an answer that cannot be looked up.</p>
+
+    <h4>F3: The daily credit is unverifiable (Medium)</h4>
+    <p>A miner can compare their firmware’s accepted-share count with the dashboard, and can recompute the subsidy part of the formula from public difficulty. They cannot recompute the fee part: AF is a “trimmed average mining fee” of unspecified trimming, not published per day, and the FAQ describes it only as “distributed as a daily average”. They also cannot see the pool’s share-difficulty assignments, stale-share handling or slot boundaries. At current fee levels (0.3–1.5% of block value) the unverifiable component is small in bitcoin terms, but it is the component most exposed to rounding in the pool’s favour, and nothing lets an outsider detect that. The published API supports reconciling payouts to the dashboard, not the dashboard to the work.</p>
+
+    <h4>F4: Reserve fund opaque (Medium)</h4>
+    <p>FPPS solvency rests on the reserve fund described in the December 2023 transition post: surpluses in lucky periods, drawdowns in unlucky ones. Its size, where it is held, and what happens if it is exhausted are not published. With ~1.8–3.4% of network hashrate the pool finds 3–5 blocks a day, so a bad week is a material fraction of daily payouts. This is the ordinary FPPS risk that every custodial pool carries; Braiins is not worse than peers here, but it is no more transparent.</p>
+
+    <h4>F5: Attestations of undisclosed pool scope (Medium)</h4>
+    <p>Braiins passed a SOC 1 Type 2 (A-LIGN, three-month observation period, no exceptions) announced May 2024, covering “human resources, financial reporting, customer engagement, vendor management and IT security”, and a SOC 2 Type 2 announced February 2025 across all five trust criteria. These are real controls and better than most pools. But neither announcement says whether the pool’s share-accounting, reward-calculation or payout systems were in scope, names the SOC 2 auditor or observation period, or offers the reports to miners; the terms contain no audit commitment. A home miner cannot see what was tested.</p>
+
+    <h4>F6: Pool-built templates (Low)</h4>
+    <p>Braiins’ Stratum V2 is transport-only; job declaration is not a customer feature. The pool therefore constructs every block template and defines what a valid share is. This is normal for FPPS and not a payout risk, but it means the “share” being tracked is entirely the pool’s construct, unlike DATUM/TIDES pools where the miner’s own node defines the work.</p>
+
+    <h4>F7: Incident record (Low)</h4>
+    <p>No verified case of Braiins mis-paying a miner was found in press, forums or announcements. A Bitcointalk thread (Oct 2025 – Apr 2026) alleges Braiins Solo kept a block; the poster’s best share was ~4 billion against a ~150 trillion block target, Braiins and independent forum members rebutted it, and it is not credible. The pool has operated since 2010 and mined 42,177 blocks.</p>
+
+    <h4>F8: What is done well, and verified</h4>
+    <ul>
+      <li><b>Payouts happen as published.</b> On-chain, the coinbase address spends daily at ~09:27 UTC in 51-output batches, matching the stated 09:00 UTC schedule; the float left behind is single-digit BTC.</li>
+      <li>The formula is published with worked examples, slot handling for difficulty changes and halvings, and explicit fee rates; most FPPS pools publish less.</li>
+      <li>Public, identifiable operators with a 15-year record, no outside investors and audited financial reporting.</li>
+      <li>SOC 1 and SOC 2 Type 2: the only pool in this series with both.</li>
+      <li>Lightning payouts from 1 sat with no fee, which shrink both custody time and balance for small miners.</li>
+      <li>Lightning payout CSVs include preimage hashes, giving a cryptographic receipt per payout.</li>
+      <li>Encrypted Stratum V2 transport in production.</li>
+      <li>Open-source miner firmware (Braiins OS) lets a miner verify their own accepted-share counts locally.</li>
+    </ul>
+
+    <h3>Verdict: how safe is their share tracking?</h3>
+    <p><b>Operationally the most reliable pool in this series; structurally the one that asks for the most trust.</b> Braiins pays what it says it will pay, when it says it will, and has done so for fifteen years; its formula is published, its payouts are visible on-chain every morning, and its controls have been audited. But FPPS means a miner never sees their own work on the chain, the daily credit cannot be independently recomputed, the counterparty is an offshore company, and the terms give that company wide discretion over balances it holds. A TIDES miner trusts the pool’s arithmetic on each block; a Braiins miner trusts the pool’s arithmetic, its treasury and its lawyers.</p>
+    <div class="ap-table"><table>
+      <thead><tr><th>Trust point</th><th>Braiins (FPPS)</th><th>OCEAN (TIDES)</th><th>Omega (TIDES)</th><th>CONVOY (TIDES)</th></tr></thead>
+      <tbody>
+        <tr><td>1. Share acceptance</td><td>Pool-defined work; verifiable only against own firmware counter</td><td>Sound</td><td>Sound</td><td>At risk</td></tr>
+        <tr><td>2. Formula / log integrity</td><td>Subsidy part recomputable; fee part (“trimmed average”) not; SOC-attested</td><td>Unverifiable, attested</td><td>Open-source server, published window</td><td>Unverifiable</td></tr>
+        <tr><td>3. Credit / split computation</td><td>Unverifiable</td><td>Unverifiable</td><td>Verified on-chain</td><td>Mis-splits observed</td></tr>
+        <tr><td>4. Custody / solvency</td><td>100% custodial; reserve fund undisclosed; float ~9 BTC, cleared daily</td><td>Large balances below threshold</td><td>Owed blocks only</td><td>Balances below threshold</td></tr>
+        <tr><td>5. Terms and counterparty</td><td>BVI entity; set-off, clawback, forfeiture; cap = 6 months’ fees</td><td>Wyoming LLC; balances are pool’s property; $100 cap</td><td>None</td><td>Delaware corp; same as OCEAN</td></tr>
+      </tbody></table></div>
+    <p>Put plainly: if the question is “will I get the sats I was promised tomorrow at 09:00”, Braiins has the best answer of the four, a decade and a half of daily batches and no credible dispute. If the question is “can I prove I was promised the right amount”, the answer is no: the share counts, the fee average and the reserve all live inside the pool, and the audits that cover them are not shown to the people being paid. And if the question is “who do I pursue if the batch doesn’t arrive”, the answer is a company in Road Town whose officers are not published.</p>
+    <p>The reasonable posture for a miner: Braiins is a sound choice for predictable income, provided you run firmware whose accepted-share count you can read, reconcile the subsidy component of each day’s credit yourself, take Lightning payouts daily so the balance never accumulates, and treat the fee component and the reserve as what they are: undisclosed terms of a custodial product.</p>
+
+    <h3>What you can verify today, and what to ask Braiins for</h3>
+    <h4>Checks a miner can run now</h4>
+    <ul>
+      <li>Each day, compare your firmware’s accepted shares (Braiins OS exposes this locally) with the dashboard’s accepted-share count per worker; investigate any persistent gap beyond the stale rate.</li>
+      <li>Recompute the subsidy part of your credit: shares × 3.125 BTC ÷ difficulty for the UTC day, split at any difficulty change, then × 0.975 (or × 1.0 on Braiins OS); it should match the dashboard to rounding. The remainder is the fee component: note it as a percentage of the subsidy part and watch for drift against the public daily average fee on mempool.space.</li>
+      <li>Set a daily Lightning payout rule so your balance is cleared every morning; keep on-chain balances below 0.005 BTC only if you accept the 0.0001 BTC fee.</li>
+      <li>Download the payout CSV and keep the Lightning preimage hashes; they are your receipts.</li>
+      <li>Confirm on mempool.space that your on-chain payouts come from 1CK6KHY6… or 1AqTMY7k… in the daily ~09:27 UTC batch.</li>
+      <li>Read the BVI terms before scaling up: note the set-off, clawback, inactivity-forfeiture and sanctions-suspension clauses, and the six-months-of-fees liability cap.</li>
+      <li>If you are an enterprise miner, request the SOC 1 and SOC 2 Type 2 reports and check whether reward calculation and payout systems are in scope.</li>
+    </ul>
+    <h4>Requests that would change the rating</h4>
+    <div class="ap-table"><table>
+      <thead><tr><th>Ask</th><th>Resolves</th><th>Why it matters</th></tr></thead>
+      <tbody>
+        <tr><td>Publish the daily FPPS inputs: the trimmed average fee (AF), the trimming rule, and the per-slot difficulty and subsidy used, so any miner can recompute their credit from their share count</td><td>F3</td><td>Makes the published formula actually checkable</td></tr>
+        <tr><td>Publish per-account daily share counts at assigned difficulty via the API, alongside the credit</td><td>F3</td><td>Lets firmware counters be reconciled to the ledger, not just payouts to the dashboard</td></tr>
+        <tr><td>Disclose the reserve fund: size, custody arrangement, and the policy if it is exhausted</td><td>F4</td><td>FPPS solvency is the whole promise</td></tr>
+        <tr><td>Name the directors of Braiins Mining Limited and its relationship to Braiins Systems s.r.o., or contract with the Czech entity</td><td>F2</td><td>Gives miners a counterparty they can identify</td></tr>
+        <tr><td>Publish the SOC scope statements (systems, period, auditor) and offer a SOC 3 or bridge letter to all miners</td><td>F5</td><td>Makes the attestations meaningful outside enterprise NDAs</td></tr>
+        <tr><td>Amend the terms to state when a reward becomes the miner’s property and to hold balances on trust; narrow set-off and clawback to the specific breach</td><td>F1</td><td>Converts an IOU with operator discretion into a protected claim</td></tr>
+        <tr><td>Offer job declaration on Stratum V2 so miners can build templates</td><td>F6</td><td>Lets the miner, not the pool, define the work being tracked</td></tr>
+      </tbody></table></div>
+
+    <h3>Sources</h3>
+    <p class="ap-src">All opened on 23 October 2026.</p>
+    <h4>Braiins</h4>
+    <ul class="ap-srcl"><li>braiins.com/pool and braiins.com (SOC badges, stats)</li><li>Terms and Conditions: Braiins Mining Limited, 11 Dec 2023</li><li>Braiins Pool Privacy Policy and General Terms and Conditions (software), 14 Oct 2024</li><li>Rewards and Payouts: FPPS specification and Rewards FAQ</li><li>Goodbye luck, hello consistency: FPPS transition, 29 Nov 2023</li><li>SOC 1 Type 2 announcement, 29 May 2024 and SOC 2 Type 2 announcement, 26 Feb 2025</li><li>Braiins acquires remaining stake in Braiins Pool, 29 Dec 2021</li><li>Lightning payouts public release, 19 Apr 2024 (No BS Bitcoin)</li></ul>
+    <h4>On-chain (mempool.space)</h4>
+    <ul class="ap-srcl"><li>Braiins Pool statistics</li><li>Coinbases of blocks 972545, 972676 and 972731 (single output to 1CK6KHY6MHgYvmRQ4PAafKYDrg1ejbH1cE plus witness commitment)</li><li>Address 1CK6KHY6MHgYvmRQ4PAafKYDrg1ejbH1cE: 52,028 txs, 377,018 BTC received, 9.46 BTC balance; payout batches b2f554c0…, 8022336b…, 312621e1… (23 Oct 09:27 UTC), 90f621a8… (22 Oct), f481673e… (21 Oct)</li></ul>
+    <h4>Context</h4>
+    <ul class="ap-srcl"><li>CzechCrunch: Braiins bond issue and ownership, 8 Feb 2023</li><li>D-Central: Stratum V2 deployment tracker, reviewed 13 Aug 2026</li><li>Coin Web Mining: Braiins Pool review, 24 May 2026 (reseller-authored)</li><li>Bitcointalk: “Braiins Pool steals blocks” thread, Oct 2025–Apr 2026</li><li>Companion assessments: CONVOY (22 Oct 2026), OCEAN (23 Oct 2026), Omega Pool (23 Oct 2026)</li></ul>
   </article>
 </section>
 <!-- DATUM Verified: where a visitor can join the community (the link of the blue DATUM/TIDES blocks on How to read the blocks) -->
@@ -4993,9 +5144,9 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
 
   function showView(v) {
     if (v === 'learn-blocks') v = 'blocks';
-    view = ['calc', 'poolcalc', 'blocks', 'learn', 'about', 'verified', 'convoyaudit', 'oceanaudit', 'omegaaudit', 'pool', 'pools', 'xmrsplit', 'solomine'].includes(v) ? v : 'dashboard';
+    view = ['calc', 'poolcalc', 'blocks', 'learn', 'about', 'verified', 'convoyaudit', 'oceanaudit', 'omegaaudit', 'braiinsaudit', 'pool', 'pools', 'xmrsplit', 'solomine'].includes(v) ? v : 'dashboard';
     ['asic', 'cpu', 'dashboard', 'settings', 'fleet'].forEach((k) => { $('view-' + k).hidden = view !== k; $('tab-' + k).classList.toggle('on', view === k); });
-    $('chain-area').hidden = view === 'learn' || view === 'blocks' || view === 'about' || view === 'verified' || view === 'convoyaudit' || view === 'oceanaudit' || view === 'omegaaudit';            // the proof-of-work bar stands on the mempool and calculator pages
+    $('chain-area').hidden = view === 'learn' || view === 'blocks' || view === 'about' || view === 'verified' || view === 'convoyaudit' || view === 'oceanaudit' || view === 'omegaaudit' || view === 'braiinsaudit';            // the proof-of-work bar stands on the mempool and calculator pages
     document.querySelector('.strip').hidden = view !== 'dashboard';
     document.getElementById('learn').hidden = view !== 'learn';
     document.getElementById('blocks-page').hidden = view !== 'blocks';
@@ -5004,7 +5155,8 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
     document.getElementById('audit-page').hidden = view !== 'convoyaudit';
     document.getElementById('ocean-audit-page').hidden = view !== 'oceanaudit';
     document.getElementById('omega-audit-page').hidden = view !== 'omegaaudit';
-    if (view === 'learn' || view === 'blocks' || view === 'verified' || view === 'convoyaudit' || view === 'oceanaudit' || view === 'omegaaudit') { if (window.learnBuildMinis) window.learnBuildMinis(); window.scrollTo(0, 0); }
+    document.getElementById('braiins-audit-page').hidden = view !== 'braiinsaudit';
+    if (view === 'learn' || view === 'blocks' || view === 'verified' || view === 'convoyaudit' || view === 'oceanaudit' || view === 'omegaaudit' || view === 'braiinsaudit') { if (window.learnBuildMinis) window.learnBuildMinis(); window.scrollTo(0, 0); }
     for (const [t, v] of [['tab-dashboard', 'dashboard'], ['tab-about', 'about'], ['tab-calc', 'calc'], ['tab-learn', 'learn']]) $(t).classList.toggle('on', view === v || false);
     $('tab-dashboard').classList.toggle('on', view === 'dashboard' || view === 'pool' || view === 'pools' || view === 'xmrsplit' || view === 'solomine');
     if (typeof renderMiningStats === 'function') renderMiningStats();
@@ -6460,6 +6612,7 @@ window.__coins = COIN_LOGOS;
     { const au = $('pool-audit'); if (au) au.hidden = !(netId === 'blake2b' && name.toLowerCase().replace(/[^a-z0-9]/g, '') === 'convoy'); }   // the security audit of CONVOY (22 October 2026)
     { const au = $('pool-audit-ocean'); if (au) au.hidden = !(netId === 'sha256' && name.toLowerCase().replace(/[^a-z0-9]/g, '') === 'ocean'); }   // the security audit of OCEAN (23 October 2026)
     { const au = $('pool-audit-omega'); if (au) au.hidden = !(netId === 'blake2b' && /^omega/.test(name.toLowerCase().replace(/[^a-z0-9]/g, ''))); }   // the security audit of Omega Pool (23 October 2026)
+    { const au = $('pool-audit-braiins'); if (au) au.hidden = !(netId === 'sha256' && name.toLowerCase().replace(/[^a-z0-9]/g, '') === 'braiinspool'); }   // the security assessment of Braiins Pool (23 October 2026)
     if (poolQFor !== netId + '|' + name.toLowerCase()) { poolQFor = netId + '|' + name.toLowerCase(); poolQ = ''; $('pool-filter').value = ''; }   // a pool opened anew starts without a search
     renderPoolBlocks(name);
   }
