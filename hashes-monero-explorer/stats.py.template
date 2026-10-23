@@ -637,10 +637,8 @@ def tx_page(txid):
     outs = ("<table><tr><th>#</th><th>Stealth address</th><th class=r>Amount</th><th class=r>Output index</th></tr>" + "".join(
         "<tr><td class=mono>" + str(n) + "</td><td class='mono wrap'>" + esc(key_of(o)) + "</td><td class=r>" + (xmr(int(o["amount"])) + " XMR" if int(o.get("amount") or 0) else "<span class=muted>hidden</span>") + "</td><td class=r>"
         + (("{:,}".format(indices[n])) if n < len(indices) else "") + "</td></tr>" for n, o in enumerate(vout)) + "</table>")
-    more = ("<section class=card><h2>Decode outputs or prove sending</h2><p class=muted>Check which outputs belong to a Monero address and view key, or prove a payment. The calculation runs on this server, so the address and view key are sent to it.</p>"
-            "<p><a href='/tx/" + esc(txid.lower()) + "?classic=1'>Open the classic explorer page for this transaction</a></p></section>")
     body = (head + "<div class=tiles>" + tl + "</div><div class=groups><section class=card><h2>Details</h2><dl>" + "".join("<dt>" + k + "</dt><dd>" + v + "</dd>" for k, v in details) + "</dl></section></div>"
-            "<section class=card><h2>" + ("Input" if coinbase else "Inputs (" + str(len(vin)) + ")") + "</h2>" + ins + "</section><section class=card><h2>Outputs (" + str(len(vout)) + ")</h2>" + outs + "</section>" + more)
+            "<section class=card><h2>" + ("Input" if coinbase else "Inputs (" + str(len(vin)) + ")") + "</h2>" + ins + "</section><section class=card><h2>Outputs (" + str(len(vout)) + ")</h2>" + outs + "</section>")
     return page("Transaction " + txid[:12], body)
 
 
