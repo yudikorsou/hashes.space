@@ -458,11 +458,8 @@ export class NetworkBarComponent {
     this.fillFromOs();
     if (n) {
       const host = h.hostname ?? h.ip;
-      const btc = algo === 'sha256' || algo === 'blake2b';
       this.patch({
         rpcUrl: `http://${host}:${n.port}`,
-        electrumHost: btc && h.electrum ? host : '',
-        electrumPort: btc && h.electrum ? '50001' : '',
       });
     }
   }
@@ -479,9 +476,6 @@ export class NetworkBarComponent {
       ...x,
       rpcUrl: port ? `http://${server}:${port}` : '',
       rpcUser: x.rpcUser || NODE_OS[f.os].rpcUser,
-      electrumHost: f.algo === 'sha256' || f.algo === 'blake2b' ? server : x.electrumHost,
-      electrumPort: f.algo === 'sha256' || f.algo === 'blake2b' ? '50001' : x.electrumPort,
-      electrumTls: f.algo === 'sha256' || f.algo === 'blake2b' ? false : x.electrumTls,
     }));
   }
 
@@ -542,6 +536,7 @@ export class NetworkBarComponent {
       const r = await this.api.connectOwnNode(cfg);
       this.result.set({ ok: true, text: `Connected. ${r.message}` });
       this.socket.setNetwork('own' as NetworkId);
+      setTimeout(() => this.dlg.nativeElement.close(), 900);
     } catch (e) {
       this.result.set({ ok: false, text: (e as Error).message });
     } finally {
