@@ -31,7 +31,7 @@ interface OwnForm {
 /**
  * The PoW network: which proof-of-work blockchain the page shows.
  *   the networks in the backend's networks.json (e.g. Scrypt → Litecoin from litecoinspace.org,
- *   BLAKE2b → Bitcoin BLAKE2b from btcb2.hashes.space)
+ *   Blake2b → Bitcoin Blake2b from btcb2.hashes.space)
  *   Your node → the account's own node and/or Electrum server, for any hash function
  */
 @Component({
@@ -250,7 +250,7 @@ interface OwnForm {
       }
       /* a colour per hash function; any other one gets the neutral badge above */
       .algo.sha256 { color: #1a1206; background: #f7931a; } /* Bitcoin orange */
-      .algo.blake2b { color: #1a1406; background: #e2b33c; } /* Bitcoin BLAKE2b gold */
+      .algo.blake2b { color: #1a1406; background: #e2b33c; } /* Bitcoin Blake2b gold */
       .net-id { display: inline-flex; align-items: center; gap: 10px; }
       .coin { width: 26px; height: 26px; flex: 0 0 auto; border-radius: 50%; }
       .algo.scrypt { color: #0b1530; background: #bfc8dc; } /* Litecoin silver */

@@ -206,7 +206,7 @@ export interface Tenant {
   apiKey: string; // used by firmware/agents to push telemetry & by dashboards to log in
   accentColor: string;
   logoUrl?: string;
-  /** your BLAKE2b node's stratum address, offered as "Use my node" on the settings page */
+  /** your Blake2b node's stratum address, offered as "Use my node" on the settings page */
   stratumUrl?: string;
   /**
    * your node's stratum address per hash function, e.g.

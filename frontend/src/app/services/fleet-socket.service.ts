@@ -13,7 +13,7 @@ export type ConnectionState = 'connecting' | 'live' | 'offline' | 'unauthorised'
  * not-submitting / not-hashing); this service only exposes it.
  *
  * The page shows one of the backend's networks (networks.json: any proof-of-work
- * hash function, e.g. SHA-256, Scrypt, BLAKE2b) or the account's own node.
+ * hash function, e.g. SHA-256, Scrypt, Blake2b) or the account's own node.
  *
  * The last IP and stream are remembered in the browser for the next visit.
  *

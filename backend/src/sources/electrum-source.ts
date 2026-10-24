@@ -208,7 +208,7 @@ export class ElectrumSource extends ChainSource {
   private blockFromHeader(height: number, hex: string): ChainBlock {
     const header = Buffer.from(hex, 'hex');
     const timestamp = header.length >= 72 ? header.readUInt32LE(68) : Math.floor(Date.now() / 1000);
-    // the BLAKE2b block hash isn't derived here; the height identifies the block
+    // the Blake2b block hash isn't derived here; the height identifies the block
     const hash = `height-${height}`;
     return { height, hash, timestamp, txCount: 0, size: 0, weight: 0, medianFee: 0, feeRange: [0, 0], totalFees: 0, partial: true };
   }

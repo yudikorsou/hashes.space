@@ -4,7 +4,7 @@ import path from 'path';
 /**
  * The proof-of-work networks this dashboard can show, from networks.json (NETWORKS_FILE).
  *
- * hashes.space works with any proof-of-work hash function: SHA-256, Scrypt, BLAKE2b,
+ * hashes.space works with any proof-of-work hash function: SHA-256, Scrypt, Blake2b,
  * kHeavyHash, Equihash, RandomX, … Each network says which hash function (algo) it is
  * validated with, which blockchain it is and where its blocks come from:
  *   mempool    a mempool-style WebSocket (litecoinspace.org, the hashes.space explorers, your own mempool)
@@ -34,7 +34,7 @@ export interface NetworkConfig {
   sourceLabel?: string;
   /**
    * DATUM Compatible: blocks from these pools get an orange glow and a "DATUM Compatible" notice (pools that
-   * accept miners with their own DATUM Gateway), e.g. ["OCEAN"] on Bitcoin SHA-256, ["CONVOY"] on Bitcoin BLAKE2b.
+   * accept miners with their own DATUM Gateway), e.g. ["OCEAN"] on Bitcoin SHA-256, ["CONVOY"] on Bitcoin Blake2b.
    */
   datumPools?: string[];
   /**
@@ -60,14 +60,14 @@ export interface NetworkConfig {
 }
 
 const BUILT_IN: NetworkConfig[] = [
-  { id: 'blake2b', algo: 'blake2b', label: 'BLAKE2b', chain: 'Bitcoin BLAKE2b', ticker: 'BTCB2', source: 'mempool', wsUrl: 'wss://btcb2.hashes.space/api/v1/ws', sourceLabel: 'btcb2.hashes.space', explorer: 'https://btcb2.hashes.space/block/', datumPools: ['CONVOY'] },
+  { id: 'blake2b', algo: 'blake2b', label: 'Blake2b', chain: 'Bitcoin Blake2b', ticker: 'BTCB2', source: 'mempool', wsUrl: 'wss://btcb2.hashes.space/api/v1/ws', sourceLabel: 'btcb2.hashes.space', explorer: 'https://btcb2.hashes.space/block/', datumPools: ['CONVOY'] },
 ];
 
 /** labels for hash functions without a network in networks.json (a miner can still be set to them) */
 const KNOWN_ALGOS: Record<string, string> = {
   sha256: 'SHA-256',
   scrypt: 'Scrypt',
-  blake2b: 'BLAKE2b',
+  blake2b: 'Blake2b',
   kheavyhash: 'kHeavyHash',
   equihash: 'Equihash',
   randomx: 'RandomX',
@@ -84,7 +84,7 @@ function load(): NetworkConfig[] {
   try {
     list = JSON.parse(fs.readFileSync(file, 'utf8'));
   } catch (e) {
-    if (fs.existsSync(file)) console.warn(`[networks] could not read ${file}: ${(e as Error).message}. Using Bitcoin BLAKE2b only.`);
+    if (fs.existsSync(file)) console.warn(`[networks] could not read ${file}: ${(e as Error).message}. Using Bitcoin Blake2b only.`);
     return BUILT_IN;
   }
   const seen = new Set<string>();

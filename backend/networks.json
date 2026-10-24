@@ -2,8 +2,8 @@
   {
     "id": "blake2b",
     "algo": "blake2b",
-    "label": "BLAKE2b",
-    "chain": "Bitcoin BLAKE2b",
+    "label": "Blake2b",
+    "chain": "Bitcoin Blake2b",
     "ticker": "BTCB2",
     "source": "mempool",
     "wsUrl": "wss://btcb2.hashes.space/api/v1/ws",

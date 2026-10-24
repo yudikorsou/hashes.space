@@ -54,8 +54,8 @@ function demoHistory(ths: number, mode: SimMode, index: number): (t: number) => 
 
 /**
  * Demo miners, each on its own IP address and hash function: [IP, model, nominal TH/s, mode, hash function].
- *   192.168.1.103  Goldshell SC Box II   1.4 TH/s   BLAKE2b   not hashing (powered on, no pool set up)
- *   192.168.1.104  Goldshell SC Pro      11 TH/s    BLAKE2b   connected and hashing
+ *   192.168.1.103  Goldshell SC Box II   1.4 TH/s   Blake2b   not hashing (powered on, no pool set up)
+ *   192.168.1.104  Goldshell SC Pro      11 TH/s    Blake2b   connected and hashing
  *   192.168.1.105  AMD Ryzen 9 7950X     22 kH/s    RandomX   connected and hashing (XMRig, 32 threads on 16 cores)
  *   192.168.1.106  Raspberry Pi 5        600 H/s    RandomX   hashing, not submitting shares (XMRig, 4 cores, wrong port)
  *   192.168.1.107  6× RTX 3070           ~168 MH/s  KawPoW    connected and hashing (T-Rex, Ravencoin)
