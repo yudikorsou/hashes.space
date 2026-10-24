@@ -624,7 +624,7 @@ async def web(r, w):
                     raise ValueError('prev')
                 if prev.lower() == (latest['prev'] or '').lower():
                     # the block being hashed has no download: its page is a live view; a block is downloadable once it has been mined
-                    w.write(b'HTTP/1.1 409 Conflict\r\nContent-Type: application/json\r\nContent-Length: 63\r\nConnection: close\r\n\r\n{"error":"The block being hashed can be downloaded once mined."}')
+                    w.write(b'HTTP/1.1 409 Conflict\r\nContent-Type: application/json\r\nContent-Length: 64\r\nConnection: close\r\n\r\n{"error":"The block being hashed can be downloaded once mined."}')
                     await w.drain()
                     return
                 anon = True    # open to the dashboard without a login: a worker (a payout address) is cut to its last 6 characters
