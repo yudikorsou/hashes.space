@@ -808,8 +808,8 @@
     <span class="sr-only">hashes.space</span>
   </div>
   <nav class="tabs" aria-label="Main">
-    <a href="#cpu" id="tab-cpu">Find CPUs</a>
-    <a href="#gpu" id="tab-gpu">Find GPUs</a>
+    <!-- hidden for now, still in the code: <a href="#cpu" id="tab-cpu">Find CPUs</a> -->
+    <!-- hidden for now, still in the code: <a href="#gpu" id="tab-gpu">Find GPUs</a> -->
     <a href="#asic" id="tab-asic">Find ASIC</a>
     <a href="#fleet" id="tab-fleet">Fleet</a>
     <a href="#dashboard" id="tab-dashboard">Mempool</a>
@@ -3428,7 +3428,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
 
   function showView(v) {
     view = ['asic', 'cpu', 'gpu', 'settings', 'dashboard', 'fleet'].includes(v) ? v : 'asic';
-    ['asic', 'cpu', 'gpu', 'dashboard', 'settings', 'fleet'].forEach((k) => { $('view-' + k).hidden = view !== k; $('tab-' + k).classList.toggle('on', view === k); });
+    ['asic', 'cpu', 'gpu', 'dashboard', 'settings', 'fleet'].forEach((k) => { $('view-' + k).hidden = view !== k; $('tab-' + k)?.classList.toggle('on', view === k); });
     $('chain-area').hidden = !(view === 'dashboard' || view === 'fleet');
     if (view === 'asic' || view === 'cpu' || view === 'gpu') { if (!scan) runScan(); else renderAsic(); renderFleet(); }
     else if (view === 'fleet') { renderProjected(); renderMined(false); renderFleetDash(true); }
