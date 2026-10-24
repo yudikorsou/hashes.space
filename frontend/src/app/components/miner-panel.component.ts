@@ -43,10 +43,12 @@ import { STATUS_LABEL } from '../lib/status';
             <h2>{{ miner().name }}</h2>
             @if (miner().gpu; as g) {
               <p><span class="ip">{{ miner().host }}</span> · <b class="cores">{{ g.cards.length }} {{ g.cards.length === 1 ? 'GPU' : 'GPUs' }}</b> · {{ miner().model }} · {{ g.software }}</p>
-            } @else if (miner().cpu; as c) {
-              <p><span class="ip">{{ miner().host }}</span> · <b class="cores">{{ coresLine(c) }}</b> · {{ c.brand }}</p>
             } @else {
-              <p><span class="ip">{{ miner().host }}</span> · {{ miner().model }}</p>
+              @if (miner().cpu; as c) {
+                <p><span class="ip">{{ miner().host }}</span> · <b class="cores">{{ coresLine(c) }}</b> · {{ c.brand }}</p>
+              } @else {
+                <p><span class="ip">{{ miner().host }}</span> · {{ miner().model }}</p>
+              }
             }
           </div>
           @if (miner().status === 'not-hashing') {
@@ -64,12 +66,14 @@ import { STATUS_LABEL } from '../lib/status';
           @if (miner().gpu; as g) {
             <div><dt>Hottest card</dt><dd>{{ miner().temperatureC ? miner().temperatureC + ' °C' : '–' }}</dd></div>
             <div><dt>Power</dt><dd>{{ totalPower(g.cards) }}</dd></div>
-          } @else if (miner().cpu; as c) {
-            <div><dt>Mining threads</dt><dd>{{ c.miningThreads }} <small>of {{ c.threads }}</small></dd></div>
-            <div><dt>Per thread</dt><dd>{{ perThread(c) }}</dd></div>
           } @else {
-            <div><dt>Chip temp</dt><dd>{{ miner().temperatureC ? miner().temperatureC + ' °C' : '–' }}</dd></div>
-            <div><dt>Fan</dt><dd>{{ miner().fanRpm ? (miner().fanRpm | number) + ' rpm' : '–' }}</dd></div>
+            @if (miner().cpu; as c) {
+              <div><dt>Mining threads</dt><dd>{{ c.miningThreads }} <small>of {{ c.threads }}</small></dd></div>
+              <div><dt>Per thread</dt><dd>{{ perThread(c) }}</dd></div>
+            } @else {
+              <div><dt>Chip temp</dt><dd>{{ miner().temperatureC ? miner().temperatureC + ' °C' : '–' }}</dd></div>
+              <div><dt>Fan</dt><dd>{{ miner().fanRpm ? (miner().fanRpm | number) + ' rpm' : '–' }}</dd></div>
+            }
           }
           <div><dt>Shares to your node</dt><dd>{{ miner().sharesAccepted | number }} <small>/ {{ miner().sharesRejected }} rej</small></dd></div>
           <div><dt>Last share</dt><dd>{{ lastShare() }}</dd></div>
