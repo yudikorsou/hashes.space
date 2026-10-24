@@ -50,6 +50,7 @@ import { CpuInfo, GpuInfo, MinerStatus, cpuLine, gpuLine, minerKind } from '../m
         <p class="meta" role="status">
           @if (scanning() && !result()) {
             Scanning your local network…
+            <span class="scanbar" role="progressbar" aria-label="Scanning your local network" aria-busy="true"><i></i></span>
           } @else {
             @if (error(); as e) {
               <span class="err">{{ e }}</span>
@@ -271,6 +272,11 @@ import { CpuInfo, GpuInfo, MinerStatus, cpuLine, gpuLine, minerKind } from '../m
   `,
   styles: [
     `
+      .scanbar { display: block; width: min(420px, 100%); height: 6px; margin-top: 10px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 22%, transparent); overflow: hidden; }
+      .scanbar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--accent, #1bd8f4), #8ff0ff, var(--accent, #1bd8f4)); background-size: 200% 100%; animation: scanfill 14s cubic-bezier(.1,.6,.2,1) forwards, scanshine 1.2s linear infinite; }
+      @keyframes scanfill { to { width: 92%; } }
+      @keyframes scanshine { to { background-position: -200% 0; } }
+      @media (prefers-reduced-motion: reduce) { .scanbar i { animation: scanfill 14s linear forwards; } }
       .fleet-hint { margin: 0; color: var(--muted); font-size: 13.5px; }
       .fleet-hint a { color: var(--link); }
       .cores { color: var(--text); font-weight: 600; }
