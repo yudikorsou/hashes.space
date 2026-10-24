@@ -20,7 +20,8 @@ export interface HomeServer {
 /** the usual ports of the node apps on a home server */
 const NODE_PORTS: { algo: string; port: number; label: string }[] = [
   { algo: 'sha256', port: 8332, label: 'Bitcoin node (Core or Knots)' },
-  { algo: 'scrypt', port: 9332, label: 'Litecoin node' },
+  { algo: 'scrypt', port: 22555, label: 'Dogecoin node' },
+  { algo: 'scrypt', port: 9332, label: 'Scrypt node (Dogecoin or Litecoin)' },
   { algo: 'kawpow', port: 8766, label: 'Ravencoin node' },
   { algo: 'etchash', port: 8545, label: 'Ethereum Classic node' },
 ];
