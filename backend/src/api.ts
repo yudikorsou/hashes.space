@@ -44,6 +44,7 @@ export type ScanFor = (tenantId: string, refresh: boolean) => Promise<ScanResult
  *  POST /api/v1/miners             register miners  [{id,name,model,host,port,nominalThs}]
  *  POST /api/v1/telemetry          firmware push    {minerId, poolUrl, hashrateThs, fanRpm, temperatureC, ...}
  *  POST /api/v1/shares             share push       {minerId, difficulty, hash?, accepted?} | [...]
+ *  POST /api/v1/share-hashes       real share hashes from a stratum relay {minerId, hashes:[64 hex]}: used for the bits of the share animation
  *  POST /api/v1/miners/:id/setup-login   {username, newPassword, confirmPassword} → {token, expiresAt}: first login of a miner that has none (account key only)
  *  POST /api/v1/miners/:id/login   {username, password} → {token, expiresAt} (a session for this one miner)
  *  POST /api/v1/miners/:id/logout  end this session
@@ -216,6 +217,14 @@ export function createRequestHandler(registry: MinerRegistry, hub: ChainHub, sta
             return telemetry(res, registry, tenant, await body(req));
           case 'POST /shares':
             return json(res, 200, { recorded: recordShares(registry, tenant, await body(req)) });
+          case 'POST /share-hashes': {
+            // real hashes of accepted shares, from a stratum relay: they replace the generated bits of the share animation
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const b: any = await body(req);
+            const m = registry.get(b?.minerId);
+            if (!m || m.tenantId !== tenant.id) return json(res, 404, { error: 'miner not found' });
+            return json(res, 200, { queued: registry.pushRealHashes(m.id, Array.isArray(b.hashes) ? b.hashes.map(String) : []) });
+          }
         }
         return json(res, 404, { error: 'not found' });
       }

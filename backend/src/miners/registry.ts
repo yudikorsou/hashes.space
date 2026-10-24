@@ -67,6 +67,8 @@ export class MinerRegistry extends EventEmitter {
   private fleets = new Map<string, { name: string; ids: string[] }>();
   /** accepted / rejected verdicts of each miner's latest shares */
   private verdicts = new Map<string, { ts: number; accepted: boolean }[]>();
+  /** real share hashes from a stratum relay, waiting for the share they belong to (the cgminer poller learns of a share a moment later) */
+  private realHashes = new Map<string, { hash: string; ts: number }[]>();
   /** hashrate over time, for the Hashrate health chart */
   readonly history = new HashrateHistory();
   /** each miner's login (username + password) and sessions */
@@ -356,6 +358,24 @@ export class MinerRegistry extends EventEmitter {
   }
 
   /** Record one submitted share (from firmware push, pool log, poller or simulator). */
+  /** a stratum relay reports the real hash of shares the pool accepted */
+  pushRealHashes(minerId: string, hashes: string[]): number {
+    const now = Date.now();
+    const q = (this.realHashes.get(minerId) ?? []).filter((x) => now - x.ts < 60_000);
+    for (const h of hashes) if (/^[0-9a-f]{64}$/i.test(h)) q.push({ hash: h.toLowerCase(), ts: now });
+    while (q.length > 200) q.shift();
+    this.realHashes.set(minerId, q);
+    return q.length;
+  }
+
+  private takeRealHash(minerId: string): string | undefined {
+    const q = this.realHashes.get(minerId);
+    if (!q?.length) return undefined;
+    const now = Date.now();
+    while (q.length && now - q[0].ts > 60_000) q.shift();
+    return q.shift()?.hash;
+  }
+
   recordShare(minerId: string, difficulty: number, opts: { hash?: string; accepted?: boolean; ts?: number; credit?: number } = {}): void {
     const m = this.miners.get(minerId);
     if (!m) return;
@@ -379,7 +399,7 @@ export class MinerRegistry extends EventEmitter {
       minerId,
       tenantId: m.tenantId,
       difficulty,
-      hash: opts.hash ?? synthesiseShareHash(difficulty),
+      hash: opts.hash ?? this.takeRealHash(minerId) ?? synthesiseShareHash(difficulty),
       accepted,
       ts,
     };
