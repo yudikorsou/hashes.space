@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """hashes.space pages, served from your own Umbrel.
 
-Serves the Find Mempool page and the fleet dashboard demo, and computes Monero mining statistics
+Serves the Find Mempool page and computes Monero mining statistics
 straight from the Monero Node app on this Umbrel, in mempool's shape, so the page's
 "Global hashrate" and "Mining pools" sections work for Monero too:
 
@@ -43,7 +43,6 @@ SITE = os.environ.get("PAGES_DIR", "/tmp/pages")     # what is served: the newes
 # in use whenever the repository cannot be reached, so the site keeps serving, with no restarts.
 PAGES = {
     "index.html": "https://raw.githubusercontent.com/yudikorsou/blockexplorer/main/demo/mempool.html",
-    "demo.html": "https://raw.githubusercontent.com/yudikorsou/blockexplorer/main/demo/hashes-space-live-demo.html",
 }
 
 NODE = os.environ.get("MONERO_HOST", "")
@@ -62,7 +61,6 @@ BLOCKS_PER_DAY = DAY // BLOCK_SECONDS
 # When a page changes, its hash is updated here in the same release.
 PAGE_SHA256 = {
     "index.html": "5438fa1834ebb045dd57d075e7d3bbe415f13b74327253fdc778407ed29cf9c1",
-    "demo.html": "4a27b41097d6d852a2078e112a58e073d5cffc01bf7b1de009246cf0d356c79f",
 }
 
 

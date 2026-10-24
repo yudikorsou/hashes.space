@@ -36,5 +36,4 @@ services:
     volumes:
       - ${APP_DATA_DIR}/site.py:/app/site.py:ro
       - ${APP_DATA_DIR}/mempool.html:/site/index.html:ro
-      - ${APP_DATA_DIR}/demo.html:/site/demo.html:ro
     command: ["python3", "-u", "/app/site.py"]

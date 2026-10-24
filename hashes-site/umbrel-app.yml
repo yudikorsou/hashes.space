@@ -2,13 +2,12 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.213"
+version: "1.9.214"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/blockexplorer/main/hashes-site/icon.png
 description: >-
   Serves the hashes.space pages straight from your Umbrel: the Find Mempool page, where you watch
-  blocks and the mempool of Bitcoin SHA-256, Bitcoin BLAKE2b, Monero and Dogecoin side by side, and
-  the fleet dashboard demo.
+  blocks and the mempool of Bitcoin SHA-256, Bitcoin BLAKE2b, Monero and Dogecoin side by side.
 
 
   Published on the internet (for example with the Cloudflare Tunnel app), the page streams blocks
@@ -35,6 +34,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/blockexplorer
 releaseNotes: >-
+  The fleet dashboard demo page is no longer part of this app.
   The pages now load from the new public repository (yudikorsou/blockexplorer).
   The fan logo is now the icon in the browser tab.
   How to read (Bitcoin BLAKE2b): the blue DATUM/TIDES block now says Pool architecture: hybrid.
