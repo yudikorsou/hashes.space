@@ -1,10 +1,12 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, ViewEncapsulation, computed, inject, input, signal, untracked } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, ViewEncapsulation, computed, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { DecimalPipe } from '@angular/common';
 import { Subscription } from 'rxjs';
 import { ChainState, ChainBlock, ProjectedBlock } from '../models';
 import { FleetSocketService } from '../services/fleet-socket.service';
-import { BLOCK_COLORS, feeColor, formatAgo } from '../lib/format';
+import { BLOCK_COLORS, feeColor, formatAgo, formatHashrate } from '../lib/format';
+
+type StageView = 'fee' | 'pkg' | 'asm' | 'cand';
 
 /**
  * Blockchain strip: what happens inside your miners (left) | the blockchain they build (right).
@@ -54,22 +56,22 @@ const BA_REJ = { t: 4000, pick: 300, check: 700 };
       <h3 class="strip-head right">The Blockchain</h3>
 
       <div class="half projected">
-        <div class="block-wrap fee-priority">
+        <div role="button" tabindex="0" (click)="open('fee')" (keydown.enter)="open('fee')" title="Click to see what your node and miner are doing here" class="clickable block-wrap fee-priority">
           <div class="above"></div>
           <div class="stage" [innerHTML]="feeHtml()"></div>
           <div class="below"><span class="datum-badge plain">Fee Auction</span></div>
         </div>
-        <div class="block-wrap fee-priority">
+        <div role="button" tabindex="0" (click)="open('pkg')" (keydown.enter)="open('pkg')" title="Click to see what your node and miner are doing here" class="clickable block-wrap fee-priority">
           <div class="above"></div>
           <div class="stage" [innerHTML]="packageHtml()"></div>
           <div class="below"><span class="datum-badge plain">Create new block</span></div>
         </div>
-        <div class="block-wrap">
+        <div role="button" tabindex="0" (click)="open('asm')" (keydown.enter)="open('asm')" title="Click to see what your node and miner are doing here" class="clickable block-wrap">
           <div class="above"></div>
           <div class="stage" [innerHTML]="assemblyHtml()"></div>
           <div class="below"><span class="datum-badge plain">Block assembly</span></div>
         </div>
-        <div class="block-wrap mining">
+        <div role="button" tabindex="0" (click)="open('cand')" (keydown.enter)="open('cand')" title="Click to see what your node and miner are doing here" class="clickable block-wrap mining">
           <div class="above">Hashing now on {{ nextHeight() | number: '1.0-0' }}</div>
           <div class="stage" [innerHTML]="candidateHtml()"></div>
           <div class="below">
@@ -131,6 +133,87 @@ const BA_REJ = { t: 4000, pick: 300, check: 700 };
           </a>
         }
       </div>
+
+      <dialog #dlg class="stage-dlg" aria-labelledby="stage-title" (click)="backdrop($event)">
+        <div class="sd-box">
+          <button type="button" class="sd-x" aria-label="Close" (click)="dlg.close()">×</button>
+          <p class="sd-src">{{ chain()?.source ?? 'Your node' }} · {{ minerLine() }}</p>
+          @switch (view()) {
+            @case ('fee') {
+              <h2 id="stage-title">Fee Auction</h2>
+              <p class="sd-lead">Everyone waiting to be confirmed bids with a fee rate. Your node sorts the {{ fmtN(totalWaiting()) }} unconfirmed transactions it holds by fee rate and cuts them into the blocks below. The block your miner is hashing takes the top.</p>
+              <div class="sd-table" role="table">
+                <div class="sd-row sd-h" role="row"><span>Block</span><span>Fee rate</span><span>Range ({{ unit() }})</span><span>Txs</span><span>Fees</span></div>
+                @for (b of chain()?.projected ?? []; track b.index) {
+                  <div class="sd-row" role="row">
+                    <span>{{ b.index === 0 ? 'Hashing now' : '+' + b.index }}</span>
+                    <span><i class="sd-dot" [style.background]="fee(b.medianFee)"></i>~{{ b.medianFee | number: '1.0-0' }}</span>
+                    <span>{{ b.feeRange[0] | number: '1.0-0' }} → {{ b.feeRange[b.feeRange.length - 1] | number: '1.0-0' }}</span>
+                    <span>{{ b.nTx | number }}</span>
+                    <span>{{ btc(b.totalFees) }}</span>
+                  </div>
+                }
+              </div>
+              @if (chain()?.projected?.[0]; as b0) {
+                <p class="sd-note">To get into the block your miner is hashing, a transaction must pay at least <b>{{ b0.feeRange[0] | number: '1.0-0' }} {{ unit() }}</b>.</p>
+              }
+            }
+            @case ('pkg') {
+              <h2 id="stage-title">Create new block</h2>
+              <p class="sd-lead">Your node ranks transactions by the fee rate of the whole package (a transaction together with the unconfirmed parents it needs) and fills the block with the best packages first. This is the block your miner is hashing now.</p>
+              @if (chain()?.projected?.[0]; as b0) {
+                <div class="sd-stats">
+                  <div><i>Best fee rate</i><b>{{ b0.feeRange[b0.feeRange.length - 1] | number: '1.0-0' }} {{ unit() }}</b></div>
+                  <div><i>Median</i><b>~{{ b0.medianFee | number: '1.0-0' }} {{ unit() }}</b></div>
+                  <div><i>Lowest picked</i><b>{{ b0.feeRange[0] | number: '1.0-0' }} {{ unit() }}</b></div>
+                  <div><i>Transactions</i><b>{{ b0.nTx | number }}</b></div>
+                </div>
+                <p class="sd-sub">Fee-rate spread inside this block, best first</p>
+                <div class="sd-bars">
+                  @for (r of spread(b0.feeRange); track $index) {
+                    <div class="sd-bar"><span class="sd-barv">{{ r.v | number: '1.0-0' }}</span><i [style.height.%]="r.h" [style.background]="fee(r.v)"></i></div>
+                  }
+                </div>
+                @if (chain()?.projected?.[1]; as b1) {
+                  <p class="sd-note">The next block starts at <b>{{ b1.feeRange[b1.feeRange.length - 1] | number: '1.0-0' }} {{ unit() }}</b>: everything paying less than {{ b0.feeRange[0] | number: '1.0-0' }} waits for it.</p>
+                }
+              }
+            }
+            @case ('asm') {
+              <h2 id="stage-title">Block assembly · block {{ nextHeight() | number: '1.0-0' }}</h2>
+              <p class="sd-lead">The block your miner is hashing: the coinbase comes first, then the best packages are checked against the weight and sigop limits one by one, then the selection is final.</p>
+              @if (chain()?.projected?.[0]; as b0) {
+                <div class="sd-stats">
+                  <div><i>1 · Coinbase reward</i><b>{{ reward() }} {{ ticker() }}</b></div>
+                  <div><i>Block subsidy</i><b>{{ subsidyOf() }} {{ ticker() }}</b></div>
+                  <div><i>2 · Transactions picked</i><b>{{ b0.nTx | number }}</b></div>
+                  <div><i>Fees collected</i><b>{{ feesOf() }} {{ ticker() }}</b></div>
+                  <div><i>3 · Filled</i><b>{{ fillPct() }}%</b></div>
+                  <div><i>Size</i><b>{{ sizeLabel(b0.vsize) }}</b></div>
+                </div>
+                <div class="sd-fill"><i [style.width.%]="fillPct()"></i></div>
+                <p class="sd-note">4 · The template is final and goes to your miner. {{ template() ? 'These numbers come straight from the block template of your node.' : 'Your node has no template for this tip yet, so the reward is an estimate.' }}</p>
+              }
+            }
+            @case ('cand') {
+              <h2 id="stage-title">Candidate block · {{ nextHeight() | number: '1.0-0' }}</h2>
+              <p class="sd-lead">The 80-byte header your miner is hashing. It tries one nonce after the other, and a block is found when the hash falls under the target.</p>
+              <div class="sd-kv">
+                @for (r of headerRows(); track r.k) {
+                  <div><i>{{ r.k }}</i><b [title]="r.v">{{ r.v }}</b></div>
+                }
+              </div>
+              <div class="sd-stats">
+                <div><i>Your miner</i><b>{{ minerRate() }}</b></div>
+                <div><i>Nonces tried per second</i><b>{{ triesPerSecond() }}</b></div>
+                <div><i>Expected time to a block</i><b>{{ expected() }}</b></div>
+                <div><i>Accepted by your node</i><b>{{ socket.miner()?.sharesAccepted ?? 0 | number }}</b></div>
+              </div>
+              <p class="sd-note">A share is a hash that is good enough to prove the work but not good enough for a block: {{ sessionShares() | number }} so far this session.</p>
+            }
+          }
+        </div>
+      </dialog>
     </section>
   `,
   styleUrl: './chain-strip.component.scss',
@@ -298,6 +381,91 @@ export class ChainStripComponent implements AfterViewInit, OnDestroy {
   private coin(): string {
     const logo = this.socket.network()?.logo;
     return logo ? `<img class="cube-coin" src="${esc(logo)}" alt="">` : '';
+  }
+
+
+  // ---- the details that open when a stage is clicked
+  readonly view = signal<StageView>('fee');
+  private readonly dlg = viewChild<ElementRef<HTMLDialogElement>>('dlg');
+
+  open(v: StageView): void {
+    this.view.set(v);
+    const d = this.dlg()?.nativeElement;
+    if (d && !d.open) d.showModal();
+  }
+
+  backdrop(e: MouseEvent): void {
+    const d = e.target as HTMLElement;
+    if (d.tagName === 'DIALOG') (d as HTMLDialogElement).close();
+  }
+
+  fee(rate: number): string {
+    return feeColor(rate * (this.chain()?.feeColorScale ?? 1));
+  }
+  btc(sats: number): string {
+    return fmt(sats / 1e8, 4) + ' ' + this.ticker();
+  }
+  fmtN(n: number): string {
+    return fmt(n);
+  }
+  ticker(): string {
+    return this.socket.network()?.ticker ?? 'BTC';
+  }
+  readonly totalWaiting = computed(() => (this.chain()?.projected ?? []).reduce((a, b) => a + b.nTx, 0));
+  readonly minerLine = computed(() => {
+    const m = this.socket.miner();
+    return m ? `${m.name || m.model} · ${formatHashrate(m.hashrateThs)} · ${m.status === 'hashing' ? 'hashing' : m.status === 'not-submitting' ? 'not submitting shares' : 'not hashing'}` : 'no miner connected';
+  });
+  readonly minerRate = computed(() => formatHashrate(this.socket.miner()?.hashrateThs ?? 0));
+  readonly triesPerSecond = computed(() => {
+    const h = (this.socket.miner()?.hashrateThs ?? 0) * 1e12;
+    return h ? fmt(h) : '–';
+  });
+  /** difficulty from the compact "bits" of the header */
+  private readonly difficulty = computed(() => {
+    const bits = this.template()?.bits ?? this.chain()?.blocks[0]?.bits;
+    if (!bits) return 0;
+    const n = parseInt(bits, 16);
+    const exp = n >>> 24;
+    const mant = n & 0xffffff;
+    return mant ? (0xffff * 2 ** (8 * (0x1d - 3))) / (mant * 2 ** (8 * (exp - 3))) : 0;
+  });
+  readonly expected = computed(() => {
+    const h = (this.socket.miner()?.hashrateThs ?? 0) * 1e12;
+    const d = this.difficulty();
+    if (!h || !d) return '–';
+    let t = (d * 2 ** 32) / h;
+    const units: [number, string][] = [[31_557_600, 'years'], [86_400, 'days'], [3_600, 'hours'], [60, 'minutes']];
+    for (const [sec, name] of units) if (t >= sec) { t /= sec; return `about ${t >= 100 ? fmt(t) : fmt(t, 1)} ${name}`; }
+    return `about ${fmt(t)} seconds`;
+  });
+  readonly headerRows = computed(() => {
+    const c = this.chain();
+    const t = this.template();
+    const tip = c?.blocks[0];
+    const version = t?.version ?? tip?.version;
+    const bits = t?.bits ?? tip?.bits;
+    const d = this.difficulty();
+    return [
+      { k: 'Version', v: typeof version === 'number' ? '0x' + hex8(version) : '–' },
+      { k: 'Previous block', v: tip?.hash ?? '–' },
+      { k: 'Merkle root', v: this.candidateValues()[2] + ' (made from the coinbase and the picked transactions)' },
+      { k: 'Time', v: new Date((t?.curtime ?? Date.now() / 1000) * 1000).toISOString().replace('T', ' ').slice(0, 19) + ' UTC' },
+      { k: 'Bits (target)', v: bits ? `${bits}${d ? ' · difficulty ' + fmt(d, d < 100 ? 2 : 0) : ''}` : '–' },
+      { k: 'Nonce', v: '32 bits: 4,294,967,296 values to try' },
+    ];
+  });
+  readonly subsidyOf = computed(() => fmt(subsidy(this.nextHeight()), 4));
+  readonly feesOf = computed(() => fmt((this.chain()?.projected[0]?.totalFees ?? 0) / 1e8, 4));
+  readonly reward = computed(() => {
+    const t = this.template();
+    return fmt(t ? t.coinbasevalue / 1e8 : subsidy(this.nextHeight()) + (this.chain()?.projected[0]?.totalFees ?? 0) / 1e8, 4);
+  });
+  readonly fillPct = computed(() => Math.max(0, Math.min(100, Math.round((this.chain()?.projected[0]?.vsize ?? 0) / 1e4))));
+  /** the fee-rate spread of a block as bars, best first, heights relative to the best */
+  spread(range: number[]): { v: number; h: number }[] {
+    const top = Math.max(...range, 1);
+    return [...range].reverse().map((v) => ({ v, h: Math.max(8, Math.round((v / top) * 100)) }));
   }
 
   /** "sat/vB", or the chain's own fee unit (Monero: nXMR/B) */
