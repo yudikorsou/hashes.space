@@ -13,10 +13,12 @@ import { FirmwarePlugins } from './miners/firmware-plugins';
 import { gpuPlugin } from './miners/gpu-miners';
 import { Miner } from './types';
 import { FoundMiner, ScanResult, scanLocalNetwork } from './miners/scanner';
+import { RelayWatcher } from './miners/relay-watcher';
 
 // one blockchain stream per network in networks.json (any proof-of-work hash function), plus each account's own node
 const hub = new ChainHub();
-const registry = new MinerRegistry(loadTenants());
+const tenants = loadTenants();
+const registry = new MinerRegistry(tenants);
 
 // Real miners from miners.json: [{ "id", "tenantId", "name", "model", "host", "port", "nominalThs" }]
 // (optional: pages can also connect to any IP directly). Each IP may appear only once per account.
@@ -103,6 +105,17 @@ const push = new PushServer(server, hub, registry);
 
 hub.start();
 poller.start();
+// real share hashes from the hashrelay app on the machine each account's node runs on
+new RelayWatcher(registry, () =>
+  tenants.flatMap((t) => {
+    try {
+      const u = hub.ownConfig(t.id)?.rpcUrl;
+      return u ? [{ tenantId: t.id, host: new URL(u).hostname }] : [];
+    } catch {
+      return [];
+    }
+  }),
+).start();
 if (config.miners.simulate) simulator.start();
 
 server.listen(config.port, () => {

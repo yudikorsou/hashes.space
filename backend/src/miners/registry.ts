@@ -349,9 +349,10 @@ export class MinerRegistry extends EventEmitter {
     if (!t || !url) return { kind: 'other' };
     const p = parseStratum(url);
     const nodes = this.nodeAddresses(tenantId);
-    // a miner on a stratum relay that is reporting to this dashboard is on your node
-    if ((this.relays.get(`${p.host}:${p.port}`) ?? 0) > Date.now() - 120_000) return { kind: 'node', algo: nodes.length === 1 ? nodes[0][0] : undefined };
     const ownHost = (h: string) => t.expectedPoolHosts.some((x) => h.includes(x.toLowerCase())) || nodes.some(([, u]) => parseStratum(u).host === h);
+    // a miner on a stratum relay that reports to this dashboard (hashrelay on your Umbrel, or tools/relay) is on your node: the relay passes everything on
+    const live = [...this.relays].filter(([, ts]) => ts > Date.now() - 120_000).map(([k]) => k);
+    if (live.some((k) => k === `${p.host}:${p.port}` || (k.endsWith(`:${p.port}`) && ownHost(p.host)))) return { kind: 'node', algo: nodes.length === 1 ? nodes[0][0] : undefined };
     if (!ownHost(p.host)) return { kind: 'other' };
     if (!nodes.length) return { kind: 'node' };
     const hit = nodes.find(([, u]) => {
@@ -363,6 +364,11 @@ export class MinerRegistry extends EventEmitter {
 
   /** Record one submitted share (from firmware push, pool log, poller or simulator). */
   /** a stratum relay reports the real hash of shares the pool accepted */
+  /** a stratum relay that reported in ("host:port" of its stratum port) */
+  noteRelay(via: string): void {
+    this.relays.set(via.toLowerCase(), Date.now());
+  }
+
   pushRealHashes(minerId: string, hashes: string[], via?: string): number {
     const now = Date.now();
     if (via && /^[\w.:-]{3,80}$/.test(via)) this.relays.set(via.toLowerCase(), now);
