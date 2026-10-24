@@ -19,6 +19,7 @@ if [ "$1" = "home" ]; then
   [ -f backend/tenants.home.json ] || { echo "Copy backend/tenants.example-home.json to backend/tenants.home.json and fill in your node first."; exit 1; }
   [ -f backend/miners.home.json ] || { echo "Copy backend/miners.example-home.json to backend/miners.home.json and fill in your miners first."; exit 1; }
   KEY=$(node -e "console.log(require('./backend/tenants.home.json')[0].apiKey)")
+  export MINER_POLL_MS="${MINER_POLL_MS:-2000}"   # your own miners: ask them every 2 seconds, so the hashrate moves live
   export TENANTS_FILE="$PWD/backend/tenants.home.json" MINERS_FILE="$PWD/backend/miners.home.json" SIMULATE_MINERS=false
 else
   KEY=demo-key
