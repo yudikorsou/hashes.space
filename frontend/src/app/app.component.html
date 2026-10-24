@@ -1,9 +1,8 @@
 <header class="topbar">
   <a class="brand" routerLink="/" [attr.aria-label]="(socket.tenant()?.name ?? 'hashes.space') + ', home'">
     <app-fan class="brand-fan" [status]="'hashing'" [spin]="false" />
-    @if (!socket.tenant() || socket.tenant()!.name === 'hashes.space') {
-      <span class="wordmark" aria-hidden="true"><span class="wm-hashes">hashes</span><span class="wm-dot"></span><span class="wm-space">space</span></span>
-    } @else {
+    <!-- the hashes.space brand is the fan alone; another brand's name is shown beside it -->
+    @if (socket.tenant() && socket.tenant()!.name !== 'hashes.space') {
       <!-- white label: another brand's name in the same type -->
       <span class="wordmark" aria-hidden="true"><span class="wm-hashes">{{ socket.tenant()!.name }}</span></span>
     }
