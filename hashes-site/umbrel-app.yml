@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.211"
+version: "1.9.212"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -35,6 +35,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  The fan logo is now the icon in the browser tab.
   How to read (Bitcoin BLAKE2b): the blue DATUM/TIDES block now says Pool architecture: hybrid.
   About hashes.space: a line in the middle of the page, Trustless proof-of-work systems, by ac (ac links to the LinkedIn page).
   How to read the blocks: the Get DATUM Verified button under the blue DATUM/TIDES blocks and its page are removed.
