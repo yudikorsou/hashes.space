@@ -138,6 +138,11 @@ export interface Miner {
   tenantId: string;
   name: string;
   model: string;
+  /**
+   * The current "session" of a miner that is connected and hashing: when it started submitting shares to your node and how many
+   * your node accepted since. Cleared when the miner goes offline, restarts or stops submitting shares.
+   */
+  session?: { since: number; shares: number };
   /** the miner's IP address on its network; unique per account – this is how the page connects to it */
   host?: string;
   port?: number; // cgminer API port, usually 4028

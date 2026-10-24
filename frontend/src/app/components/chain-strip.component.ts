@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, computed, inject, input, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { Subscription } from 'rxjs';
 import { ChainState, ChainBlock, ProjectedBlock } from '../models';
@@ -43,7 +43,10 @@ import { BLOCK_COLORS, feeColor, formatAgo } from '../lib/format';
             </div>
             <div class="below">
               @if (b.index === 0) {
-                <span class="fleet-shares" title="Shares your miner has landed on this block template">your shares <b>{{ sharesThisBlock() | number }}</b></span>
+                <span class="fleet-shares" title="Shares your node accepted from your miner since it started submitting. They stay when you change page or refresh, and start again when the miner goes offline, restarts or stops submitting.">your shares <b>{{ sessionShares() | number }}</b></span>
+                @if (sessionClock(); as clock) {
+                  <span class="fleet-timer" title="How long your miner has been submitting shares to your node">submitting <b>{{ clock }}</b></span>
+                }
               }
             </div>
           </div>
@@ -116,18 +119,25 @@ export class ChainStripComponent implements AfterViewInit, OnDestroy {
 
   /** block page link of the stream shown; none for your own node */
   readonly explorer = computed(() => this.socket.network()?.explorerBlockUrl);
-  readonly sharesThisBlock = signal(0);
-  private minerId = computed(() => this.socket.miner()?.id);
+  /** your node's accepted shares of the miner's current session (kept on the server, so they survive page changes and refreshes) */
+  readonly sessionShares = computed(() => this.socket.miner()?.session?.shares ?? 0);
+  private readonly nowMs = signal(Date.now());
+  /** how long the miner has been submitting shares: 12m 03s, 1h 02m 03s */
+  readonly sessionClock = computed(() => {
+    const since = this.socket.miner()?.session?.since;
+    if (!since) return '';
+    const t = Math.max(0, Math.floor((this.nowMs() - since) / 1000));
+    const h = Math.floor(t / 3600);
+    const m = Math.floor((t % 3600) / 60);
+    const sec = String(t % 60).padStart(2, '0');
+    return h ? `${h}h ${String(m).padStart(2, '0')}m ${sec}s` : `${m}m ${sec}s`;
+  });
   readonly projectedReversed = computed(() => [...(this.chain()?.projected ?? [])].slice(0, 6).reverse());
 
   constructor() {
-    // reset the counter when a new block is mined (new template) …
-    this.subs.add(this.socket.blockFound$.subscribe(() => this.sharesThisBlock.set(0)));
-    // … and when the page connects to a different miner
-    effect(() => {
-      this.minerId(); // only changes when a different miner is connected
-      untracked(() => this.sharesThisBlock.set(0));
-    });
+    // the session timer
+    const clock = setInterval(() => this.nowMs.set(Date.now()), 1000);
+    this.subs.add(() => clearInterval(clock));
     // refresh "x minutes ago" labels
     const t = setInterval(() => this.tick.update((n) => n + 1), 15_000);
     this.subs.add(() => clearInterval(t));
@@ -141,7 +151,6 @@ export class ChainStripComponent implements AfterViewInit, OnDestroy {
         el.classList.remove('hit');
         void el.offsetWidth; // restart the CSS animation
         el.classList.add('hit');
-        this.zone.run(() => this.sharesThisBlock.update((n) => n + 1));
       };
       this.host.nativeElement.addEventListener('share-arrived', onArrive);
       this.subs.add(() => this.host.nativeElement.removeEventListener('share-arrived', onArrive));

@@ -248,6 +248,7 @@ export class MinerRegistry extends EventEmitter {
     miner.settings ??= defaultSettings();
     miner.defaultLogin = this.auth.isDefault(miner.id);
     Object.assign(miner, this.evaluate(miner));
+    this.syncSession(miner);
     this.miners.set(miner.id, miner);
     // a miner that can't hash here (e.g. on the other blockchain network) does no useful work: record 0
     if (input.hashrateThs !== undefined) this.history.record(miner.id, miner.status === 'not-hashing' ? 0 : miner.hashrateThs);
@@ -391,7 +392,28 @@ export class MinerRegistry extends EventEmitter {
       sharesRejected: m.sharesRejected + (accepted ? 0 : 1),
       bestShareDiff: Math.max(m.bestShareDiff, difficulty),
     });
+    // "your shares" of the session: one more accepted share
+    const cur = this.miners.get(minerId);
+    if (accepted && cur?.session) {
+      cur.session = { ...cur.session, shares: cur.session.shares + 1 };
+      this.emit('miner', cur);
+    }
     this.emit('share', share);
+  }
+
+  /** a session lasts while the miner is connected and hashing; any other mode ends it, the next hashing starts a new one */
+  private syncSession(m: Miner, now = Date.now()): void {
+    if (m.status !== 'hashing') delete m.session;
+    else m.session ??= { since: now, shares: 0 };
+  }
+
+  /** the miner restarted (its own counters started again from 0): a new session */
+  resetSession(minerId: string): void {
+    const m = this.miners.get(minerId);
+    if (!m?.session) return;
+    delete m.session;
+    this.syncSession(m);
+    this.emit('miner', m);
   }
 
   private reevaluateAll(): void {
@@ -399,6 +421,7 @@ export class MinerRegistry extends EventEmitter {
       const next = this.evaluate(m);
       if (next.status !== m.status || next.statusReason !== m.statusReason) {
         Object.assign(m, next);
+        this.syncSession(m);
         if (next.status === 'not-hashing') m.hashrateThs = 0;
         this.emit('miner', m);
       }

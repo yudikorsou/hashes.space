@@ -88,6 +88,8 @@ export class CgminerPoller {
     const accepted = Number(r.sharesAccepted ?? 0);
     const prevAccepted = this.lastAccepted.get(id);
     this.lastAccepted.set(id, accepted);
+    // the miner's own share counter went back: it restarted
+    if (prevAccepted !== undefined && accepted < prevAccepted) this.registry.resetSession(id);
 
     this.registry.upsert({
       id,

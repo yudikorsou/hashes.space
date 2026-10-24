@@ -98,6 +98,13 @@ $depth: 16px;
   color: var(--matrix);
   b { font-weight: 700; }
 }
+.fleet-timer {
+  display: block;
+  margin-top: 6px;
+  font: 500 12px/1 var(--mono);
+  color: var(--muted);
+  b { font-weight: 700; color: var(--text); }
+}
 :host ::ng-deep .cube.hit { animation: hit 0.45s ease-out; }
 @keyframes hit {
   0% { box-shadow: 0 0 0 0 rgba(60, 226, 107, 0.7); }
