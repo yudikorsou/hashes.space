@@ -118,7 +118,7 @@ interface OwnForm {
         <p class="muted">Stream a blockchain from your own node. Pick the hash function its chain is mined with, then enter the node, an Electrum server (Electrs, Fulcrum), or both: the node gives full block details and the block your miners work on, Electrum adds the mempool.</p>
 
         <fieldset>
-          <legend>Where does your node run?</legend>
+          <legend>Home server in your network</legend>
           <div class="found" role="status">
             @if (searching()) {
               <p class="hint">Looking for UmbrelOS and StartOS servers in your local network…</p>
@@ -134,22 +134,6 @@ interface OwnForm {
               <p class="hint">No UmbrelOS or StartOS server answered in your local network. Type its address below, or <button type="button" class="link" (click)="search(true)">search again</button>.</p>
             }
           </div>
-          <div class="grid">
-            <label>Node computer
-              <select [value]="form().os" (change)="chooseOs($any($event.target).value)">
-                @for (o of osOptions; track o.id) {
-                  <option [value]="o.id" [selected]="o.id === form().os">{{ o.label }}</option>
-                }
-              </select>
-            </label>
-            <label class="wide">Its address
-              <input type="text" inputmode="url" autocomplete="off" spellcheck="false" [placeholder]="form().os === 'startos' ? 'start.local or 192.168.1.20' : 'umbrel.local or 192.168.1.20'"
-                [value]="form().server" [disabled]="form().os === 'other'" (input)="patch({ server: $any($event.target).value }); fillFromOs()" />
-            </label>
-          </div>
-          @if (osHint(); as h) {
-            <p class="hint">{{ h }}</p>
-          }
         </fieldset>
 
         <label class="algo-pick">Hash function of your node's chain
@@ -416,7 +400,7 @@ export class NetworkBarComponent {
     const dd = this.host.nativeElement.querySelector('.dd');
     if (this.menuOpen() && dd && !e.composedPath().includes(dd)) this.close();
   }
-  readonly form = signal<OwnForm>({ os: 'umbrel', server: NODE_OS.umbrel.server, algo: '', rpcUrl: '', rpcUser: '', rpcPassword: '', electrumHost: '', electrumPort: '', electrumTls: false });
+  readonly form = signal<OwnForm>({ os: 'other', server: '', algo: '', rpcUrl: '', rpcUser: '', rpcPassword: '', electrumHost: '', electrumPort: '', electrumTls: false });
   /** hash functions for "your node": the networks' first, then every other one the backend knows */
   readonly algoOptions = computed(() => {
     const seen = new Map<string, string>();
@@ -427,7 +411,6 @@ export class NetworkBarComponent {
   readonly busy = signal(false);
   readonly result = signal<{ ok: boolean; text: string } | null>(null);
 
-  readonly osOptions = (Object.keys(NODE_OS) as NodeOs[]).map((id) => ({ id, label: NODE_OS[id].label }));
   readonly servers = signal<HomeServer[]>([]);
   readonly searching = signal(false);
   readonly searched = signal(false);
@@ -459,12 +442,6 @@ export class NetworkBarComponent {
     this.fillFromOs();
   }
 
-  readonly osHint = computed(() => NODE_OS[this.form().os].hint);
-
-  chooseOs(os: NodeOs): void {
-    this.patch({ os, server: NODE_OS[os].server });
-    this.fillFromOs();
-  }
 
   /** UmbrelOS / StartOS: fill in the node's RPC address, user and Electrum server from the computer's address and the chain (you can still edit them) */
   fillFromOs(): void {

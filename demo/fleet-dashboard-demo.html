@@ -1059,13 +1059,8 @@
     <h2 id="own-title">Connect your own node and Electrum server</h2>
     <p class="muted">Stream a blockchain from your own node. Pick the hash function its chain is mined with, then enter the node, an Electrum server (Electrs, Fulcrum), or both: the node gives full block details and the block your miners work on, Electrum adds the mempool.</p>
     <fieldset>
-      <legend>Where does your node run?</legend>
+      <legend>Home server in your network</legend>
       <div id="own-found" role="status" style="display:grid;gap:8px;margin-bottom:10px"></div>
-      <div class="ogrid">
-        <label for="own-os">Node computer <select id="own-os"><option value="umbrel">UmbrelOS</option><option value="startos">StartOS</option><option value="other">Other</option></select></label>
-        <label class="wide" for="own-server">Its address <input id="own-server" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="umbrel.local or 192.168.1.20" value="umbrel.local"></label>
-      </div>
-      <p class="hint" id="own-os-hint"></p>
     </fieldset>
     <label class="algo-pick" for="own-algo">Hash function of your node's chain <select id="own-algo"></select></label>
     <fieldset>
@@ -2717,9 +2712,10 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   const NODE_OS = { umbrel: { server: 'umbrel.local', user: 'umbrel', hint: 'On UmbrelOS open the node app (Bitcoin Node, Litecoin, …) and its Connect tab: the RPC username and password are there. Electrs is on port 50001.' },
     startos: { server: 'start.local', user: '', hint: "On StartOS open the node service (Bitcoin Core, …) and look under Properties for the RPC username and password. Use the server's .local address, or its LAN IP address." },
     other: { server: '', user: '', hint: '' } };
+  let homeServer = { os: 'other', server: '' };   // set by the home server the search found
   function fillFromOs() {
-    const os = $('own-os').value; $('own-os-hint').textContent = NODE_OS[os].hint; $('own-server').disabled = os === 'other';
-    const server = $('own-server').value.trim().replace(/^https?:\/\//i, '').replace(/[:/].*$/, ''); if (os === 'other' || !server) return;
+    const os = homeServer.os;
+    const server = homeServer.server; if (os === 'other' || !server) return;
     const algo = $('own-algo').value || DEFAULT_ALGO, port = RPC_PORTS[algo], btc = algo === 'sha256' || algo === 'blake2b';
     $('own-rpc').value = port ? `http://${server}:${port}` : ''; if (!$('own-user').value) $('own-user').value = NODE_OS[os].user;
     if (btc) { $('own-ehost').value = server; $('own-eport').value = '50001'; $('own-etls').checked = false; }
@@ -2735,10 +2731,9 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
       if (DEMO_SERVERS.length === 1) useServer(DEMO_SERVERS[0]);
     }, 900);
   }
-  function useServer(h) { $('own-os').value = h.os; $('own-server').value = h.hostname; $('own-algo').value = h.algo; fillFromOs(); }
+  function useServer(h) { homeServer = { os: h.os, server: h.hostname }; $('own-algo').value = h.algo; fillFromOs(); }
   $('own-found').addEventListener('click', (e) => { const b = e.target.closest('[data-use-server]'); if (b) useServer(DEMO_SERVERS[+b.dataset.useServer]); });
-  $('own-os').addEventListener('change', () => { $('own-server').value = NODE_OS[$('own-os').value].server; fillFromOs(); });
-  $('own-server').addEventListener('input', fillFromOs); $('own-algo').addEventListener('change', fillFromOs);
+  $('own-algo').addEventListener('change', fillFromOs);
   $('own-btn').addEventListener('click', () => { $('own-result').textContent = ''; fillFromOs(); searchHomeServers(); $('own-remove').hidden = !chains.own; dlg.showModal(); });
   $('own-cancel').addEventListener('click', () => dlg.close());
   $('own-form').addEventListener('submit', (e) => {
