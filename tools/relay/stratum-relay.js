@@ -23,6 +23,8 @@ const flag = (name) => { const i = args.indexOf(name); if (i < 0) return undefin
 const dashboard = (flag('--dashboard') || '').replace(/\/$/, '');
 const key = flag('--key');
 const logFile = flag('--log');
+const debugOn = args.includes('--debug');
+if (debugOn) args.splice(args.indexOf('--debug'), 1);
 const [host, portArg, listenArg] = args;
 if (!host || !portArg) {
   console.log('Usage: node stratum-relay.js <pool-host> <pool-port> [listen-port=23340] [--dashboard http://localhost:8080 --key <access token>] [--log file.jsonl]');
@@ -138,6 +140,10 @@ net.createServer((miner) => {
         if (!line) continue;
         let msg;
         try { msg = JSON.parse(line); } catch { continue; }
+        if (debugOn && ip) {
+          const m = msg.method ? msg.method + ' ' + JSON.stringify(msg.params).slice(0, 110) : 'reply ' + JSON.stringify(msg).slice(0, 150);
+          console.log(`  [${ip.replace(/^::ffff:/, '')}] ${dir === 'miner' ? 'miner → pool' : 'pool → miner'}: ${m}`);
+        }
         try { handle(msg); } catch { /* the relay never breaks the connection */ }
         if (log) {
           const m = msg.method === 'mining.authorize' && Array.isArray(msg.params) ? { ...msg, params: [msg.params[0], '*'] } : msg;
@@ -147,14 +153,14 @@ net.createServer((miner) => {
       if (buf.length > 1 << 20) buf = '';
     };
   };
+  let closedBy = '';
   const fromMiner = lines('miner', onMiner);
   const fromPool = lines('pool', onPool);
   miner.on('data', (d) => { pool.write(d); fromMiner(d); });
   pool.on('data', (d) => { miner.write(d); fromPool(d); });
   const end = () => { miner.destroy(); pool.destroy(); };
-  miner.on('error', end);
-  pool.on('error', (e) => { console.log('pool error: ' + e.message); end(); });
-  let closedBy = '';
+  miner.on('error', (e) => { if (debugOn && ip) console.log(`  [${String(ip).replace(/^::ffff:/, '')}] miner socket error: ${e.message}`); closedBy = 'the miner'; end(); });
+  pool.on('error', (e) => { console.log('pool error: ' + e.message); closedBy = closedBy || 'the pool'; end(); });
   miner.on('close', () => { if (!closedBy) closedBy = 'the miner'; console.log('miner disconnected' + (ip ? '' : ' at once') + ' (closed by ' + closedBy + ')'); if (ip) connected.delete(ip); end(); });
   pool.on('close', () => { if (!closedBy) closedBy = 'the pool'; end(); });
 }).listen(listenPort, () => {
