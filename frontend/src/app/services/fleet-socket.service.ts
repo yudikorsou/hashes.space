@@ -259,15 +259,19 @@ export class FleetSocketService implements OnDestroy {
         this.networks.set(msg.networks);
         // a network this server doesn't have (any more): the server starts on its first one
         if (!msg.networks.some((n) => n.id === this.networkId())) this.networkId.set(msg.networks[0]?.id ?? '');
+        if (!this.network()) this.chain.set(null);
         this.checkSessions();
         this.loadAlgorithms();
         break;
       case 'networks':
         this.networks.set(msg.networks);
         if (!msg.networks.some((n) => n.id === this.networkId())) this.networkId.set(msg.networks[0]?.id ?? '');
+        // no node connected (any more): nothing to show on the Mempool page
+        if (!this.network()) this.chain.set(null);
         break;
       case 'network':
         this.networkId.set(msg.id);
+        if (!msg.id) this.chain.set(null);
         break;
       case 'chain':
         if (msg.networkId === this.networkId()) this.chain.set(msg.chain);

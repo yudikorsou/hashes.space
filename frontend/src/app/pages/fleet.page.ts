@@ -24,7 +24,11 @@ import { formatHashrate } from '../lib/format';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-network-bar />
-    <app-chain-strip [chain]="socket.chain()" />
+    @if (socket.network()) {
+      <app-chain-strip [chain]="socket.chain()" />
+    } @else if (socket.connection() === 'live') {
+      <p class="no-node">Connect your node (Connect node, above) to see its mempool and have your fleet's shares fly into the block being mined. This page only shows a chain you connect yourself.</p>
+    }
 
     <main>
       @if (loaded() && !miners().length) {
@@ -91,6 +95,7 @@ import { formatHashrate } from '../lib/format';
   `,
   styles: [
     `
+      .no-node { max-width: 760px; margin: 24px auto; padding: 14px 18px; border: 1px dashed var(--line); border-radius: 8px; text-align: center; color: var(--muted, #9aa0a6); line-height: 1.5; }
       .cores { color: var(--text); font-weight: 600; }
       :host { display: block; }
       main { padding: 24px 20px 56px; max-width: 1200px; margin: 0 auto; display: grid; gap: 18px; }

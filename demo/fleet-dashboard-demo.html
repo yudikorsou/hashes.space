@@ -39,6 +39,9 @@
   .demo-tag { font: 600 10.5px/1 var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--warn); border: 1px solid rgba(242,181,60,.4); padding: 4px 7px; border-radius: 3px; }
 
   /* blockchain strip */
+  body.no-node .strip { display: none; }
+  #no-node { max-width: 760px; margin: 28px auto; padding: 22px 24px; border: 1px dashed var(--line); border-radius: 8px; text-align: center; }
+  #no-node h2 { margin: 0 0 8px; font-size: 18px; } #no-node p { margin: 0; color: var(--muted); line-height: 1.5; }
   .strip { --s: 108px; --k: .864; --d: 14px; position: relative; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto auto; align-items: center; padding: 46px 0 18px; background: var(--bg); border-bottom: 1px solid var(--line); overflow: hidden; }
   /* the two headlines sit on either side of the fan: what happens inside the miners, and the chain they build */
   .strip-head { grid-row: 1; display: flex; align-items: center; justify-content: center; gap: 12px; width: calc(4 * (var(--s) + var(--d)) + 120px); max-width: calc(100% - 24px); margin: 0 0 30px; font: 600 12.5px/1 var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--text); white-space: nowrap; }
@@ -920,6 +923,10 @@
     <button type="button" class="own-btn" id="own-btn">Connect node</button>
   </div>
 </section>
+<section id="no-node" aria-labelledby="no-node-title" hidden>
+  <h2 id="no-node-title">Connect your node to see its mempool</h2>
+  <p>This page only shows the mempool and blocks of a node you connect yourself, so it reflects your own local chain and nothing from the internet. Click <b>Connect node</b> above and enter your node's RPC address (Bitcoin Core, Bitcoin Knots, Ravencoin Core, an Ethereum Classic node) or an Electrum server. In this demo the node is simulated.</p>
+</section>
 <section class="strip" aria-label="Blockchain">
   <h3 class="strip-head left">Inside your miners</h3>
   <h3 class="strip-head right">The Blockchain</h3>
@@ -941,7 +948,7 @@
   <div id="miner-slot"></div>
 
   <div class="demo-row">
-    <p class="legend"><b>How to read it.</b> The page connects to one miner at a time, picked on Find ASIC. Every share it sends to your node flies from its fan into the block being mined as a string of 0s and 1s, leading zeros first. Switch the PoW network above: a miner only hashes usefully on a network of its own hash function. This demo runs on simulated miners; the full app reads real miners of any proof-of-work hash function, and blocks from litecoinspace.org or your own node.</p>
+    <p class="legend"><b>How to read it.</b> The page connects to one miner at a time, picked on Find ASIC. Every share it sends to your node flies from its fan into the block being mined as a string of 0s and 1s, leading zeros first. Switch the PoW network above: a miner only hashes usefully on a network of its own hash function. This demo runs on simulated miners; the full app reads real miners of any proof-of-work hash function, and the mempool and blocks of the node you connect.</p>
   </div>
 </main>
 </div>
@@ -1835,6 +1842,9 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   let netId = 'blake2b';
   const chain = () => chains[netId];
   const network = () => NETWORKS.find((n) => n.id === netId);
+  // the Mempool only shows a node you connect yourself: the networks you can pick are your own node(s), never the public ones
+  const gated = () => !NETWORKS.some((n) => n.id === 'own');
+  const nets = () => NETWORKS.filter((n) => n.id === 'own');
   const mkProjected = () => Array.from({ length: 6 }, (_, index) => {
     const med = Math.max(1, (14 - index * 2.2) * (0.85 + Math.random() * 0.3));
     return { index, nTx: 2800 + (Math.random() * 1200 | 0), vsize: index === 5 ? 400_000 + Math.random() * 500_000 : 997_000, medianFee: med, feeRange: [med * 0.7, med * 3] };
@@ -2026,6 +2036,8 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   // each id is hashed in pairs (double SHA-256, as in the block header) up to the merkle root. The ids are the real head of the mempool
   // (hashes Dogecoin Explorer, /api/v1/mempool/top); the SubtleCrypto hashes are computed here. Without that node the ids are simulated.
   const MK = { txids: [], height: 0, key: '', nodes: null, live: false };
+  // the dashboard only shows a node you connect yourself: it never asks a public explorer for a template or mempool
+  const noPublicFetch = () => Promise.reject(new Error('no public explorers are contacted'));
   const MK_API = 'https://doge.hashes.space/api/v1/mempool/top';
   const hexBytes = (h) => Uint8Array.from(h.match(/../g) ?? [], (x) => parseInt(x, 16));
   const bytesHex = (u) => [...u].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -2049,7 +2061,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   }
   async function fetchMempoolTop() {
     try {
-      const r = await fetch(MK_API, { signal: AbortSignal.timeout(8000) });
+      const r = await noPublicFetch(MK_API, { signal: AbortSignal.timeout(8000) });
       if (!r.ok) return;
       const j = await r.json();
       if (Array.isArray(j.txs) && j.txs.length >= 3) { MK.txids = j.txs.slice(0, 3).map((t) => t.txid); MK.height = j.height; MK.live = true; }
@@ -2199,7 +2211,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   const XMT = { data: null };
   async function fetchXmrTemplate() {
     if (netId !== 'monero' || XMR_BASE !== XMR_EXPLORERS[0]) return;
-    try { const r = await fetch(XMR_BASE + '/api/v1/block-template', { signal: AbortSignal.timeout(8000) }); if (r.ok) XMT.data = await r.json(); } catch { /* simulated until your node answers */ }
+    try { const r = await noPublicFetch(XMR_BASE + '/api/v1/block-template', { signal: AbortSignal.timeout(8000) }); if (r.ok) XMT.data = await r.json(); } catch { /* simulated until your node answers */ }
   }
   setInterval(fetchXmrTemplate, 10000); setTimeout(fetchXmrTemplate, 3000);
   const XMR_FIELDS = [['Version', 2, '#4a78c9'], ['Time', 5, '#2fb585'], ['Prev', 32, '#7a6cd6'], ['Nonce', 4, '#e8ebf5'], ['Merkle', 33, '#1bd8f4']];
@@ -2252,7 +2264,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   async function fetchTemplate(id = netId) {
     if (!TEMPLATE_API[id]) return;
     try {
-      const r = await fetch(TEMPLATE_API[id], { signal: AbortSignal.timeout(8000) });
+      const r = await noPublicFetch(TEMPLATE_API[id], { signal: AbortSignal.timeout(8000) });
       if (r.ok) { templates[id] = await r.json(); if (id === netId) renderProjected(); }
     } catch { /* the explorer is not reachable: the header keeps to what the latest block tells */ }
   }
@@ -2387,6 +2399,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
     if (animateFirst) bitsSettle(mineEl.firstElementChild);
     scheduleClip();
     $('tip').textContent = 'tip ' + fmt(c.tipHeight);
+    if (gated()) { $('src-label').textContent = 'No node connected'; $('tip').textContent = 'tip –'; $('live-dot').className = 'dot'; return; }
     $('src-label').textContent = netId === 'own' ? `${network().chain} · ${network().source}` : live ? `${network().chain} · live from ${network().source}` : c.connecting ? `Connecting to ${network().source}…` : `${network().chain} · simulated (${network().source} not reachable from this page)`;
     $('live-dot').className = live ? 'dot live' : 'dot';
     if (typeof renderPoolPage === 'function') renderPoolPage();   // a pool's page lists the blocks as they arrive
@@ -2576,8 +2589,10 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   }
   function renderNetworks() {
     const n = network(), input = $('net-search'), open = menuOpen();
-    const chipKey = n.id + '|' + n.label + '|' + n.chain;
+    document.body.classList.toggle('no-node', gated()); $('no-node').hidden = !gated();
+    const chipKey = gated() ? 'none' : n.id + '|' + n.label + '|' + n.chain;
     if ($('net-chip').dataset.key !== chipKey) {
+      if (gated()) $('net-chip').innerHTML = '<span class="ns-name">No node connected</span>'; else
       $('net-chip').innerHTML = `${coinImg(n.id)}<span class="algo ${n.algo}">${n.label}</span><span class="ns-name">${esc(n.id === 'own' ? 'Your node' : n.chain)}</span>`;
       $('net-chip').dataset.key = chipKey;
     }
@@ -2585,8 +2600,8 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
     input.setAttribute('aria-expanded', String(open && mode === 'block'));
     input.placeholder = poolSearch() ? 'Search Mempool for blockheight or mining pool' : 'Search Mempool';
     if (open && mode === 'nets') {
-      if (activeOpt >= NETWORKS.length) activeOpt = NETWORKS.length - 1;
-      $('net-menu').innerHTML = NETWORKS.map((o, i) => `<li role="option" id="net-opt-${i}" data-net="${o.id}" aria-selected="${o.id === netId}" class="${i === activeOpt ? 'active' : ''}">
+      if (activeOpt >= nets().length) activeOpt = nets().length - 1;
+      $('net-menu').innerHTML = !nets().length ? '<li class="none">No node connected. Click Connect node to see your own mempool.</li>' : nets().map((o, i) => `<li role="option" id="net-opt-${i}" data-net="${o.id}" aria-selected="${o.id === netId}" class="${i === activeOpt ? 'active' : ''}">
         <span class="net-id">${coinImg(o.id)}<span class="algo ${o.algo}">${o.label}</span></span><span class="dd-text"><b>${o.id === 'own' ? 'Your node' : o.chain} <em>${o.ticker}</em></b><small>${esc(describe(o))}</small></span>${o.id === netId ? TICK : '<span></span>'}</li>`).join('');
       $('net-menu').setAttribute('aria-activedescendant', 'net-opt-' + activeOpt);
     } else if (open) {
@@ -2616,7 +2631,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   }
   const menuOpen = () => !$('net-menu').hidden;
   function openNets() {
-    mode = 'nets'; activeOpt = Math.max(0, NETWORKS.findIndex((o) => o.id === netId));
+    mode = 'nets'; activeOpt = Math.max(0, nets().findIndex((o) => o.id === netId));
     $('net-menu').hidden = false; renderNetworks();
   }
   function openBlock() { mode = 'block'; $('net-menu').hidden = false; renderNetworks(); }
@@ -2650,7 +2665,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
     closeMenu(true);
   }
   function pickAt(i) {
-    if (mode === 'nets') { const o = NETWORKS[i]; if (o) { setNetwork(o.id); closeMenu(true); } return; }
+    if (mode === 'nets') { const o = nets()[i]; if (o) { setNetwork(o.id); closeMenu(true); } return; }
     const o = blockOpts[i]; if (!o) return;
     if (o.kind === 'height') goToBlock(o.h); else goToPool(o.p.name);
   }
@@ -2664,7 +2679,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   $('net-dd').addEventListener('keydown', (e) => {
     const onInput = e.target === $('net-search');
     if (!menuOpen()) { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); onInput ? openBlock() : openNets(); } return; }
-    const last = (mode === 'nets' ? NETWORKS.length : Math.max(1, blockOpts.length)) - 1;
+    const last = (mode === 'nets' ? nets().length : Math.max(1, blockOpts.length)) - 1;
     if (e.key === 'ArrowDown') activeOpt = Math.min(last, activeOpt + 1);
     else if (e.key === 'ArrowUp') activeOpt = Math.max(0, activeOpt - 1);
     else if (e.key === 'Home') activeOpt = 0;
@@ -2683,7 +2698,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
     netId = id; sharesThisBlock = 0; projPinned = true; $('mined').scrollLeft = 0;
     renderNetworks(); renderProjected(); renderMined(false);
     // the connected miner is now on this blockchain network: re-check its mode straight away (backend setNetwork)
-    if (typeof tickStatus === 'function' && current) { current.network = network(); tickStatus(); renderHashrate(false); }
+    if (typeof tickStatus === 'function' && current) { current.network = gated() ? undefined : network(); tickStatus(); renderHashrate(false); }
   }
 
   // ---------- "Connect your own node and Electrum server" (simulated in the demo) ----------
@@ -2715,7 +2730,8 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
     if (i >= 0) NETWORKS.splice(i, 1);
     delete chains.own;
     setNetwork(NETWORKS[0].id);
-    $('own-result').className = 'result ok'; $('own-result').textContent = `Your node is disconnected. The page shows ${NETWORKS[0].chain} (${NETWORKS[0].label}) from ${NETWORKS[0].source} again.`;
+    if (typeof current !== 'undefined' && current) { current.network = undefined; tickStatus(); }
+    $('own-result').className = 'result ok'; $('own-result').textContent = 'Your node is disconnected. The Mempool page shows nothing until you connect a node again.';
     $('own-remove').hidden = true;
   });
 
@@ -2854,11 +2870,11 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
     current = m;
     // open the miner on a network of its own hash function (backend PushServer.watch); switching the
     // dropdown afterwards still shows what happens on the wrong network
-    if (current && network().algo !== (current.algo ?? DEFAULT_ALGO)) {
+    if (current && !gated() && network().algo !== (current.algo ?? DEFAULT_ALGO)) {
       const fit = NETWORKS.find((n) => n.algo === (current.algo ?? DEFAULT_ALGO));
       if (fit) setNetwork(fit.id);
     }
-    if (current) { current.network = network(); [current.status, current.statusReason] = evaluate(current); }
+    if (current) { current.network = gated() ? undefined : network(); [current.status, current.statusReason] = evaluate(current); }
     sharesThisBlock = 0; renderProjected();
     renderMiner(true);
   }
@@ -3632,7 +3648,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
     return 'The web interface password of the simulated miner is changed.';
   }
 
-  NETWORKS.forEach((n) => connectLive(n.id));
+  // no public explorers are contacted: the Mempool only shows the node you connect yourself
   renderNetworks();
   renderProjected();
   renderMined(false);

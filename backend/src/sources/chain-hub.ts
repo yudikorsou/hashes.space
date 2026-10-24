@@ -34,7 +34,8 @@ export class ChainHub extends EventEmitter {
   constructor() {
     super();
     const allSim = config.chainSource === 'simulated';
-    this.publicNetworks = NETWORKS.map((n) => {
+    // without PUBLIC_CHAINS there are no public streams: a chain is only shown once its owner connects a node
+    this.publicNetworks = (config.publicChains ? NETWORKS : []).map((n) => {
       const kind = allSim ? 'simulated' : n.source;
       const src: ChainSource =
         kind === 'node'
@@ -51,9 +52,14 @@ export class ChainHub extends EventEmitter {
     });
   }
 
-  /** the network a page starts on */
+  /** the network a page starts on: its account's own node when connected, else the first public one ('' when there is none) */
+  defaultFor(tenantId: string): NetworkId {
+    return this.own.has(tenantId) ? 'own' : (this.publicNetworks[0]?.id ?? '');
+  }
+
+  /** the first public network ('' when public chains are off) */
   get defaultNetwork(): NetworkId {
-    return this.publicNetworks[0].id;
+    return this.publicNetworks[0]?.id ?? '';
   }
 
   start(): void {

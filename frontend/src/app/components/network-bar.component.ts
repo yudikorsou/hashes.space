@@ -50,7 +50,14 @@ interface OwnForm {
               <small>{{ n.id === 'own' ? n.chain + ' · ' + n.source : n.ticker + ' · ' + n.source }}</small>
             </span>
           } @else {
-            <span id="net-current" class="dd-text"><b>Loading networks…</b></span>
+            <span id="net-current" class="dd-text">
+              @if (socket.connection() === 'live') {
+                <b>No node connected</b>
+                <small>Connect your node to see its mempool</small>
+              } @else {
+                <b>Loading networks…</b>
+              }
+            </span>
           }
           <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>

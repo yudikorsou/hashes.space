@@ -50,3 +50,14 @@ main { padding: 24px 20px 56px; max-width: 1100px; margin: 0 auto; display: grid
   code { font-family: var(--mono); }
   a { color: var(--link); margin-left: 4px; }
 }
+
+.no-node {
+  max-width: 760px;
+  margin: 28px auto;
+  padding: 22px 24px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  text-align: center;
+  h2 { margin: 0 0 8px; font-size: 18px; }
+  p { margin: 0; color: var(--muted, #9aa0a6); line-height: 1.5; }
+}

@@ -14,6 +14,9 @@ export const config = {
    * CHAIN_SOURCE=simulated makes every network simulated (offline classrooms, development);
    * the default uses each network's own source.
    */
+  // The Mempool page only shows a blockchain once you connect YOUR node there (Connect node). Set PUBLIC_CHAINS=true
+  // to also stream the public networks in networks.json (explorers on the internet) for everybody, e.g. on a hosted demo.
+  publicChains: env('PUBLIC_CHAINS', 'false') === 'true',
   chainSource: env('CHAIN_SOURCE', 'networks') as ChainSourceKind | 'networks',
 
   /** allow "Connect your own node and Electrum server" (the server then connects to addresses users type in) */

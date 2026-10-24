@@ -53,7 +53,7 @@ export class PushServer {
         return;
       }
       const wanted = url.searchParams.get('network') as NetworkId | null;
-      const client: Client = { ws, tenant, alive: true, network: wanted && hub.key(tenant.id, wanted) ? wanted : hub.defaultNetwork };
+      const client: Client = { ws, tenant, alive: true, network: wanted && hub.key(tenant.id, wanted) ? wanted : hub.defaultFor(tenant.id) };
       this.clients.add(client);
       ws.on('pong', () => (client.alive = true));
       ws.on('close', () => this.clients.delete(client));
@@ -85,7 +85,7 @@ export class PushServer {
         if (c.tenant.id !== tenantId) continue;
         this.send(c, { type: 'networks', networks: hub.networks(tenantId) });
         if (!hub.key(tenantId, c.network)) {
-          c.network = this.hub.defaultNetwork;
+          c.network = this.hub.defaultFor(tenantId);
           this.sendChain(c);
           this.applyNetwork(c);
         }
