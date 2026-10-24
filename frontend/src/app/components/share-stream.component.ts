@@ -61,7 +61,9 @@ export class ShareStreamComponent implements AfterViewInit, OnDestroy {
       const r = block.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height * 0.6 };
     };
-    this.renderer.launch({ x: f.left + f.width / 2, y: f.top + f.height / 2 }, target, shareBits(hash), {
+    this.renderer.launch({ x: f.left + f.width / 2, y: f.top + f.height / 2 }, target, shareBits(hash, 256, 256), {
+      whole: true,
+      spacing: 8,
       accepted,
       lucky,
       onArrive: () => block.dispatchEvent(new CustomEvent('share-arrived', { bubbles: true })),

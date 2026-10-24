@@ -22,6 +22,10 @@ export interface LaunchOptions {
   lucky?: boolean;
   /** called once when the head of the stream reaches the block */
   onArrive?: () => void;
+  /** the whole hash: every bit shown exactly as it is, at a steady pace, with no flicker */
+  whole?: boolean;
+  /** px between glyphs for this stream (default: the theme's) */
+  spacing?: number;
 }
 
 interface Stream {
@@ -35,6 +39,7 @@ interface Stream {
   dur: number;
   gap: number; // tail spacing in curve-parameter units
   accepted: boolean;
+  whole: boolean;
   lucky: boolean;
   arrived: boolean;
   onArrive?: () => void;
@@ -100,6 +105,9 @@ export class ShareStreamRenderer {
     const len = approxLength(p0, c1, c2, to);
     const chars = bits.split('');
     const lz = bits.indexOf('1');
+    const spacing = opts.spacing ?? this.theme.spacing;
+    // a whole hash is a long ribbon: it flows at a steady pace, so the time grows with its length
+    const dur = opts.whole ? (len + chars.length * spacing) / 0.6 : 900 + Math.min(900, len * 1.1) + Math.random() * 250;
 
     this.streams.push({
       p0,
@@ -109,8 +117,9 @@ export class ShareStreamRenderer {
       chars,
       fixed: lz === -1 ? chars.length : lz + 1,
       born: performance.now(),
-      dur: 900 + Math.min(900, len * 1.1) + Math.random() * 250,
-      gap: this.theme.spacing / Math.max(1, len),
+      dur,
+      gap: spacing / Math.max(1, len),
+      whole: !!opts.whole,
       accepted: opts.accepted !== false,
       lucky: !!opts.lucky,
       arrived: false,
@@ -145,7 +154,7 @@ export class ShareStreamRenderer {
     const p = (now - s.born) / s.dur;
     const tail = s.chars.length * s.gap;
     // ease-out on the head so the stream "leaps" out of the fan and settles into the block
-    let head = easeOutCubic(Math.min(1, p)) * (1 + tail) + Math.max(0, p - 1) * 0.9;
+    let head = (s.whole ? Math.min(1, p) : easeOutCubic(Math.min(1, p))) * (1 + tail) + Math.max(0, p - 1) * 0.9;
     const to = s.target();
 
     let fade = 1;
@@ -169,14 +178,14 @@ export class ShareStreamRenderer {
     for (let i = s.chars.length - 1; i >= 0; i--) {
       const t = head - i * s.gap;
       if (t < 0 || t > 1) continue;
-      if (i >= s.fixed && Math.random() < 0.04) s.chars[i] = s.chars[i] === '0' ? '1' : '0';
+      if (!s.whole && i >= s.fixed && Math.random() < 0.04) s.chars[i] = s.chars[i] === '0' ? '1' : '0';
 
       const pt = bezier(s.p0, s.c1, s.c2, to, t);
       const y = pt.y + (fall ? fall * (0.4 + ((i * 37) % 10) / 10) : 0);
       // shrink into the block as the glyph reaches it
       const sink = t > 0.93 ? (1 - t) / 0.07 : 1;
       const k = 1 - i / s.chars.length;
-      const alpha = Math.max(0, (0.18 + 0.82 * k ** 1.6) * fade * sink);
+      const alpha = Math.max(0, (s.whole ? 0.4 + 0.6 * k : 0.18 + 0.82 * k ** 1.6) * fade * sink);
 
       if (i === 0) {
         ctx.shadowColor = s.lucky ? theme.luckyHead : `rgb(${rgb})`;
