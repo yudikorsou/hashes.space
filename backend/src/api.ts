@@ -238,8 +238,9 @@ export function createRequestHandler(registry: MinerRegistry, hub: ChainHub, sta
             if (!['xlsx', 'pdf', 'csv'].includes(format)) return json(res, 400, { error: 'format must be xlsx, pdf or csv' });
             const rounds = (await (await fetch(`${base}/api/hashes/rounds?limit=100`, { signal: AbortSignal.timeout(4000) })).json()) as RelayRounds;
             const sel = roundFor(height, chain, rounds);
+            if (sel.state === 'hashing') return json(res, 409, { error: 'The block being hashed can be downloaded once it is mined.' });
             if (!sel.prev) return json(res, 404, { error: 'No shares of this block were relayed by bitsrelay.' });
-            const label = `Block ${height.toLocaleString('en-US')}${sel.state === 'hashing' ? ' (being hashed)' : ''}`;
+            const label = `Block ${height.toLocaleString('en-US')}`;
             const r = await fetch(`${base}/api/hashes/round.${format}?prev=${sel.prev}&label=${encodeURIComponent(label)}`, { signal: AbortSignal.timeout(60000) });
             if (!r.ok) return json(res, 502, { error: `bitsrelay answered ${r.status}` });
             res.writeHead(200, {

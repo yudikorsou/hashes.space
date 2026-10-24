@@ -40,7 +40,7 @@ const KEEP = 1000; // rows kept on the page (the downloads hold every share)
             </h1>
             <p class="sub">
               @if (d.state === 'hashing') {
-                Every share your miner submits on this block, with its real hash, as it is accepted. When a block is found this page moves to the next one.
+                Every share your miner submits on this block, with its real hash, as it is accepted. When a block is found this page moves to the next one, and the finished block gets its own page with downloads.
               } @else {
                 Every share your miner submitted while this block was being hashed.
               }
@@ -52,11 +52,13 @@ const KEEP = 1000; // rows kept on the page (the downloads hold every share)
               }
             </p>
           </div>
-          <div class="dl" role="group" aria-label="Download the shares of this block">
-            <button type="button" (click)="download('xlsx')" [disabled]="busy() || !d.total">Excel</button>
-            <button type="button" (click)="download('pdf')" [disabled]="busy() || !d.total">PDF</button>
-            <button type="button" (click)="download('csv')" [disabled]="busy() || !d.total">CSV</button>
-          </div>
+          @if (d.state === 'mined') {
+            <div class="dl" role="group" aria-label="Download the shares of this block">
+              <button type="button" (click)="download('xlsx')" [disabled]="busy() || !d.total">Excel</button>
+              <button type="button" (click)="download('pdf')" [disabled]="busy() || !d.total">PDF</button>
+              <button type="button" (click)="download('csv')" [disabled]="busy() || !d.total">CSV</button>
+            </div>
+          }
         </header>
         @if (dlError()) {
           <p class="err">{{ dlError() }}</p>
