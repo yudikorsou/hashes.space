@@ -1167,23 +1167,19 @@ function formatBtc(sats) {
     return `${(sats / 1e8).toFixed(3)} BTC`;
 }
 /**
- * mempool.space colour scheme.
- * Projected blocks: fee colour of the median fee (green → orange → magenta),
- * empty part #554b45. Mined blocks: purple → blue, empty part #2d3348.
+ * Block colours of the chain strip.
+ * Projected blocks: fee colour of the median fee (cool blue → sand), empty part dark grey.
+ * Mined blocks: teal → steel blue, empty part dark slate.
  */
-const MEMPOOL_COLORS = {
-    projectedEmpty: '#554b45',
+const BLOCK_COLORS = {
+    projectedEmpty: '#3a3d46',
     minedEmpty: '#2d3348',
-    mined: ['#9339f4', '#105fb0'],
+    mined: ['#3a9d96', '#2b5d8c'],
 };
 const FEE_LEVELS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 125, 150, 175, 200, 250, 300, 350, 400, 500, 600, 700, 800, 900, 1000, 1200, 1400, 1600, 1800, 2000];
-const FEE_COLORS = [
-    '557d00', '5d7d01', '637d02', '6d7d04', '757d05', '7d7d06', '867d08', '8c7d09', '957d0b', '9b7d0c',
-    'a67d0e', 'aa7d0f', 'b27d10', 'bb7d11', 'bf7d12', 'bf7815', 'bf7319', 'be6c1e', 'be6820', 'bd6125',
-    'bd5c28', 'bc552d', 'bc4f30', 'bc4a34', 'bb4339', 'bb3d3c', 'bb373f', 'ba3243', 'b92b48', 'b9254b',
-    'b8214d', 'b71d4f', 'b61951', 'b41453', 'b30e55', 'b10857', 'b00259', 'ae005b',
-];
-/** sat/vB → mempool.space fee colour */
+const FEE_FROM = [0x4a, 0x90, 0xa4], FEE_TO = [0xe0, 0xb3, 0x4a];
+const FEE_COLORS = FEE_LEVELS.map((_, i) => FEE_FROM.map((c, k) => Math.round(c + (FEE_TO[k] - c) * i / (FEE_LEVELS.length - 1)).toString(16).padStart(2, '0')).join(''));
+/** sat/vB → fee colour */
 function feeColor(rate) {
     let i = FEE_LEVELS.findIndex((level) => rate < level);
     i = i === -1 ? FEE_COLORS.length - 1 : Math.max(0, i - 1);
@@ -1796,14 +1792,14 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   // ---------- render: chain strip ----------
   const fmt = (n, d = 0) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
   let sharesThisBlock = 0;
-  // mempool colours: projected = median-fee colour over #554b45, mined = purple→blue over #2d3348
+  // block colours: projected = median-fee colour over dark grey, mined = teal→steel blue over dark slate
   function frontBg(b, mined) {
     if (mined) {
       const e = 100 - Math.max(4, Math.min(100, b.weight / 4e4));
-      return `repeating-linear-gradient(${MEMPOOL_COLORS.minedEmpty}, ${MEMPOOL_COLORS.minedEmpty} ${e}%, ${MEMPOOL_COLORS.mined[0]} ${e}%, ${MEMPOOL_COLORS.mined[1]} 100%)`;
+      return `repeating-linear-gradient(${BLOCK_COLORS.minedEmpty}, ${BLOCK_COLORS.minedEmpty} ${e}%, ${BLOCK_COLORS.mined[0]} ${e}%, ${BLOCK_COLORS.mined[1]} 100%)`;
     }
     const e = 100 - Math.max(4, Math.min(100, b.vsize / 1e4)), c = feeColor(b.medianFee * (chain().feeScale ?? 1));
-    return `linear-gradient(${MEMPOOL_COLORS.projectedEmpty}, ${MEMPOOL_COLORS.projectedEmpty} ${e}%, ${c} ${e}%, ${c} 100%)`;
+    return `linear-gradient(${BLOCK_COLORS.projectedEmpty}, ${BLOCK_COLORS.projectedEmpty} ${e}%, ${c} ${e}%, ${c} 100%)`;
   }
   // 1.62 MB, or 86 kB for small (Monero) blocks
   const sizeLabel = (bytes) => (bytes >= 1e6 ? fmt(bytes / 1e6, 2) + ' MB' : fmt(bytes / 1e3) + ' kB');
@@ -2055,7 +2051,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
     const bricks = widths.map((w, i) => `<i class="asm-b" style="width:${w}%;background:${i === 0 ? '#e8ebf5' : col};${i === 0 ? '' : `filter:brightness(${(1.25 - i * 0.07).toFixed(2)})`}"></i>`).join('');
     const feeRow = hasFees && btc ? `<div><i>Fees</i><b class="asm-n" data-f="btc" data-v="${fees / 1e8}" data-u="${tk}">0</b></div>` : `<div><i>Fee</i><b>~${fmt(b.medianFee)} ${unit}</b></div>`;
     const tip = `Coinbase ${coinbase === null ? '1 tx' : fmt(coinbase, 4) + ' ' + tk} · ${c.xmr || c.doge ? sizeLabel(b.bytes ?? b.vsize) : fmt(b.vsize / 1e6, 2) + ' MvB'}`;
-    return `<div class="cube" title="${esc(tip)}" style="--fill:${MEMPOOL_COLORS.projectedEmpty}"><div class="face front" style="background:${MEMPOOL_COLORS.projectedEmpty}">${COIN_LOGOS[netId] ? `<img class="cube-coin" src="${COIN_LOGOS[netId]}" alt="">` : ''}<div class="txt hdr asm">
+    return `<div class="cube" title="${esc(tip)}" style="--fill:${BLOCK_COLORS.projectedEmpty}"><div class="face front" style="background:${BLOCK_COLORS.projectedEmpty}">${COIN_LOGOS[netId] ? `<img class="cube-coin" src="${COIN_LOGOS[netId]}" alt="">` : ''}<div class="txt hdr asm">
         <div><i>Transactions</i><b class="asm-n" data-f="int" data-v="${b.nTx}">0</b></div>${feeRow}<div><i>Filled</i><b class="asm-n" data-f="pct" data-v="${fill}">0%</b></div></div>
         <div class="asm-stack" aria-hidden="true">${bricks}</div>
       </div><div class="face top"></div><div class="face side"></div></div>`;
@@ -2072,7 +2068,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   function headerCube(b) {
     const rows = HDR_FIELDS.map(([k, n]) => `<div class="hf" style="opacity:0"><i>${k}</i><b></b></div>`).join('');
     const seg = HDR_FIELDS.map(([, n, col]) => `<i style="flex:${n};background:${col}"></i>`).join('');
-    return `<div class="cube" title="The 80-byte Dogecoin block header: version, previous block, merkle root, time, bits and nonce" style="--fill:${MEMPOOL_COLORS.projectedEmpty}"><div class="face front" style="background:${MEMPOOL_COLORS.projectedEmpty}">${COIN_LOGOS[netId] ? `<img class="cube-coin" src="${COIN_LOGOS[netId]}" alt="">` : ''}<div class="txt hdr asm hdrasm">
+    return `<div class="cube" title="The 80-byte Dogecoin block header: version, previous block, merkle root, time, bits and nonce" style="--fill:${BLOCK_COLORS.projectedEmpty}"><div class="face front" style="background:${BLOCK_COLORS.projectedEmpty}">${COIN_LOGOS[netId] ? `<img class="cube-coin" src="${COIN_LOGOS[netId]}" alt="">` : ''}<div class="txt hdr asm hdrasm">
         <b class="hb">0 / 80 B</b>${rows}</div>
         <div class="hseg" aria-hidden="true">${seg}</div>
       </div><div class="face top"></div><div class="face side"></div></div>`;
@@ -2101,7 +2097,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   function btcAssemblyCube({ b, c, tk, height, coinbase, fees, hasFees, fill, col, widths }) {
     const bricks = widths.map((w, i) => `<i class="ba-b" style="width:${w}%;background:${i === 0 ? '#e0b43c' : col};${i === 0 ? '' : `filter:brightness(${(1.25 - i * 0.07).toFixed(2)})`}"></i>`).join('');
     const sub = subsidy(height), reward = coinbase ?? sub;
-    return `<div class="cube" data-sub="${sub}" data-reward="${reward}" data-tk="${tk}" data-ntx="${b.nTx}" data-fill="${fill}" title="${esc(`Block template: coinbase with the block reward${coinbase === null ? '' : ' of ' + fmt(coinbase, 4) + ' ' + tk}, the best packages are selected one after the other, each is checked against the weight and sigop limits, then the selection is final`)}" style="--fill:${MEMPOOL_COLORS.projectedEmpty}"><div class="face front" style="background:${MEMPOOL_COLORS.projectedEmpty}">${COIN_LOGOS[netId] ? `<img class="cube-coin" src="${COIN_LOGOS[netId]}" alt="">` : ''}<div class="txt hdr asm baasm">
+    return `<div class="cube" data-sub="${sub}" data-reward="${reward}" data-tk="${tk}" data-ntx="${b.nTx}" data-fill="${fill}" title="${esc(`Block template: coinbase with the block reward${coinbase === null ? '' : ' of ' + fmt(coinbase, 4) + ' ' + tk}, the best packages are selected one after the other, each is checked against the weight and sigop limits, then the selection is final`)}" style="--fill:${BLOCK_COLORS.projectedEmpty}"><div class="face front" style="background:${BLOCK_COLORS.projectedEmpty}">${COIN_LOGOS[netId] ? `<img class="cube-coin" src="${COIN_LOGOS[netId]}" alt="">` : ''}<div class="txt hdr asm baasm">
         <div class="ba-ph"><b>1 Coinbase</b></div><div class="ba-dt"><i></i></div>
         <div><i>Transactions</i><b class="ba-tx">0</b></div><div><i>Filled</i><b class="ba-fl">0%</b></div></div>
         <div class="ba-stack" aria-hidden="true">${bricks}<i class="ba-rej"></i></div>
@@ -2164,7 +2160,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   function xmrAssemblyCube(b) {
     const rows = [['Miner tx', 'cbrow'], ...XMR_FIELDS.map(([k]) => [k, ''])].map(([k, cls]) => `<div class="hf ${cls}" style="opacity:0"><i>${k}</i><b></b></div>`).join('');
     const seg = XMR_FIELDS.map(([, n, col]) => `<i style="flex:${n};background:${col}"></i>`).join('');
-    return `<div class="cube" title="Block assembly: the miner (coinbase) transaction, then the block header: major and minor version, timestamp, previous block, nonce and the merkle root of the transactions, 76 bytes that miners hash" style="--fill:${MEMPOOL_COLORS.projectedEmpty}"><div class="face front" style="background:${MEMPOOL_COLORS.projectedEmpty}">${COIN_LOGOS[netId] ? `<img class="cube-coin" src="${COIN_LOGOS[netId]}" alt="">` : ''}<div class="txt hdr xmrasm">
+    return `<div class="cube" title="Block assembly: the miner (coinbase) transaction, then the block header: major and minor version, timestamp, previous block, nonce and the merkle root of the transactions, 76 bytes that miners hash" style="--fill:${BLOCK_COLORS.projectedEmpty}"><div class="face front" style="background:${BLOCK_COLORS.projectedEmpty}">${COIN_LOGOS[netId] ? `<img class="cube-coin" src="${COIN_LOGOS[netId]}" alt="">` : ''}<div class="txt hdr xmrasm">
         <b class="hb">coinbase</b>${rows}</div>
         <div class="hseg" aria-hidden="true">${seg}</div>
       </div><div class="face top"></div><div class="face side"></div></div>`;
