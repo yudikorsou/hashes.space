@@ -65,6 +65,7 @@ const BUILT_IN: NetworkConfig[] = [
 
 /** labels for hash functions without a network in networks.json (a miner can still be set to them) */
 const KNOWN_ALGOS: Record<string, string> = {
+  sha256: 'SHA-256',
   scrypt: 'Scrypt',
   blake2b: 'BLAKE2b',
   kheavyhash: 'kHeavyHash',
@@ -164,7 +165,7 @@ export function algoLabel(algo: string): string {
 
 /** "Bitcoin" for "sha256" (the first network of that hash function) */
 export function chainName(algo: string): string {
-  return NETWORKS.find((n) => n.algo === algo)?.chain ?? `${algoLabel(algo)} blockchain`;
+  return NETWORKS.find((n) => n.algo === algo)?.chain ?? (algo === 'sha256' ? 'Bitcoin' : `${algoLabel(algo)} blockchain`);
 }
 
 /** every hash function the dashboard knows: the networks' first, then the other common ones */
