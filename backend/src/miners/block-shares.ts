@@ -60,7 +60,7 @@ export interface BlockSharesAnswer {
   last: number | null;
   shares: { id: number; t: number; miner: string; diff: number; hash: string | null; bits: number | null; verified: boolean; status?: 'accepted' | 'rejected' | 'stale'; reason?: string | null }[];
   /** the heights that have shares, newest first (for the page's list of blocks) */
-  heights: { height: number; count: number; hash?: string }[];
+  heights: { height: number; count: number; work?: number; hash?: string }[];
   note?: string;
   /** only when no shares were found for the block: what was compared, for troubleshooting */
   debug?: string[];
@@ -133,11 +133,11 @@ export async function blockShares(base: string, chain: ChainState, height: numbe
   const assigned = assignRounds(chain, rounds);
   for (const b of chain.blocks) {
     const round = assigned.get(b.height);
-    if (round) heights.push({ height: b.height, count: round.count, hash: b.hash });
+    if (round) heights.push({ height: b.height, count: round.count, work: round.work, hash: b.hash });
   }
   const tip = chain.blocks[0];
   const hashing = tip ? rounds.rounds.find((x) => x.prev === rounds.current) : undefined;
-  if (hashing || rounds.current) heights.unshift({ height: chain.tipHeight + 1, count: hashing?.count ?? 0 });
+  if (hashing || rounds.current) heights.unshift({ height: chain.tipHeight + 1, count: hashing?.count ?? 0, work: hashing?.work ?? 0 });
   const sel = roundFor(height, chain, rounds);
   const base0: BlockSharesAnswer = { height, state: sel.state, block: sel.block, total: 0, verified: 0, rejected: 0, stale: 0, work: 0, first: null, last: null, shares: [], heights };
   if (!sel.prev) {

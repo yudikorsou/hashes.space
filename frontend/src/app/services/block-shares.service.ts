@@ -28,7 +28,7 @@ export interface BlockShares {
   first: number | null;
   last: number | null;
   shares: BlockShare[];
-  heights: { height: number; count: number; hash?: string }[];
+  heights: { height: number; count: number; work?: number; hash?: string }[];
   note?: string;
   debug?: string[];
 }
@@ -47,6 +47,8 @@ export class BlockSharesService {
   readonly available = signal(false);
   /** the heights that have shares of your miner */
   readonly heights = signal<ReadonlySet<number>>(new Set());
+  /** accepted shares and total difficulty per block height, for the mined blocks in the strip */
+  readonly stats = signal<ReadonlyMap<number, { count: number; work: number }>>(new Map());
   private timer?: ReturnType<typeof setInterval>;
 
   private url(path: string, params: Record<string, string | number>): string {
@@ -63,6 +65,7 @@ export class BlockSharesService {
     }
     this.available.set(true);
     this.heights.set(new Set((data as BlockShares).heights.filter((h) => h.count > 0).map((h) => h.height)));
+    this.stats.set(new Map((data as BlockShares).heights.map((h) => [h.height, { count: h.count, work: h.work ?? 0 }] as const)));
     return data as BlockShares;
   }
 
