@@ -251,7 +251,7 @@ interface OwnForm {
       }
       .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
       /* the picker and the search are two parts: the network sits on a RAM module, the search bar is next to it, as tall as the module */
-      .dd { position: relative; flex: 1 1 760px; min-width: 300px; max-width: 760px; }
+      .dd { position: relative; flex: 1 1 760px; min-width: 300px; max-width: 760px; margin-inline: auto; }
       .netgroup { display: flex; align-items: stretch; gap: 10px; min-width: 0; }
       .dd-menu li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; text-align: left; color: var(--text); }
       .dd-menu li.none { display: block; color: var(--muted); font: 400 13px/1.35 var(--sans); cursor: default; }
