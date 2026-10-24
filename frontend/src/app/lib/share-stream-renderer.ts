@@ -32,6 +32,9 @@ interface Stream {
   p0: Point;
   c1: Point;
   c2: Point;
+  /** where the page was scrolled when the stream was launched: the path is fixed to the page, so it moves with it */
+  sx: number;
+  sy: number;
   target: () => Point;
   chars: string[];
   fixed: number; // glyphs that never flicker (leading zeros)
@@ -113,6 +116,8 @@ export class ShareStreamRenderer {
       p0,
       c1,
       c2,
+      sx: window.scrollX,
+      sy: window.scrollY,
       target,
       chars,
       fixed: lz === -1 ? chars.length : lz + 1,
@@ -155,7 +160,13 @@ export class ShareStreamRenderer {
     const tail = s.chars.length * s.gap;
     // ease-out on the head so the stream "leaps" out of the fan and settles into the block
     let head = (s.whole ? Math.min(1, p) : easeOutCubic(Math.min(1, p))) * (1 + tail) + Math.max(0, p - 1) * 0.9;
-    const to = s.target();
+    const to = s.target(); // the block now (it moves with the page)
+    // the start of the path and its curve stay where they were on the page: scrolling moves them with the fan and the block
+    const mx = window.scrollX - s.sx;
+    const my = window.scrollY - s.sy;
+    const p0 = mx || my ? { x: s.p0.x - mx, y: s.p0.y - my } : s.p0;
+    const c1 = mx || my ? { x: s.c1.x - mx, y: s.c1.y - my } : s.c1;
+    const c2 = mx || my ? { x: s.c2.x - mx, y: s.c2.y - my } : s.c2;
 
     let fade = 1;
     let fall = 0;
@@ -180,7 +191,7 @@ export class ShareStreamRenderer {
       if (t < 0 || t > 1) continue;
       if (!s.whole && i >= s.fixed && Math.random() < 0.04) s.chars[i] = s.chars[i] === '0' ? '1' : '0';
 
-      const pt = bezier(s.p0, s.c1, s.c2, to, t);
+      const pt = bezier(p0, c1, c2, to, t);
       const y = pt.y + (fall ? fall * (0.4 + ((i * 37) % 10) / 10) : 0);
       // shrink into the block as the glyph reaches it
       const sink = t > 0.93 ? (1 - t) / 0.07 : 1;
