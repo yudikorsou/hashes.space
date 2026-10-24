@@ -176,7 +176,7 @@ function clean(c: OwnNodeConfig): OwnNodeConfig {
     algo,
     rpcUrl: rpcUrl || undefined,
     rpcUser: c.rpcUser?.trim() || undefined,
-    rpcPassword: c.rpcPassword || undefined,
+    rpcPassword: c.rpcPassword?.trim() || undefined,
     electrumHost: electrumHost || undefined,
     electrumPort,
     electrumTls: !!c.electrumTls,
