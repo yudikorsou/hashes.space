@@ -22,12 +22,7 @@ const KEEP = 1000; // rows kept on the page (the downloads hold every share)
     <main>
       <a class="back" routerLink="/">← Back to the blockchain</a>
 
-      @if (error() && !data()) {
-        <section class="note">
-          <h1>No shares to show</h1>
-          <p>{{ error() }}</p>
-        </section>
-      } @else if (data(); as d) {
+      @if (data(); as d) {
         <header>
           <div>
             <h1>
@@ -123,6 +118,11 @@ const KEEP = 1000; // rows kept on the page (the downloads hold every share)
             </ul>
           </aside>
         </div>
+      } @else if (error()) {
+        <section class="note">
+          <h1>No shares to show</h1>
+          <p>{{ error() }}</p>
+        </section>
       } @else {
         <p class="muted">Loading the shares…</p>
       }
