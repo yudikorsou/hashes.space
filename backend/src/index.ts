@@ -105,7 +105,7 @@ const push = new PushServer(server, hub, registry);
 
 hub.start();
 poller.start();
-// real share hashes from the hashrelay app on the machine each account's node runs on
+// real share hashes from the bitsrelay app on the machine each account's node runs on
 new RelayWatcher(registry, () =>
   tenants.flatMap((t) => {
     try {

@@ -1,12 +1,12 @@
 import { MinerRegistry } from './registry';
 
 /**
- * Finds the hashrelay app (Umbrel) next to your node and takes the real share hashes it works out.
+ * Finds the bitsrelay app (Umbrel) next to your node and takes the real share hashes it works out.
  *
  * The relay sits between your miner and your pool port and computes the BLAKE2b hash of every share the
  * pool accepts. This reads its open, read-only list (GET /api/hashes) once a second and hands the hashes to
  * the miner they belong to, so the bits of the share animation are the real bits of the share. Nothing to
- * set up: the Umbrel is the one your node runs on. HASHRELAY_URL (http://host:port) points it elsewhere.
+ * set up: the Umbrel is the one your node runs on. BITSRELAY_URL (http://host:port) points it elsewhere.
  */
 const RELAY_WEB_PORT = 4086;
 
@@ -25,7 +25,7 @@ export class RelayWatcher {
   constructor(
     private registry: MinerRegistry,
     private hosts: () => { tenantId: string; host: string }[],
-    private override = process.env.HASHRELAY_URL?.replace(/\/$/, ''),
+    private override = process.env.BITSRELAY_URL?.replace(/\/$/, ''),
   ) {}
 
   start(): void {
@@ -42,7 +42,7 @@ export class RelayWatcher {
         const res = await fetch(`${base}/api/hashes?since=${this.since.get(key) ?? 0}`, { signal: AbortSignal.timeout(1500) });
         if (!res.ok) throw new Error(String(res.status));
         const a = (await res.json()) as RelayAnswer;
-        if (typeof a.seq !== 'number' || !Array.isArray(a.shares)) throw new Error('not a hashrelay');
+        if (typeof a.seq !== 'number' || !Array.isArray(a.shares)) throw new Error('not a bitsrelay');
         // the relay was restarted: its numbers start over
         this.since.set(key, a.seq < (this.since.get(key) ?? 0) ? 0 : a.seq);
         const relayHost = new URL(base).hostname;

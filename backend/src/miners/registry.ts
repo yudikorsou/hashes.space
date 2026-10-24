@@ -350,7 +350,7 @@ export class MinerRegistry extends EventEmitter {
     const p = parseStratum(url);
     const nodes = this.nodeAddresses(tenantId);
     const ownHost = (h: string) => t.expectedPoolHosts.some((x) => h.includes(x.toLowerCase())) || nodes.some(([, u]) => parseStratum(u).host === h);
-    // a miner on a stratum relay that reports to this dashboard (hashrelay on your Umbrel, or tools/relay) is on your node: the relay passes everything on
+    // a miner on a stratum relay that reports to this dashboard (bitsrelay on your Umbrel, or tools/relay) is on your node: the relay passes everything on
     const live = [...this.relays].filter(([, ts]) => ts > Date.now() - 120_000).map(([k]) => k);
     if (live.some((k) => k === `${p.host}:${p.port}` || (k.endsWith(`:${p.port}`) && ownHost(p.host)))) return { kind: 'node', algo: nodes.length === 1 ? nodes[0][0] : undefined };
     if (!ownHost(p.host)) return { kind: 'other' };
