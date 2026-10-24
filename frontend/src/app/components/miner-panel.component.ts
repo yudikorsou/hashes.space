@@ -182,8 +182,8 @@ export class MinerPanelComponent {
   /** the blockchain stream the page shows */
   readonly network = input<NetworkInfo | null>(null);
 
-  /** a miner that is hashing and submitting shares: "Hashing now · live" with a blinking dot; the other modes keep their words */
-  readonly label = computed(() => (this.miner().status === 'hashing' ? 'Hashing now · live' : STATUS_LABEL[this.miner().status]));
+  /** a miner that is hashing and submitting shares: "Connected and hashing now · live" with a blinking dot; the other modes keep their words */
+  readonly label = computed(() => (this.miner().status === 'hashing' ? 'Connected and hashing now · live' : STATUS_LABEL[this.miner().status]));
   /** a miner that can't hash here (wrong blockchain network, offline, …) does no useful work: show 0 */
   readonly effectiveThs = computed(() => (this.miner().status === 'not-hashing' ? 0 : this.miner().hashrateThs));
   readonly hashrate = computed(() => formatHashrate(this.effectiveThs()));
