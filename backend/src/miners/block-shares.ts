@@ -54,6 +54,8 @@ export interface BlockSharesAnswer {
   rejected: number;
   stale: number;
   work: number;
+  /** the share difficulty over the block: the pool can change it mid-block */
+  difficulty?: { min: number | null; max: number | null; changes: number };
   first: number | null;
   last: number | null;
   shares: { id: number; t: number; miner: string; diff: number; hash: string | null; bits: number | null; verified: boolean; status?: 'accepted' | 'rejected' | 'stale'; reason?: string | null }[];
@@ -147,8 +149,8 @@ export async function blockShares(base: string, chain: ChainState, height: numbe
     ];
     return { ...base0, debug, note: sel.state === 'unknown' ? 'No shares of this block were relayed by bitsrelay.' : 'Waiting for the first job of this block.' };
   }
-  const r = await getJson<{ prev: string; total: number; verified: number; rejected?: number; stale?: number; work: number; first: number | null; last: number | null; shares: BlockSharesAnswer['shares'] }>(
+  const r = await getJson<{ prev: string; total: number; verified: number; rejected?: number; stale?: number; work: number; difficulty?: BlockSharesAnswer['difficulty']; first: number | null; last: number | null; shares: BlockSharesAnswer['shares'] }>(
     `${base}/api/hashes/round?prev=${sel.prev}&after=${after}&limit=${limit}`,
   );
-  return { ...base0, prev: sel.prev, total: r.total, verified: r.verified, rejected: r.rejected ?? 0, stale: r.stale ?? 0, work: r.work, first: r.first, last: r.last, shares: r.shares };
+  return { ...base0, prev: sel.prev, total: r.total, verified: r.verified, rejected: r.rejected ?? 0, stale: r.stale ?? 0, work: r.work, difficulty: r.difficulty, first: r.first, last: r.last, shares: r.shares };
 }

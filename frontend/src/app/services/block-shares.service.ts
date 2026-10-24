@@ -24,6 +24,7 @@ export interface BlockShares {
   rejected: number;
   stale: number;
   work: number;
+  difficulty?: { min: number | null; max: number | null; changes: number };
   first: number | null;
   last: number | null;
   shares: BlockShare[];

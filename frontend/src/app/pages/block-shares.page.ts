@@ -65,6 +65,12 @@ const KEEP = 1000; // rows kept on the page (the downloads hold every share)
           <div class="bad"><b>{{ d.rejected | number }}</b><span>rejected</span></div>
           <div class="bad"><b>{{ d.stale | number }}</b><span>stale</span></div>
           <div><b>{{ d.work | number: '1.0-0' }}</b><span>total difficulty</span></div>
+          @if (d.difficulty; as df) {
+            <div [title]="'The pool can change the share difficulty mid-block; each share row shows the difficulty it was made at'">
+              <b>{{ df.min | number: '1.0-0' }}@if (df.max !== df.min) { – {{ df.max | number: '1.0-0' }} }</b>
+              <span>{{ df.max === df.min ? 'share difficulty' : 'share difficulty, changed ' + df.changes + '×' }}</span>
+            </div>
+          }
           <div><b>{{ d.first ? (d.first | date: 'HH:mm:ss') : '–' }}</b><span>first share</span></div>
           <div><b>{{ d.last ? (d.last | date: 'HH:mm:ss') : '–' }}</b><span>last share</span></div>
         </section>
