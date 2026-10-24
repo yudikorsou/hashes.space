@@ -6,11 +6,13 @@
 set -eo pipefail
 cd "$(dirname "$0")"
 export NG_CLI_ANALYTICS=false
-if [ ! -f backend/dist/index.js ]; then
-  echo "Building the backend…"; (cd backend && npm install --no-audit --no-fund && npm run build)
+# rebuild when the code changed since the last build (for example after git pull)
+REV=$( (git rev-parse HEAD 2>/dev/null) || echo none )
+if [ ! -f backend/dist/index.js ] || [ "$(cat backend/dist/.built-from 2>/dev/null)" != "$REV" ]; then
+  echo "Building the backend…"; (cd backend && npm install --no-audit --no-fund && npm run build) && echo "$REV" > backend/dist/.built-from
 fi
-if [ ! -f frontend/dist/frontend/browser/index.html ]; then
-  echo "Building the web app (1 to 3 minutes the first time)…"; (cd frontend && npm install --no-audit --no-fund && npx ng build)
+if [ ! -f frontend/dist/frontend/browser/index.html ] || [ "$(cat frontend/dist/.built-from 2>/dev/null)" != "$REV" ]; then
+  echo "Building the web app (1 to 3 minutes)…"; (cd frontend && npm install --no-audit --no-fund && npx ng build) && echo "$REV" > frontend/dist/.built-from
 fi
 PORT="${PORT:-8080}"
 if [ "$1" = "home" ]; then
