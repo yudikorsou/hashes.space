@@ -67,7 +67,8 @@ export class NodeSource extends ChainSource {
       body: JSON.stringify({ jsonrpc: '1.0', id: method, method, params }),
       signal: AbortSignal.timeout(8000),
     });
-    if (res.status === 401 || res.status === 403) throw new Error('the node refused the RPC user or password');
+    if (res.status === 401) throw new Error('the node refused the RPC user or password (HTTP 401)');
+    if (res.status === 403) throw new Error('the node does not allow this computer to connect (HTTP 403: its rpcallowip setting)');
     const body = await res.json();
     if (body.error) throw new Error(`${method}: ${body.error.message}`);
     return body.result as T;
