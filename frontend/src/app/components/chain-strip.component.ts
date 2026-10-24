@@ -74,10 +74,6 @@ const BA_REJ = { t: 4000, pick: 300, check: 700 };
           <div class="stage" [innerHTML]="candidateHtml()"></div>
           <div class="below">
             <span class="datum-badge plain">Candidate block</span>
-            <span class="fleet-shares" title="Shares your node accepted from your miner since it started submitting. They stay when you change page or refresh, and start again when the miner goes offline, restarts or stops submitting.">your shares <b>{{ sessionShares() | number }}</b></span>
-            @if (sessionClock(); as clock) {
-              <span class="fleet-timer" title="How long your miner has been submitting shares to your node">submitting <b>{{ clock }}</b></span>
-            }
           </div>
         </div>
       </div>

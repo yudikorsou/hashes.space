@@ -75,6 +75,10 @@ import { STATUS_LABEL } from '../lib/status';
               <div><dt>Fan</dt><dd>{{ miner().fanRpm ? (miner().fanRpm | number) + ' rpm' : '–' }}</dd></div>
             }
           }
+          @if (miner().session; as ses) {
+            <div><dt>Your shares</dt><dd title="Accepted by your node since your miner started submitting. Kept when you change page or refresh; starts again when the miner goes offline, restarts or stops submitting.">{{ ses.shares | number }}</dd></div>
+            <div><dt>Submitting for</dt><dd>{{ sessionClock() }}</dd></div>
+          }
           <div><dt>Shares to your node</dt><dd>{{ miner().sharesAccepted | number }} <small>/ {{ miner().sharesRejected }} rej</small></dd></div>
           <div><dt>Last share</dt><dd>{{ lastShare() }}</dd></div>
           <div><dt>Best diff</dt><dd>{{ bestDiff() }}</dd></div>
@@ -180,6 +184,16 @@ export class MinerPanelComponent {
   readonly hashrate = computed(() => formatHashrate(this.effectiveThs()));
   // CPU miners (RandomX) count difficulty in hashes; ASICs in Bitcoin units of 2^32 hashes
   readonly bestDiff = computed(() => (this.miner().bestShareDiff ? formatDiff(this.miner().bestShareDiff * (this.miner().cpu ? 2 ** 32 : 1)) : '–'));
+  /** how long the miner has been submitting shares: 12m 03s, 1h 02m 03s */
+  readonly sessionClock = computed(() => {
+    const since = this.miner().session?.since;
+    if (!since) return '';
+    const t = Math.max(0, Math.floor((this.now() - since) / 1000));
+    const h = Math.floor(t / 3600);
+    const m = Math.floor((t % 3600) / 60);
+    const sec = String(t % 60).padStart(2, '0');
+    return h ? `${h}h ${String(m).padStart(2, '0')}m ${sec}s` : `${m}m ${sec}s`;
+  });
   readonly lastShare = computed(() => formatAgo(this.miner().lastShareAt, this.now()));
   readonly poolHost = computed(() => {
     const url = this.miner().poolUrl;
