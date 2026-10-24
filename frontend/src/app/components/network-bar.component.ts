@@ -3,7 +3,22 @@ import { FleetSocketService } from '../services/fleet-socket.service';
 import { FleetApiService } from '../services/fleet-api.service';
 import { HashAlgo, NetworkId, NetworkInfo, OwnNodeConfig } from '../models';
 
+type NodeOs = 'umbrel' | 'startos' | 'other';
+
+/** the usual RPC port of the node app per hash function (Bitcoin Core / Knots, Litecoin, Ravencoin Core, an Ethereum Classic node) */
+const RPC_PORTS: Record<string, number> = { sha256: 8332, blake2b: 8332, scrypt: 9332, kawpow: 8766, etchash: 8545 };
+
+/** where a home node runs: the operating system's usual address and what to look for in its app */
+const NODE_OS: Record<NodeOs, { label: string; server: string; rpcUser: string; hint: string }> = {
+  umbrel: { label: 'UmbrelOS', server: 'umbrel.local', rpcUser: 'umbrel', hint: 'On UmbrelOS open the node app (Bitcoin Node, Litecoin, …) and its Connect tab: the RPC username and password are there. Electrs is on port 50001.' },
+  startos: { label: 'StartOS', server: 'start.local', rpcUser: '', hint: 'On StartOS open the node service (Bitcoin Core, …) and look under Properties for the RPC username and password. Use the server\'s .local address, or its LAN IP address.' },
+  other: { label: 'Other', server: '', rpcUser: '', hint: '' },
+};
+
 interface OwnForm {
+  os: NodeOs;
+  /** the address of the computer the node runs on, e.g. umbrel.local or 192.168.1.20 */
+  server: string;
   algo: HashAlgo;
   rpcUrl: string;
   rpcUser: string;
@@ -102,8 +117,28 @@ interface OwnForm {
         <h2 id="own-title">Connect your own node and Electrum server</h2>
         <p class="muted">Stream a blockchain from your own node. Pick the hash function its chain is mined with, then enter the node, an Electrum server (Electrs, Fulcrum), or both: the node gives full block details and the block your miners work on, Electrum adds the mempool.</p>
 
+        <fieldset>
+          <legend>Where does your node run?</legend>
+          <div class="grid">
+            <label>Node computer
+              <select [value]="form().os" (change)="chooseOs($any($event.target).value)">
+                @for (o of osOptions; track o.id) {
+                  <option [value]="o.id" [selected]="o.id === form().os">{{ o.label }}</option>
+                }
+              </select>
+            </label>
+            <label class="wide">Its address
+              <input type="text" inputmode="url" autocomplete="off" spellcheck="false" [placeholder]="form().os === 'startos' ? 'start.local or 192.168.1.20' : 'umbrel.local or 192.168.1.20'"
+                [value]="form().server" [disabled]="form().os === 'other'" (input)="patch({ server: $any($event.target).value }); fillFromOs()" />
+            </label>
+          </div>
+          @if (osHint(); as h) {
+            <p class="hint">{{ h }}</p>
+          }
+        </fieldset>
+
         <label class="algo-pick">Hash function of your node's chain
-          <select [value]="form().algo" (change)="patch({ algo: $any($event.target).value })">
+          <select [value]="form().algo" (change)="patch({ algo: $any($event.target).value }); fillFromOs()">
             @for (a of algoOptions(); track a.algo) {
               <option [value]="a.algo" [selected]="a.algo === form().algo">{{ a.label }}</option>
             }
@@ -362,7 +397,7 @@ export class NetworkBarComponent {
     const dd = this.host.nativeElement.querySelector('.dd');
     if (this.menuOpen() && dd && !e.composedPath().includes(dd)) this.close();
   }
-  readonly form = signal<OwnForm>({ algo: '', rpcUrl: '', rpcUser: '', rpcPassword: '', electrumHost: '', electrumPort: '', electrumTls: false });
+  readonly form = signal<OwnForm>({ os: 'umbrel', server: NODE_OS.umbrel.server, algo: '', rpcUrl: '', rpcUser: '', rpcPassword: '', electrumHost: '', electrumPort: '', electrumTls: false });
   /** hash functions for "your node": the networks' first, then every other one the backend knows */
   readonly algoOptions = computed(() => {
     const seen = new Map<string, string>();
@@ -372,6 +407,31 @@ export class NetworkBarComponent {
   });
   readonly busy = signal(false);
   readonly result = signal<{ ok: boolean; text: string } | null>(null);
+
+  readonly osOptions = (Object.keys(NODE_OS) as NodeOs[]).map((id) => ({ id, label: NODE_OS[id].label }));
+  readonly osHint = computed(() => NODE_OS[this.form().os].hint);
+
+  chooseOs(os: NodeOs): void {
+    this.patch({ os, server: NODE_OS[os].server });
+    this.fillFromOs();
+  }
+
+  /** UmbrelOS / StartOS: fill in the node's RPC address, user and Electrum server from the computer's address and the chain (you can still edit them) */
+  fillFromOs(): void {
+    const f = this.form();
+    if (f.os === 'other') return;
+    const server = f.server.trim().replace(/^https?:\/\//i, '').replace(/[:/].*$/, '');
+    if (!server) return;
+    const port = RPC_PORTS[f.algo];
+    this.form.update((x) => ({
+      ...x,
+      rpcUrl: port ? `http://${server}:${port}` : '',
+      rpcUser: x.rpcUser || NODE_OS[f.os].rpcUser,
+      electrumHost: f.algo === 'sha256' || f.algo === 'blake2b' ? server : x.electrumHost,
+      electrumPort: f.algo === 'sha256' || f.algo === 'blake2b' ? '50001' : x.electrumPort,
+      electrumTls: f.algo === 'sha256' || f.algo === 'blake2b' ? false : x.electrumTls,
+    }));
+  }
 
   patch(p: Partial<OwnForm>): void {
     this.form.update((f) => ({ ...f, ...p }));
@@ -384,6 +444,8 @@ export class NetworkBarComponent {
       const cfg = await this.api.getOwnNode();
       if (cfg) {
         this.form.set({
+          os: 'other',
+          server: '',
           algo: cfg.algo,
           rpcUrl: cfg.rpcUrl ?? '',
           rpcUser: cfg.rpcUser ?? '',
@@ -394,6 +456,7 @@ export class NetworkBarComponent {
         });
       } else {
         this.patch({ algo: this.socket.network()?.algo ?? this.algoOptions()[0]?.algo ?? '' });
+        this.fillFromOs();
       }
     } catch {
       /* keep what is in the form */
