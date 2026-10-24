@@ -53,10 +53,12 @@ function shareHash(job, en1, p) {
 
 // ---- hand the hashes to the dashboard
 let queue = [];
+const connected = new Map(); // ip -> the address the miner used to reach this relay
 let minerIdFor = new Map();
 let verified = 0;
 let rejectedChecks = 0;
 let disabled = false;
+let lastBeat = 0;
 async function dash(path, init) {
   const res = await fetch(dashboard + '/api/v1' + path, { ...init, headers: { 'x-api-key': key, 'content-type': 'application/json' } });
   if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -71,15 +73,19 @@ async function minerId(ip) {
   return m && m.id;
 }
 setInterval(async () => {
-  if (!dashboard || !key || !queue.length) return;
+  if (!dashboard || !key) return;
   const batch = queue; queue = [];
   const by = new Map();
+  // every connected miner is reported now and then, even without a new hash: that is how the dashboard knows this relay is your node
+  const beat = Date.now() - lastBeat > 20_000;
+  if (beat) { lastBeat = Date.now(); for (const ip of connected.keys()) by.set(ip, []); }
+  if (!batch.length && !by.size) return;
   for (const b of batch) (by.get(b.ip) || by.set(b.ip, []).get(b.ip)).push(b.hash);
   for (const [ip, hashes] of by) {
     try {
       const id = await minerId(ip);
       if (!id) { console.log('the dashboard has no miner at ' + ip + ' (connect it under Find ASIC first)'); continue; }
-      await dash('/share-hashes', { method: 'POST', body: JSON.stringify({ minerId: id, hashes }) });
+      await dash('/share-hashes', { method: 'POST', body: JSON.stringify({ minerId: id, hashes, via: `${connected.get(ip) || ''}:${listenPort}` }) });
     } catch (e) { console.log('dashboard: ' + e.message); }
   }
 }, 400);
@@ -88,6 +94,7 @@ net.createServer((miner) => {
   const ip = miner.remoteAddress;
   const pool = net.connect(upstreamPort, host);
   console.log('miner connected from ' + ip);
+  connected.set(ip, String(miner.localAddress || '').replace(/^::ffff:/, ''));
   // per connection: what the pool told the miner
   const st = { en1: '', jobs: new Map(), diff: 1, pending: new Map() };
 
@@ -147,7 +154,7 @@ net.createServer((miner) => {
   const end = () => { miner.destroy(); pool.destroy(); };
   miner.on('error', end);
   pool.on('error', (e) => { console.log('pool error: ' + e.message); end(); });
-  miner.on('close', () => { console.log('miner disconnected'); end(); });
+  miner.on('close', () => { console.log('miner disconnected'); connected.delete(ip); end(); });
   pool.on('close', end);
 }).listen(listenPort, () => {
   console.log(`relay listening on :${listenPort}, forwarding to ${host}:${upstreamPort}` + (dashboard && key ? `, real share hashes go to ${dashboard}` : ' (no --dashboard/--key: hashes are only checked, not sent)'));

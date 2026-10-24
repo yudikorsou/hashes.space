@@ -69,6 +69,8 @@ export class MinerRegistry extends EventEmitter {
   private verdicts = new Map<string, { ts: number; accepted: boolean }[]>();
   /** real share hashes from a stratum relay, waiting for the share they belong to (the cgminer poller learns of a share a moment later) */
   private realHashes = new Map<string, { hash: string; ts: number }[]>();
+  /** stratum relays that reported in lately ("host:port" of the relay): a miner on one of them is on your node, the relay passes everything on */
+  private relays = new Map<string, number>();
   /** hashrate over time, for the Hashrate health chart */
   readonly history = new HashrateHistory();
   /** each miner's login (username + password) and sessions */
@@ -347,6 +349,8 @@ export class MinerRegistry extends EventEmitter {
     if (!t || !url) return { kind: 'other' };
     const p = parseStratum(url);
     const nodes = this.nodeAddresses(tenantId);
+    // a miner on a stratum relay that is reporting to this dashboard is on your node
+    if ((this.relays.get(`${p.host}:${p.port}`) ?? 0) > Date.now() - 120_000) return { kind: 'node', algo: nodes.length === 1 ? nodes[0][0] : undefined };
     const ownHost = (h: string) => t.expectedPoolHosts.some((x) => h.includes(x.toLowerCase())) || nodes.some(([, u]) => parseStratum(u).host === h);
     if (!ownHost(p.host)) return { kind: 'other' };
     if (!nodes.length) return { kind: 'node' };
@@ -359,8 +363,9 @@ export class MinerRegistry extends EventEmitter {
 
   /** Record one submitted share (from firmware push, pool log, poller or simulator). */
   /** a stratum relay reports the real hash of shares the pool accepted */
-  pushRealHashes(minerId: string, hashes: string[]): number {
+  pushRealHashes(minerId: string, hashes: string[], via?: string): number {
     const now = Date.now();
+    if (via && /^[\w.:-]{3,80}$/.test(via)) this.relays.set(via.toLowerCase(), now);
     const q = (this.realHashes.get(minerId) ?? []).filter((x) => now - x.ts < 60_000);
     for (const h of hashes) if (/^[0-9a-f]{64}$/i.test(h)) q.push({ hash: h.toLowerCase(), ts: now });
     while (q.length > 200) q.shift();
