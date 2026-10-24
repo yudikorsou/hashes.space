@@ -25,6 +25,7 @@ export interface BlockShares {
   shares: BlockShare[];
   heights: { height: number; count: number; hash?: string }[];
   note?: string;
+  debug?: string[];
 }
 
 export type ShareFormat = 'xlsx' | 'pdf' | 'csv';

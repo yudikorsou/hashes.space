@@ -56,6 +56,8 @@ export interface BlockSharesAnswer {
   /** the heights that have shares, newest first (for the page's list of blocks) */
   heights: { height: number; count: number; hash?: string }[];
   note?: string;
+  /** only when no shares were found for the block: what was compared, for troubleshooting */
+  debug?: string[];
 }
 
 async function getJson<T>(url: string): Promise<T> {
@@ -132,7 +134,15 @@ export async function blockShares(base: string, chain: ChainState, height: numbe
   if (hashing || rounds.current) heights.unshift({ height: chain.tipHeight + 1, count: hashing?.count ?? 0 });
   const sel = roundFor(height, chain, rounds);
   const base0: BlockSharesAnswer = { height, state: sel.state, block: sel.block, total: 0, verified: 0, work: 0, first: null, last: null, shares: [], heights };
-  if (!sel.prev) return { ...base0, note: sel.state === 'unknown' ? 'No shares of this block were relayed by bitsrelay.' : 'Waiting for the first job of this block.' };
+  if (!sel.prev) {
+    const t = (n: number) => new Date(n * 1000).toISOString().slice(11, 19);
+    const debug = [
+      `tip ${chain.tipHeight}, current job ends ${(rounds.current ?? '-').slice(-8)}`,
+      ...chain.blocks.slice(0, 6).map((b) => `block ${b.height} found ${t(b.timestamp)} UTC, hash ends ${b.hash.slice(-8)}`),
+      ...rounds.rounds.slice(0, 6).map((x) => `shares ${x.count} from ${t(x.first / 1000)} to ${t(x.last / 1000)} UTC, job prev ends ${x.prev.slice(-8)}`),
+    ];
+    return { ...base0, debug, note: sel.state === 'unknown' ? 'No shares of this block were relayed by bitsrelay.' : 'Waiting for the first job of this block.' };
+  }
   const r = await getJson<{ prev: string; total: number; verified: number; work: number; first: number | null; last: number | null; shares: BlockSharesAnswer['shares'] }>(
     `${base}/api/hashes/round?prev=${sel.prev}&after=${after}&limit=${limit}`,
   );

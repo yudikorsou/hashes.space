@@ -72,6 +72,12 @@ const KEEP = 1000; // rows kept on the page (the downloads hold every share)
             <h2>Hashes {{ d.state === 'hashing' ? '(newest first)' : '' }}</h2>
             @if (!rows().length) {
               <p class="muted">{{ d.note ?? 'No shares on this block yet.' }}</p>
+              @if (d.debug?.length) {
+                <details class="dbg">
+                  <summary>Details for troubleshooting</summary>
+                  <pre>{{ debugText(d) }}</pre>
+                </details>
+              }
             } @else {
               <div class="tablewrap">
                 <table>
@@ -170,6 +176,8 @@ const KEEP = 1000; // rows kept on the page (the downloads hold every share)
       .blocks a { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); text-decoration: none; font: 600 13px/1.2 var(--mono); }
       .blocks a span { font: 400 11px/1.2 var(--sans); color: var(--muted); }
       .blocks a:hover, .blocks a.on { border-color: var(--link); }
+      .dbg { margin-top: 10px; color: var(--muted); font-size: 12.5px; }
+      .dbg pre { overflow-x: auto; font-family: var(--mono); margin: 8px 0 0; }
       .note { padding: 28px; border: 1px dashed var(--line-strong); border-radius: 8px; }
       .note h1 { font-size: 20px; margin-bottom: 8px; }
       .note p { margin: 0; color: var(--muted); max-width: 62ch; }
@@ -272,6 +280,9 @@ export class BlockSharesPage implements OnInit, OnDestroy {
     }
   }
 
+  debugText(d: BlockShares): string {
+    return (d.debug ?? []).join('\n');
+  }
   zeros(h: string): string {
     return /^0*/.exec(h)![0];
   }
