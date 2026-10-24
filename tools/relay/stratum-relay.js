@@ -94,7 +94,7 @@ net.createServer((miner) => {
   const ip = miner.remoteAddress;
   const pool = net.connect(upstreamPort, host);
   console.log('miner connected from ' + ip);
-  connected.set(ip, String(miner.localAddress || '').replace(/^::ffff:/, ''));
+  if (ip) connected.set(ip, String(miner.localAddress || '').replace(/^::ffff:/, ''));
   // per connection: what the pool told the miner
   const st = { en1: '', jobs: new Map(), diff: 1, pending: new Map() };
 
@@ -154,8 +154,9 @@ net.createServer((miner) => {
   const end = () => { miner.destroy(); pool.destroy(); };
   miner.on('error', end);
   pool.on('error', (e) => { console.log('pool error: ' + e.message); end(); });
-  miner.on('close', () => { console.log('miner disconnected'); connected.delete(ip); end(); });
-  pool.on('close', end);
+  let closedBy = '';
+  miner.on('close', () => { if (!closedBy) closedBy = 'the miner'; console.log('miner disconnected' + (ip ? '' : ' at once') + ' (closed by ' + closedBy + ')'); if (ip) connected.delete(ip); end(); });
+  pool.on('close', () => { if (!closedBy) closedBy = 'the pool'; end(); });
 }).listen(listenPort, () => {
   console.log(`relay listening on :${listenPort}, forwarding to ${host}:${upstreamPort}` + (dashboard && key ? `, real share hashes go to ${dashboard}` : ' (no --dashboard/--key: hashes are only checked, not sent)'));
 });
