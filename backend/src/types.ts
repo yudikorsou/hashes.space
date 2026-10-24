@@ -113,7 +113,11 @@ export interface ChainState {
   projected: ProjectedBlock[]; // next block first
   updatedAt: number;
   /** the node's block template: the header of the block being hashed (previous block, version, bits, time) and its reward */
-  template?: { previousblockhash: string; version: number; bits: string; curtime: number; height: number; coinbasevalue: number };
+  template?: {
+    previousblockhash: string; version: number; bits: string; curtime: number; height: number; coinbasevalue: number;
+    /** the best transactions the node put in the block (highest fee rate first, at most 40) – only when the node tells them */
+    txs?: { id: string; vsize: number; fee: number; parents: number }[];
+  };
   /** how fees are written, e.g. "nXMR/B" for Monero (default "sat/vB") */
   feeUnit?: string;
   /** multiply a fee by this before picking its colour on mempool's sat/vB scale (default 1) */

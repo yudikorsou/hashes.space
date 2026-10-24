@@ -174,6 +174,22 @@ const BA_REJ = { t: 4000, pick: 300, check: 700 };
                     <div class="sd-bar"><span class="sd-barv">{{ r.v | number: '1.0-0' }}</span><i [style.height.%]="r.h" [style.background]="fee(r.v)"></i></div>
                   }
                 </div>
+                @if (template()?.txs; as txs) {
+                  <p class="sd-sub">The best {{ txs.length }} transactions your node put in this block ({{ unit() }})</p>
+                  <div class="sd-table" role="table">
+                    <div class="sd-row sd-tx sd-h" role="row"><span>Transaction</span><span>Size</span><span>Fee</span><span>Fee rate</span></div>
+                    @for (t of txs; track t.id) {
+                      <div class="sd-row sd-tx" role="row">
+                        <span [title]="t.id">{{ shortId(t.id) }}@if (t.parents) { <em title="Picked together with the unconfirmed transactions it depends on">+{{ t.parents }} parent{{ t.parents > 1 ? 's' : '' }}</em> }</span>
+                        <span>{{ t.vsize | number }} vB</span>
+                        <span>{{ t.fee | number }} sat</span>
+                        <span><i class="sd-dot" [style.background]="fee(t.fee / t.vsize)"></i>{{ t.fee / t.vsize | number: '1.0-1' }}</span>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <p class="sd-note">This source only gives fee rates, not the individual transactions.</p>
+                }
                 @if (chain()?.projected?.[1]; as b1) {
                   <p class="sd-note">The next block starts at <b>{{ b1.feeRange[b1.feeRange.length - 1] | number: '1.0-0' }} {{ unit() }}</b>: everything paying less than {{ b0.feeRange[0] | number: '1.0-0' }} waits for it.</p>
                 }
@@ -404,6 +420,9 @@ export class ChainStripComponent implements AfterViewInit, OnDestroy {
   }
   btc(sats: number): string {
     return fmt(sats / 1e8, 4) + ' ' + this.ticker();
+  }
+  shortId(id: string): string {
+    return id.length > 17 ? id.slice(0, 8) + '…' + id.slice(-8) : id;
   }
   fmtN(n: number): string {
     return fmt(n);

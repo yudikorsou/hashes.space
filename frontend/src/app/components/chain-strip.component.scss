@@ -241,4 +241,7 @@ app-chain-strip {
   .sd-barv { font: 500 10px/1 var(--mono); color: var(--muted); }
   .sd-fill { height: 8px; border-radius: 999px; background: var(--line-strong); overflow: hidden; }
   .sd-fill i { display: block; height: 100%; background: #e0b43c; border-radius: inherit; }
+  .sd-tx { grid-template-columns: 1.7fr .8fr 1fr .9fr; min-width: 460px; }
+  .sd-tx em { margin-left: 6px; font-style: normal; font-size: 10.5px; color: var(--muted); }
+  .sd-table { max-height: 300px; overflow-y: auto; }
 }

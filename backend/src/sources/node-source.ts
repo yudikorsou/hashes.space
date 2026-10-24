@@ -165,6 +165,12 @@ export class NodeSource extends ChainSource {
     for (const t of tpl.transactions as any[]) if (t.weight === undefined) t.weight = Math.max(1, Math.ceil(String(t.data ?? '').length / 2)) * 4;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const txs: any[] = tpl.transactions;
+    // the individual transactions, best fee rate first: the strip's package view lists them
+    this.template.txs = txs
+      .map((t) => ({ id: String(t.txid ?? t.hash ?? ''), vsize: Math.max(1, Math.ceil(t.weight / 4)), fee: Number(t.fee ?? 0), parents: Array.isArray(t.depends) ? t.depends.length : 0 }))
+      .filter((t) => t.id)
+      .sort((x, y) => y.fee / y.vsize - x.fee / x.vsize)
+      .slice(0, 40);
     const rates = txs.map((t) => t.fee / (t.weight / 4));
     const vsize = txs.reduce((a, t) => a + t.weight / 4, 0);
     const next: ProjectedBlock = {
