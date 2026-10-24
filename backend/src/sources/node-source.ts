@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { ChainSource, median, percentiles } from './chain-source';
-import { ChainBlock, ProjectedBlock } from '../types';
+import { ChainBlock, ChainState, ProjectedBlock } from '../types';
 
 /**
  * Reads chain data straight from your own Bitcoin Core or Bitcoin Knots node
@@ -18,6 +18,7 @@ export class NodeSource extends ChainSource {
   private busy = false;
   /** the rules getblocktemplate is asked for: the Blake2b chain's node insists on its "blake2b" rule */
   private rules: string[] = ['segwit'];
+  private template?: ChainState['template'];
 
   constructor(
     private opts: { rpcUrl: string; rpcUser?: string; rpcPassword?: string; cookieFile?: string; pollMs: number; algo?: string },
@@ -97,7 +98,8 @@ export class NodeSource extends ChainSource {
         }
       }
 
-      this.publish({ projected: await this.readProjected() });
+      const projected = await this.readProjected();
+      this.publish({ projected, template: this.template });
     } catch (e) {
       console.warn('[node] poll failed:', (e as Error).message);
     } finally {
@@ -112,6 +114,7 @@ export class NodeSource extends ChainSource {
     } catch {
       return this.readPlainBlock(height); // Ravencoin Core and other forks have no getblockstats
     }
+    const head = await this.rpc('getblockheader', [s.blockhash]).catch(() => null);
     return {
       height,
       hash: s.blockhash,
@@ -122,6 +125,8 @@ export class NodeSource extends ChainSource {
       medianFee: s.feerate_percentiles?.[2] ?? 0,
       feeRange: [s.minfeerate ?? 0, ...(s.feerate_percentiles ?? []), s.maxfeerate ?? 0],
       totalFees: s.totalfee,
+      version: head?.version,
+      bits: head?.bits,
     };
   }
 
@@ -154,6 +159,7 @@ export class NodeSource extends ChainSource {
       tpl = await this.rpc('getblocktemplate', [{ rules: [...this.rules, 'blake2b'] }]);
       this.rules = [...this.rules, 'blake2b'];
     }
+    this.template = { previousblockhash: String(tpl.previousblockhash ?? ''), version: Number(tpl.version ?? 0), bits: String(tpl.bits ?? ''), curtime: Number(tpl.curtime ?? 0), height: Number(tpl.height ?? 0), coinbasevalue: Number(tpl.coinbasevalue ?? 0) };
     // nodes without segwit (Ravencoin) give no weight: a transaction weighs 4 WU per byte of its data
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     for (const t of tpl.transactions as any[]) if (t.weight === undefined) t.weight = Math.max(1, Math.ceil(String(t.data ?? '').length / 2)) * 4;

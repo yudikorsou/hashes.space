@@ -89,6 +89,9 @@ export interface ChainBlock {
   datum?: 'verified' | 'compatible' | 'centralised';
   /** true when the source can't tell size, tx count or fees (Electrum-only) */
   partial?: boolean;
+  /** block header fields, when the node tells them */
+  version?: number;
+  bits?: string;
 }
 
 export interface ProjectedBlock {
@@ -109,6 +112,8 @@ export interface ChainState {
   blocks: ChainBlock[]; // newest first
   projected: ProjectedBlock[]; // next block first
   updatedAt: number;
+  /** the node's block template: the header of the block being hashed (previous block, version, bits, time) and its reward */
+  template?: { previousblockhash: string; version: number; bits: string; curtime: number; height: number; coinbasevalue: number };
   /** how fees are written, e.g. "nXMR/B" for Monero (default "sat/vB") */
   feeUnit?: string;
   /** multiply a fee by this before picking its colour on mempool's sat/vB scale (default 1) */

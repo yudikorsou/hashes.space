@@ -55,6 +55,7 @@ export class OwnSource extends ChainSource {
       blocks,
       projected,
       tipHeight: Math.max(n?.tipHeight ?? 0, e?.tipHeight ?? 0),
+      template: n?.template,
       network: n?.network ?? this.state.network,
     });
   }
