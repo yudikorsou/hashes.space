@@ -19,3 +19,9 @@ cp "$SRC/hashes-site/mempool.html" demo/mempool.html; cp "$SRC/demo/hashes-space
 cp "$SRC"/frontend/public/coins/*.png frontend/public/coins/
 cp "$SRC/tools/public-README.md" README.md
 printf '__pycache__/\n*.pyc\n.DS_Store\n' > .gitignore
+# guard: the CPU and ASIC fleet dashboard (backend, frontend, docker, start.sh) never goes to the public repository
+for bad in backend docker start.sh frontend/src frontend/package.json frontend/angular.json .github; do
+  [ -e "$DST/$bad" ] && { echo "REFUSED: $bad must never be in the public repository" >&2; exit 1; }
+done
+find "$DST/frontend" -type f ! -path "$DST/frontend/public/coins/*" 2>/dev/null | grep -q . && { echo "REFUSED: only the coin icons may be under frontend/" >&2; exit 1; }
+exit 0
