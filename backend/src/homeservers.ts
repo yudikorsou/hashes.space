@@ -19,7 +19,7 @@ export interface HomeServer {
 
 /** the usual ports of the node apps on a home server */
 const NODE_PORTS: { algo: string; port: number; label: string }[] = [
-  { algo: 'sha256', port: 8332, label: 'Bitcoin node (Core or Knots)' },
+  { algo: 'sha256', port: 8332, label: 'Bitcoin node (UmbrelOS Bitcoin Core app)' },
   { algo: 'scrypt', port: 22555, label: 'Dogecoin node' },
   { algo: 'sha256', port: 9332, label: 'Bitcoin Knots node (UmbrelOS Knots app)' },
   { algo: 'scrypt', port: 9332, label: 'Litecoin node' },
