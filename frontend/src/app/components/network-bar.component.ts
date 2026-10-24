@@ -112,8 +112,9 @@ interface OwnForm {
       </button>
     </section>
 
-    <dialog #dlg aria-labelledby="own-title" (close)="result.set(null)">
+    <dialog #dlg aria-labelledby="own-title" (close)="result.set(null)" (click)="backdropClose($event)">
       <form method="dialog" (submit)="$event.preventDefault(); connect()" novalidate>
+        <button type="button" class="x" aria-label="Close" (click)="dlg.nativeElement.close()">×</button>
         <h2 id="own-title">Connect your own node and Electrum server</h2>
         <p class="muted">Stream a blockchain from your own node. Pick the hash function its chain is mined with, then enter the node, an Electrum server (Electrs, Fulcrum), or both: the node gives full block details and the block your miners work on, Electrum adds the mempool.</p>
 
@@ -299,6 +300,9 @@ interface OwnForm {
         border: 1px solid var(--line-strong);
         border-radius: 10px;
       }
+      dialog form { position: relative; }
+      .x { position: absolute; top: -6px; right: -6px; width: 36px; height: 36px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 26px; line-height: 1; cursor: pointer; }
+      .x:hover { color: var(--text, #fff); background: var(--line-strong); }
       dialog::backdrop { background: rgba(5, 6, 12, 0.7); }
       form { display: grid; gap: 16px; padding: 22px; }
       h2 { margin: 0; font: 600 20px/1.2 var(--display); }
@@ -484,6 +488,11 @@ export class NetworkBarComponent {
   patch(p: Partial<OwnForm>): void {
     this.form.update((f) => ({ ...f, ...p }));
     this.result.set(null);
+  }
+
+  /** a click outside the box (on the dark backdrop) closes the dialog */
+  backdropClose(e: MouseEvent): void {
+    if (e.target === this.dlg.nativeElement) this.dlg.nativeElement.close();
   }
 
   async open(): Promise<void> {
