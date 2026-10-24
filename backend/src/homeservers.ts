@@ -21,7 +21,8 @@ export interface HomeServer {
 const NODE_PORTS: { algo: string; port: number; label: string }[] = [
   { algo: 'sha256', port: 8332, label: 'Bitcoin node (Core or Knots)' },
   { algo: 'scrypt', port: 22555, label: 'Dogecoin node' },
-  { algo: 'scrypt', port: 9332, label: 'Scrypt node (Dogecoin or Litecoin)' },
+  { algo: 'sha256', port: 9332, label: 'Bitcoin Knots node (UmbrelOS Knots app)' },
+  { algo: 'scrypt', port: 9332, label: 'Litecoin node' },
   { algo: 'kawpow', port: 8766, label: 'Ravencoin node' },
   { algo: 'etchash', port: 8545, label: 'Ethereum Classic node' },
 ];

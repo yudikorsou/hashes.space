@@ -10,7 +10,7 @@ const RPC_PORTS: Record<string, number> = { sha256: 8332, blake2b: 8332, scrypt:
 
 /** where a home node runs: the operating system's usual address and what to look for in its app */
 const NODE_OS: Record<NodeOs, { label: string; server: string; rpcUser: string; hint: string }> = {
-  umbrel: { label: 'UmbrelOS', server: 'umbrel.local', rpcUser: 'umbrel', hint: 'On UmbrelOS open the node app (Bitcoin Node, Litecoin, …) and its Connect tab: the RPC username and password are there. Electrs is on port 50001.' },
+  umbrel: { label: 'UmbrelOS', server: 'umbrel.local', rpcUser: 'umbrel', hint: 'On UmbrelOS open the node app (Bitcoin Node uses port 8332, Bitcoin Knots port 9332) and its Connect tab: the RPC username and password are there. Electrs is on port 50001.' },
   startos: { label: 'StartOS', server: 'start.local', rpcUser: '', hint: 'On StartOS open the node service (Bitcoin Core, …) and look under Properties for the RPC username and password. Use the server\'s .local address, or its LAN IP address.' },
   other: { label: 'Other', server: '', rpcUser: '', hint: '' },
 };
@@ -129,7 +129,7 @@ interface OwnForm {
                     <small>{{ h.nodes.length > 1 ? 'Pick the node to connect:' : serverApps(h) }}</small></span>
                   @if (h.nodes.length > 1) {
                     <span class="picks">
-                      @for (n of h.nodes; track n.port) {
+                      @for (n of h.nodes; track n.label) {
                         <button type="button" class="btn" (click)="useServer(h, n)">{{ n.label }}</button>
                       }
                     </span>
