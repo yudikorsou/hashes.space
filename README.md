@@ -48,6 +48,7 @@ git clone https://github.com/yudikorsou/hashes.space.git
 cd hashes.space
 ./start.sh          # demo miners, no hardware needed
 ./start.sh home     # your own miners (see "Your own miners" below)
+./tools/home-setup.sh # easiest: asks for your miner's IP and node, writes the two config files, starts the dashboard
 ```
 
 Needs Node.js 20 or newer. The first start builds the backend and the web app; the browser then opens the dashboard. The single-file demo in `demo/hashes-space-live-demo.html` runs without any install.
