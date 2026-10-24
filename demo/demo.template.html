@@ -2679,7 +2679,7 @@
   const TIMEZONES = (() => { try { const z = Intl.supportedValuesOf('timeZone'); return ['UTC', ...z.filter((x) => x !== 'UTC')]; } catch { return ['UTC', 'Europe/Amsterdam', 'Europe/London', 'America/New_York', 'Asia/Shanghai', 'Asia/Tokyo']; } })();
 
   function showView(v) {
-    view = ['asic', 'cpu', 'settings', 'dashboard', 'fleet'].includes(v) ? v : 'asic';
+    view = ['asic', 'settings', 'dashboard', 'fleet'].includes(v)  /* Find CPUs (#cpu) is switched off for now */ ? v : 'asic';
     ['asic', 'cpu', 'dashboard', 'settings', 'fleet'].forEach((k) => { $('view-' + k).hidden = view !== k; $('tab-' + k)?.classList.toggle('on', view === k); });
     $('chain-area').hidden = !(view === 'dashboard' || view === 'fleet');
     if (view === 'asic' || view === 'cpu') { if (!scan) runScan(); else renderAsic(); renderFleet(); }

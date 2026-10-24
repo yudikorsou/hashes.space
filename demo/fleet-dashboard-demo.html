@@ -3427,7 +3427,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   const TIMEZONES = (() => { try { const z = Intl.supportedValuesOf('timeZone'); return ['UTC', ...z.filter((x) => x !== 'UTC')]; } catch { return ['UTC', 'Europe/Amsterdam', 'Europe/London', 'America/New_York', 'Asia/Shanghai', 'Asia/Tokyo']; } })();
 
   function showView(v) {
-    view = ['asic', 'cpu', 'gpu', 'settings', 'dashboard', 'fleet'].includes(v) ? v : 'asic';
+    view = ['asic', 'settings', 'dashboard', 'fleet'].includes(v)  /* Find CPUs / Find GPUs (#cpu, #gpu) are switched off for now */ ? v : 'asic';
     ['asic', 'cpu', 'gpu', 'dashboard', 'settings', 'fleet'].forEach((k) => { $('view-' + k).hidden = view !== k; $('tab-' + k)?.classList.toggle('on', view === k); });
     $('chain-area').hidden = !(view === 'dashboard' || view === 'fleet');
     if (view === 'asic' || view === 'cpu' || view === 'gpu') { if (!scan) runScan(); else renderAsic(); renderFleet(); }
