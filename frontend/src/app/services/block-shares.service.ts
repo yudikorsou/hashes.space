@@ -10,6 +10,8 @@ export interface BlockShare {
   hash: string | null;
   bits: number | null;
   verified: boolean;
+  status?: 'accepted' | 'rejected' | 'stale';
+  reason?: string | null;
 }
 
 export interface BlockShares {
@@ -19,6 +21,8 @@ export interface BlockShares {
   block?: { hash: string; timestamp: number };
   total: number;
   verified: number;
+  rejected: number;
+  stale: number;
   work: number;
   first: number | null;
   last: number | null;

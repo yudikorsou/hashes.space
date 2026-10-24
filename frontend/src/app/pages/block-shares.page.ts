@@ -62,6 +62,8 @@ const KEEP = 1000; // rows kept on the page (the downloads hold every share)
         <section class="stats">
           <div><b>{{ d.total | number }}</b><span>shares</span></div>
           <div><b>{{ d.verified | number }}</b><span>with a real hash</span></div>
+          <div class="bad"><b>{{ d.rejected | number }}</b><span>rejected</span></div>
+          <div class="bad"><b>{{ d.stale | number }}</b><span>stale</span></div>
           <div><b>{{ d.work | number: '1.0-0' }}</b><span>total difficulty</span></div>
           <div><b>{{ d.first ? (d.first | date: 'HH:mm:ss') : '–' }}</b><span>first share</span></div>
           <div><b>{{ d.last ? (d.last | date: 'HH:mm:ss') : '–' }}</b><span>last share</span></div>
@@ -82,11 +84,11 @@ const KEEP = 1000; // rows kept on the page (the downloads hold every share)
               <div class="tablewrap">
                 <table>
                   <thead>
-                    <tr><th>Time</th><th>Hash</th><th>Zero bits</th><th>Difficulty</th><th>Worker</th></tr>
+                    <tr><th>Time</th><th>Hash</th><th>Zero bits</th><th>Difficulty</th><th>Worker</th><th>Status</th></tr>
                   </thead>
                   <tbody>
                     @for (r of rows(); track r.id) {
-                      <tr [class.fresh]="r.id > seenBefore()">
+                      <tr [class.fresh]="r.id > seenBefore()" [class.notok]="r.status === 'rejected' || r.status === 'stale'">
                         <td class="nowrap">{{ r.t | date: 'HH:mm:ss' }}</td>
                         <td class="hash">
                           @if (r.hash; as h) {
@@ -98,6 +100,7 @@ const KEEP = 1000; // rows kept on the page (the downloads hold every share)
                         <td class="num">{{ r.bits ?? '–' }}</td>
                         <td class="num">{{ r.diff | number: '1.0-0' }}</td>
                         <td class="mono muted">{{ r.miner }}</td>
+                        <td class="nowrap st" [title]="r.reason || ''">{{ r.status || 'accepted' }}@if (r.reason) { <span class="muted">· {{ r.reason }}</span> }</td>
                       </tr>
                     }
                   </tbody>
@@ -172,6 +175,9 @@ const KEEP = 1000; // rows kept on the page (the downloads hold every share)
       .nowrap { white-space: nowrap; font-family: var(--mono); }
       .mono { font-family: var(--mono); }
       .muted { color: var(--muted); }
+      tr.notok td { color: var(--muted); }
+      tr.notok td.st { color: #e5484d; }
+      .stats .bad b { color: #e5484d; }
       .blocks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
       .blocks a { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); text-decoration: none; font: 600 13px/1.2 var(--mono); }
       .blocks a span { font: 400 11px/1.2 var(--sans); color: var(--muted); }

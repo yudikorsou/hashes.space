@@ -12,6 +12,8 @@ import { ChainState } from '../types';
 export interface RelayRound {
   prev: string;
   count: number;
+  rejected?: number;
+  stale?: number;
   verified: number;
   first: number;
   last: number;
@@ -49,10 +51,12 @@ export interface BlockSharesAnswer {
   block?: { hash: string; timestamp: number };
   total: number;
   verified: number;
+  rejected: number;
+  stale: number;
   work: number;
   first: number | null;
   last: number | null;
-  shares: { id: number; t: number; miner: string; diff: number; hash: string | null; bits: number | null; verified: boolean }[];
+  shares: { id: number; t: number; miner: string; diff: number; hash: string | null; bits: number | null; verified: boolean; status?: 'accepted' | 'rejected' | 'stale'; reason?: string | null }[];
   /** the heights that have shares, newest first (for the page's list of blocks) */
   heights: { height: number; count: number; hash?: string }[];
   note?: string;
@@ -133,7 +137,7 @@ export async function blockShares(base: string, chain: ChainState, height: numbe
   const hashing = tip ? rounds.rounds.find((x) => x.prev === rounds.current) : undefined;
   if (hashing || rounds.current) heights.unshift({ height: chain.tipHeight + 1, count: hashing?.count ?? 0 });
   const sel = roundFor(height, chain, rounds);
-  const base0: BlockSharesAnswer = { height, state: sel.state, block: sel.block, total: 0, verified: 0, work: 0, first: null, last: null, shares: [], heights };
+  const base0: BlockSharesAnswer = { height, state: sel.state, block: sel.block, total: 0, verified: 0, rejected: 0, stale: 0, work: 0, first: null, last: null, shares: [], heights };
   if (!sel.prev) {
     const t = (n: number) => new Date(n * 1000).toISOString().slice(11, 19);
     const debug = [
@@ -143,8 +147,8 @@ export async function blockShares(base: string, chain: ChainState, height: numbe
     ];
     return { ...base0, debug, note: sel.state === 'unknown' ? 'No shares of this block were relayed by bitsrelay.' : 'Waiting for the first job of this block.' };
   }
-  const r = await getJson<{ prev: string; total: number; verified: number; work: number; first: number | null; last: number | null; shares: BlockSharesAnswer['shares'] }>(
+  const r = await getJson<{ prev: string; total: number; verified: number; rejected?: number; stale?: number; work: number; first: number | null; last: number | null; shares: BlockSharesAnswer['shares'] }>(
     `${base}/api/hashes/round?prev=${sel.prev}&after=${after}&limit=${limit}`,
   );
-  return { ...base0, prev: sel.prev, total: r.total, verified: r.verified, work: r.work, first: r.first, last: r.last, shares: r.shares };
+  return { ...base0, prev: sel.prev, total: r.total, verified: r.verified, rejected: r.rejected ?? 0, stale: r.stale ?? 0, work: r.work, first: r.first, last: r.last, shares: r.shares };
 }
