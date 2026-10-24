@@ -421,7 +421,7 @@ export class NetworkBarComponent {
   /** what the menu shows: the networks (the RAM module), or what was typed in the search */
   readonly mode = signal<'nets' | 'block'>('nets');
   readonly query = signal('');
-  @ViewChild('search') search!: ElementRef<HTMLInputElement>;
+  @ViewChild('search') searchBox!: ElementRef<HTMLInputElement>;
   /** the block height typed in the search (digits only, like on mempool.hashes.space) */
   readonly blockHeight = computed(() => {
     const n = this.query().replace(/[^0-9]/g, '');
@@ -445,7 +445,7 @@ export class NetworkBarComponent {
     const wasSearch = this.mode() === 'block';
     this.menuOpen.set(false);
     if (wasSearch) this.query.set('');
-    if (focusTrigger) (wasSearch ? this.search : this.trigger)?.nativeElement.focus();
+    if (focusTrigger) (wasSearch ? this.searchBox : this.trigger)?.nativeElement.focus();
   }
 
   choose(n: NetworkInfo): void {
@@ -462,7 +462,7 @@ export class NetworkBarComponent {
   typed(value: string): void {
     const n = value.replace(/[^0-9]/g, '');
     this.query.set(n && n.length < 10 ? Number(n).toLocaleString('en-US') : '');
-    if (this.search) this.search.nativeElement.value = this.query();
+    if (this.searchBox) this.searchBox.nativeElement.value = this.query();
     this.openSearch();
   }
 
@@ -488,7 +488,7 @@ export class NetworkBarComponent {
 
   /** listbox keyboard: ↑ ↓ Home End to move, Enter / Space to pick, Esc / Tab to close */
   onKey(e: KeyboardEvent): void {
-    const onInput = e.target === this.search?.nativeElement;
+    const onInput = e.target === this.searchBox?.nativeElement;
     const list = this.socket.networks();
     if (!this.menuOpen()) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
