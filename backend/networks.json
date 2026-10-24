@@ -42,5 +42,28 @@
     "blockSeconds": 120,
     "logo": "coins/monero.png",
     "fallbackApiUrl": "https://xmrchain.net/api"
+  },
+  {
+    "id": "ravencoin",
+    "algo": "kawpow",
+    "label": "KawPoW",
+    "chain": "Ravencoin",
+    "ticker": "RVN",
+    "source": "simulated",
+    "startHeight": 4400000,
+    "blockSeconds": 60,
+    "sourceLabel": "simulated Ravencoin"
+  },
+  {
+    "id": "ethereum-classic",
+    "algo": "etchash",
+    "label": "ETChash",
+    "chain": "Ethereum Classic",
+    "ticker": "ETC",
+    "source": "simulated",
+    "startHeight": 24100000,
+    "blockSeconds": 13,
+    "feeUnit": "gwei",
+    "sourceLabel": "simulated Ethereum Classic"
   }
 ]

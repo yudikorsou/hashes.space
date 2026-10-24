@@ -7,7 +7,8 @@ import { STATUS_SHORT } from '../lib/status';
 import { formatHashrate } from '../lib/format';
 import { FanComponent } from '../components/fan.component';
 import { CpuComponent } from '../components/cpu.component';
-import { CpuInfo, MinerStatus, cpuLine } from '../models';
+import { GpuComponent } from '../components/gpu.component';
+import { CpuInfo, GpuInfo, MinerStatus, cpuLine, gpuLine, minerKind } from '../models';
 
 /**
  * Find ASIC: the first stop before connecting. Lists every miner that is
@@ -25,14 +26,17 @@ import { CpuInfo, MinerStatus, cpuLine } from '../models';
 @Component({
   selector: 'app-asic-page',
   standalone: true,
-  imports: [FanComponent, CpuComponent, RouterLink],
+  imports: [FanComponent, CpuComponent, GpuComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main>
       <section class="s-card">
         <div class="s-card-head">
           <div>
-            @if (cpu) {
+            @if (gpu) {
+              <h1>Find GPUs</h1>
+              <p>Every GPU mining rig that is connected to your local network, mining Ravencoin (KawPoW) or Ethereum Classic (ETChash), with its graphics cards, hashrate and temperatures. Click Manage, the dashboard can showcase the stats of one local mining rig's IP at a time.</p>
+            } @else if (cpu) {
               <h1>Find CPUs</h1>
               <p>Every CPU mining rig (XMRig) that is connected to your local network, with the cores and threads it mines on. Click Manage, the dashboard can showcase the stats of one local mining rig's IP at a time.</p>
             } @else {
@@ -67,14 +71,18 @@ import { CpuInfo, MinerStatus, cpuLine } from '../models';
           <ul class="list">
             @for (m of found(); track m.ip) {
               <li class="pick" [class.current]="current() === m.ip" (click)="open(m.ip)" [title]="'Show ' + m.ip + ' on the dashboard'">
-                @if (m.cpu) {
+                @if (m.gpu) {
+                  <app-gpu class="fan" [status]="spinState(m.ip, m.status)" [gpu]="m.gpu" />
+                } @else if (m.cpu) {
                   <app-cpu class="fan" [status]="spinState(m.ip, m.status)" [cpu]="m.cpu" />
                 } @else {
                   <app-fan class="fan" [status]="spinState(m.ip, m.status)" [hashrateThs]="m.hashrateThs" [nominalThs]="m.hashrateThs || 1" />
                 }
                 <div class="who">
                   <span class="ip">{{ m.ip }}</span>
-                  @if (m.cpu) {
+                  @if (m.gpu) {
+                    <span class="model"><b class="cores">{{ gpuLine(m.gpu) }}</b> · {{ m.model }}{{ m.algo ? ' · ' + socket.algoLabel(m.algo) : '' }}</span>
+                  } @else if (m.cpu) {
                     <!-- a CPU miner: how many cores it has to keep busy, instead of an ASIC model -->
                     <span class="model"><b class="cores">{{ coresLine(m.cpu) }}</b> · {{ m.cpu.brand }}{{ m.algo ? ' · ' + socket.algoLabel(m.algo) : '' }}</span>
                   } @else {
@@ -103,7 +111,16 @@ import { CpuInfo, MinerStatus, cpuLine } from '../models';
           <div class="none">
             <app-fan [status]="'not-hashing'" />
             <div>
-              @if (cpu) {
+              @if (gpu) {
+                <h2>No GPU rigs found</h2>
+                <p>Nothing answered on a GPU miner's API ({{ gpuPorts }}). Check that:</p>
+                <ul>
+                  <li>the mining software's API is on: T-Rex <code>--api-bind-http 0.0.0.0:4067</code>, lolMiner <code>--apiport 8080</code>, GMiner <code>--api 10050</code>, NBMiner <code>--api 0.0.0.0:22333</code>, TeamRedMiner <code>--api_listen=0.0.0.0:4028</code>;</li>
+                  <li>the rig mines KawPoW (Ravencoin) or ETChash (Ethereum Classic);</li>
+                  <li>other ports? Add them with <code>SCAN_GPU_PORTS</code> on the server;</li>
+                  <li>this hashes.space server runs on a computer in the same local network as the rigs.</li>
+                </ul>
+              } @else if (cpu) {
                 <h2>No CPU rigs found</h2>
                 <p>Nothing answered on XMRig's HTTP API ({{ xmrigPorts }}). Check that:</p>
                 <ul>
@@ -125,7 +142,9 @@ import { CpuInfo, MinerStatus, cpuLine } from '../models';
         }
       </section>
 
-      @if (cpu) {
+      @if (gpu) {
+        <p class="fleet-hint">GPU rigs can join a fleet too: set them up here, then add their IP addresses under <a routerLink="/asic" fragment="fleet-title">Generate fleet on Find ASIC</a>. Their mining software only reads: set a rig's pools in the software itself.</p>
+      } @else if (cpu) {
         <p class="fleet-hint">CPU rigs can join a fleet too: set them up here, then add their IP addresses under <a routerLink="/asic" fragment="fleet-title">Generate fleet on Find ASIC</a>.</p>
       } @else {
       <!-- the fleet: many miners by IP address -->
@@ -207,14 +226,18 @@ import { CpuInfo, MinerStatus, cpuLine } from '../models';
           <ul class="list">
             @for (m of fleet()!.miners; track m.id) {
               <li [class]="'pick ' + m.status" [class.current]="current() === m.host" (click)="open(m.host!)" [title]="'Show ' + m.host + ' on the dashboard'">
-                @if (m.cpu) {
+                @if (m.gpu) {
+                  <app-gpu class="fan" [status]="spinState(m.host!, m.status)" [gpu]="m.gpu" />
+                } @else if (m.cpu) {
                   <app-cpu class="fan" [status]="spinState(m.host!, m.status)" [cpu]="m.cpu" />
                 } @else {
                   <app-fan class="fan" [status]="spinState(m.host!, m.status)" [hashrateThs]="m.status === 'not-hashing' ? 0 : m.hashrateThs" [nominalThs]="m.nominalThs" />
                 }
                 <div class="who">
                   <span class="ip">{{ m.host }}</span>
-                  @if (m.cpu) {
+                  @if (m.gpu) {
+                    <span class="model">{{ m.name !== m.host ? m.name + ' · ' : '' }}<b class="cores">{{ gpuLine(m.gpu) }}</b> · {{ m.model }}{{ m.algo ? ' · ' + socket.algoLabel(m.algo) : '' }}</span>
+                  } @else if (m.cpu) {
                     <span class="model">{{ m.name !== m.host ? m.name + ' · ' : '' }}<b class="cores">{{ coresLine(m.cpu) }}</b> · {{ m.cpu.brand }}{{ m.algo ? ' · ' + socket.algoLabel(m.algo) : '' }}</span>
                   } @else {
                     <span class="model">{{ m.name !== m.host ? m.name + ' · ' : '' }}{{ m.model }}{{ m.algo ? ' · ' + socket.algoLabel(m.algo) : '' }}</span>
@@ -346,12 +369,21 @@ import { CpuInfo, MinerStatus, cpuLine } from '../models';
 export class AsicPage implements OnInit, OnDestroy {
   readonly socket = inject(FleetSocketService);
   /** Find CPUs (route data kind: 'cpu') lists the CPU rigs (XMRig); Find ASIC everything else */
-  readonly cpu = inject(ActivatedRoute).snapshot.data['kind'] === 'cpu';
+  private readonly pageKind = inject(ActivatedRoute).snapshot.data['kind'] ?? 'asic';
+  readonly cpu = this.pageKind === 'cpu';
+  /** Find GPUs (route data kind: 'gpu') lists the GPU rigs (KawPoW, ETChash) */
+  readonly gpu = this.pageKind === 'gpu';
+  readonly gpuPorts = 'ports 4067, 8080, 10050, 22333 and 4028 by default';
+  gpuLine(g: GpuInfo): string {
+    return gpuLine(g);
+  }
   readonly xmrigPorts = 'port 18088 by default';
   private noteCpuHosts(): void {
-    this.socket.cpuHosts.set(new Set((this.result()?.miners ?? []).filter((m) => m.kind === 'cpu' || !!m.cpu).map((m) => m.host!)));
+    const miners = this.result()?.miners ?? [];
+    this.socket.cpuHosts.set(new Set(miners.filter((m) => minerKind(m) === 'cpu').map((m) => m.ip)));
+    this.socket.gpuHosts.set(new Set(miners.filter((m) => minerKind(m) === 'gpu').map((m) => m.ip)));
   }
-  readonly found = computed(() => (this.result()?.miners ?? []).filter((m) => (m.kind === 'cpu' || !!m.cpu) === this.cpu));
+  readonly found = computed(() => (this.result()?.miners ?? []).filter((m) => minerKind(m) === this.pageKind));
   private api = inject(FleetApiService);
   private router = inject(Router);
 

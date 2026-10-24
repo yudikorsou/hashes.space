@@ -1,7 +1,8 @@
 import net from 'net';
 import os from 'os';
 import { cgminerCommand, liveMhs } from './cgminer-poller';
-import { HashAlgo, MinerStatus } from '../types';
+import { GpuInfo, HashAlgo, MinerStatus } from '../types';
+import { gpuInfo, probeGpuMiner, readTeamRed, rigModel } from './gpu-miners';
 
 /** One miner that answered on the local network. */
 export interface FoundMiner {
@@ -18,7 +19,8 @@ export interface FoundMiner {
   /** the API port it answered on (4028 for cgminer, the HTTP port for XMRig) */
   port?: number;
   /** 'cpu' for CPU miners (XMRig) */
-  kind?: 'asic' | 'cpu';
+  kind?: 'asic' | 'cpu' | 'gpu';
+  gpu?: GpuInfo;
   cpu?: { brand: string; cores: number; threads: number; miningThreads: number };
   /** the miner's mode, once the dashboard reads it (shown on its Connected button after you log in) */
   status?: MinerStatus;
@@ -41,7 +43,7 @@ export interface ScanResult {
  * subnet of this computer it tries TCP 4028 (the cgminer-compatible API most
  * firmwares expose) on every address, then asks the ones that answer who they are.
  */
-export async function scanLocalNetwork(opts: { port?: number; xmrigPorts?: number[]; connectTimeoutMs?: number; concurrency?: number; extraSubnets?: string[] } = {}): Promise<ScanResult> {
+export async function scanLocalNetwork(opts: { port?: number; xmrigPorts?: number[]; gpuPorts?: number[]; connectTimeoutMs?: number; concurrency?: number; extraSubnets?: string[] } = {}): Promise<ScanResult> {
   const started = Date.now();
   const port = opts.port ?? 4028;
   const subnets = [...new Set([...localSubnets(), ...(opts.extraSubnets ?? [])])];
@@ -50,20 +52,30 @@ export async function scanLocalNetwork(opts: { port?: number; xmrigPorts?: numbe
   const open: string[] = [];
   const openHttp: [string, number][] = [];
   const xmrigPorts = opts.xmrigPorts ?? [];
+  const gpuPorts = opts.gpuPorts ?? [];
+  const openGpu: [string, number][] = [];
   await pool(targets, opts.concurrency ?? 96, async (ip) => {
     if (await portOpen(ip, port, opts.connectTimeoutMs ?? 350)) open.push(ip);
     for (const p of xmrigPorts) if (await portOpen(ip, p, opts.connectTimeoutMs ?? 350)) openHttp.push([ip, p]);
+    for (const p of gpuPorts) if (await portOpen(ip, p, opts.connectTimeoutMs ?? 350)) openGpu.push([ip, p]);
   });
 
   const miners: FoundMiner[] = [];
   await pool(open, 16, async (ip) => {
-    const m = await identify(ip, port);
+    const m = (await identifyTeamRed(ip, port)) ?? (await identify(ip, port));
     if (m) miners.push(m);
   });
   // CPU miners: XMRig's HTTP API (GET /2/summary)
   await pool(openHttp, 16, async ([ip, p]) => {
     if (miners.some((m) => m.ip === ip)) return;
     const m = await identifyXmrig(ip, p);
+    if (m) miners.push(m);
+  });
+
+  // GPU miners: T-Rex, lolMiner, GMiner, NBMiner (HTTP) and TeamRedMiner (the cgminer API found above)
+  await pool(openGpu, 16, async ([ip, p]) => {
+    if (miners.some((m) => m.ip === ip)) return;
+    const m = await identifyGpu(ip, p);
     if (m) miners.push(m);
   });
 
@@ -110,6 +122,23 @@ async function identify(ip: string, port: number): Promise<FoundMiner | null> {
   } catch {
     return null; // port open, but not a miner API
   }
+}
+
+/** A GPU miner's HTTP API (T-Rex, lolMiner, GMiner, NBMiner) */
+export async function identifyGpu(ip: string, port: number): Promise<FoundMiner | null> {
+  const f = await probeGpuMiner(ip, port);
+  if (!f) return null;
+  return {
+    ip, port, kind: 'gpu', model: rigModel(f.cards), hashrateThs: f.mhs / 1e6, poolUrl: f.poolUrl,
+    firmware: f.software, algo: f.algo as HashAlgo | undefined, gpu: gpuInfo(f),
+  };
+}
+
+/** TeamRedMiner answers the cgminer API on 4028 and says so in "version" */
+async function identifyTeamRed(ip: string, port: number): Promise<FoundMiner | null> {
+  const f = await readTeamRed(ip, port, cgminerCommand);
+  if (!f || !f.cards.length) return null;
+  return { ip, port, kind: 'gpu', model: rigModel(f.cards), hashrateThs: f.mhs / 1e6, poolUrl: f.poolUrl, firmware: f.software, algo: f.algo as HashAlgo | undefined, gpu: gpuInfo(f) };
 }
 
 /** XMRig answers GET /2/summary on its HTTP port with its version, algorithm and CPU */

@@ -8,6 +8,7 @@ export const routes: Routes = [
   { path: '', component: DashboardPage, title: 'hashes.space' },
   { path: 'asic', component: AsicPage, title: 'Find ASIC · hashes.space' },
   { path: 'cpu', component: AsicPage, title: 'Find CPUs · hashes.space', data: { kind: 'cpu' } },
+  { path: 'gpu', component: AsicPage, title: 'Find GPUs · hashes.space', data: { kind: 'gpu' } },
   { path: 'fleet', component: FleetPage, title: 'Fleet · hashes.space' },
   { path: 'settings', component: MinerSettingsPage, title: 'Miner settings · hashes.space' },
   { path: 'miners', redirectTo: 'settings' },

@@ -102,7 +102,12 @@ export class NodeSource extends ChainSource {
   }
 
   private async readBlock(height: number): Promise<ChainBlock> {
-    const s = await this.rpc('getblockstats', [height]);
+    let s;
+    try {
+      s = await this.rpc('getblockstats', [height]);
+    } catch {
+      return this.readPlainBlock(height); // Ravencoin Core and other forks have no getblockstats
+    }
     return {
       height,
       hash: s.blockhash,
@@ -116,9 +121,30 @@ export class NodeSource extends ChainSource {
     };
   }
 
+  /** a block read with getblockhash + getblock, for nodes without getblockstats (fees are unknown) */
+  private async readPlainBlock(height: number): Promise<ChainBlock> {
+    const hash: string = await this.rpc('getblockhash', [height]);
+    const b = await this.rpc('getblock', [hash, 1]);
+    return {
+      height,
+      hash,
+      timestamp: b.time,
+      txCount: Array.isArray(b.tx) ? b.tx.length : b.nTx ?? 0,
+      size: b.size ?? 0,
+      weight: b.weight ?? (b.size ?? 0) * 4,
+      medianFee: 0,
+      feeRange: [0, 0, 0],
+      totalFees: 0,
+      partial: true,
+    };
+  }
+
   private async readProjected(): Promise<ProjectedBlock[]> {
     // Block 0 = the template this node is handing out right now.
     const tpl = await this.rpc('getblocktemplate', [{ rules: ['segwit'] }]);
+    // nodes without segwit (Ravencoin) give no weight: a transaction weighs 4 WU per byte of its data
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    for (const t of tpl.transactions as any[]) if (t.weight === undefined) t.weight = Math.max(1, Math.ceil(String(t.data ?? '').length / 2)) * 4;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const txs: any[] = tpl.transactions;
     const rates = txs.map((t) => t.fee / (t.weight / 4));

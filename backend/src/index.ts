@@ -6,10 +6,11 @@ import { createRequestHandler } from './api';
 import { PushServer } from './ws-server';
 import { ChainHub } from './sources/chain-hub';
 import { MinerRegistry } from './miners/registry';
-import { CgminerPoller } from './miners/cgminer-poller';
+import { CgminerPoller, cgminerCommand } from './miners/cgminer-poller';
 import { MinerSimulator } from './miners/simulator';
 import { cgminerDriver, MinerDriver } from './miners/drivers';
 import { FirmwarePlugins } from './miners/firmware-plugins';
+import { gpuPlugin } from './miners/gpu-miners';
 import { Miner } from './types';
 import { FoundMiner, ScanResult, scanLocalNetwork } from './miners/scanner';
 
@@ -31,7 +32,7 @@ for (const m of loadJson<Array<Partial<Miner> & { id: string; tenantId: string }
 const staticDir = fs.existsSync(config.frontendDist) ? path.resolve(config.frontendDist) : undefined;
 const simulator = new MinerSimulator(registry);
 // Firmware plugins (backend/firmware/*.js): anyone can add support for their own mining firmware.
-const firmware = new FirmwarePlugins(config.firmwareDir).load();
+const firmware = new FirmwarePlugins(config.firmwareDir).load().addBuiltin(gpuPlugin(cgminerCommand));
 const poller = new CgminerPoller(registry, config.miners.pollMs, (id) => simulator.handles(id), (m) => firmware.readerFor(m));
 // The driver that changes settings on a miner: the simulator for demo miners, else the miner's
 // firmware plugin, else the standard cgminer API.
@@ -55,7 +56,7 @@ let lastScan: ScanResult | undefined;
 let running: Promise<ScanResult> | undefined;
 const scan = async (tenantId: string, refresh: boolean): Promise<ScanResult> => {
   if (refresh || !lastScan || Date.now() - lastScan.scannedAt > config.scan.cacheMs) {
-    running ??= scanLocalNetwork({ port: config.scan.port, xmrigPorts: config.scan.xmrigPorts, extraSubnets: config.scan.extraSubnets }).finally(() => (running = undefined));
+    running ??= scanLocalNetwork({ port: config.scan.port, xmrigPorts: config.scan.xmrigPorts, gpuPorts: config.scan.gpuPorts, extraSubnets: config.scan.extraSubnets }).finally(() => (running = undefined));
     lastScan = await running;
   }
   // CPU miners found on XMRig's HTTP port: register them with that port and the XMRig plugin,
@@ -64,6 +65,15 @@ const scan = async (tenantId: string, refresh: boolean): Promise<ScanResult> => 
     if (f.kind !== 'cpu' || registry.byHost(tenantId, f.ip)) continue;
     try {
       registry.upsert({ id: `${tenantId}:${f.ip}`, tenantId, host: f.ip, port: f.port, name: f.ip, model: f.model, firmware: 'XMRig', firmwareVersion: f.firmware, kind: 'cpu', algo: f.algo ?? 'randomx', cpu: f.cpu });
+    } catch {
+      /* IP taken: leave it */
+    }
+  }
+  // GPU miners (T-Rex, lolMiner, GMiner, NBMiner, TeamRedMiner): register them with their API port
+  for (const f of lastScan.miners) {
+    if (f.kind !== 'gpu' || registry.byHost(tenantId, f.ip)) continue;
+    try {
+      registry.upsert({ id: `${tenantId}:${f.ip}`, tenantId, host: f.ip, port: f.port, name: f.ip, model: f.model, firmware: 'GPU miners', firmwareVersion: f.firmware, kind: 'gpu', algo: f.algo ?? 'kawpow', gpu: f.gpu });
     } catch {
       /* IP taken: leave it */
     }
@@ -78,7 +88,7 @@ const scan = async (tenantId: string, refresh: boolean): Promise<ScanResult> => 
   const sims: FoundMiner[] = registry
     .list(tenantId)
     .filter((m) => !!m.host && simulator.handles(m.id) && (m.rebootUntil ?? 0) < Date.now())
-    .map((m) => ({ ip: m.host!, model: m.model, hashrateThs: m.hashrateThs, poolUrl: m.poolUrl, algo: m.algo, firmware: m.firmwareVersion, kind: m.kind, cpu: m.cpu, simulated: true }));
+    .map((m) => ({ ip: m.host!, model: m.model, hashrateThs: m.hashrateThs, poolUrl: m.poolUrl, algo: m.algo, firmware: m.firmwareVersion, kind: m.kind, cpu: m.cpu, gpu: m.gpu, simulated: true }));
   // a miner that is registered on another account is not shown here (the scan is shared, the accounts are not)
   const real = lastScan.miners
     .filter((f) => !sims.some((s) => s.ip === f.ip))

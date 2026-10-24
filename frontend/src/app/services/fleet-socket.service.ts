@@ -55,6 +55,8 @@ export class FleetSocketService implements OnDestroy {
   readonly fleetMiners = signal<Record<string, Miner>>({});
   /** IPs of the CPU rigs (XMRig) the last scan found: they live on Find CPUs instead of Find ASIC */
   readonly cpuHosts = signal<ReadonlySet<string>>(new Set());
+  /** IPs of the GPU rigs the last scan found: they live on Find GPUs */
+  readonly gpuHosts = signal<ReadonlySet<string>>(new Set());
   readonly fleetShares$ = new Subject<ShareEvent[]>();
   private fleetWatching = false;
   readonly blockFound$ = new Subject<ChainBlock>();

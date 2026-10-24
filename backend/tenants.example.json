@@ -11,7 +11,9 @@
     ],
     "nodes": {
       "blake2b": "stratum+tcp://datum.local:23335",
-      "randomx": "stratum+tcp://p2pool.local:3333"
+      "randomx": "stratum+tcp://p2pool.local:3333",
+      "kawpow": "stratum+tcp://ravencoin.local:23337",
+      "etchash": "stratum+tcp://etc.local:3334"
     }
   },
   {

@@ -9,6 +9,7 @@ import path from 'path';
  * validated with, which blockchain it is and where its blocks come from:
  *   mempool    a mempool-style WebSocket (litecoinspace.org, the hashes.space explorers, your own mempool)
  *   node       a node's JSON-RPC (Bitcoin Core / Knots style: getblocktemplate, getblock)
+ *   evm        an Ethereum-style JSON-RPC (Ethereum Classic: core-geth, Besu, Fukuii)
  *   xmrchain   a Monero onion-blockchain-explorer API (xmrchain.net or your own), fed by a synced monerod
  *   simulated  made-up blocks, for classrooms without internet or chains without an explorer
  * A miner only counts as "Connected and hashing" on a network of its own hash function.
@@ -22,7 +23,7 @@ export interface NetworkConfig {
   label: string;
   chain: string;
   ticker: string;
-  source: 'mempool' | 'node' | 'xmrchain' | 'simulated';
+  source: 'mempool' | 'node' | 'evm' | 'xmrchain' | 'simulated';
   /** mempool: the WebSocket, e.g. wss://btcb2.hashes.space/api/v1/ws */
   wsUrl?: string;
   /** xmrchain: an onion-monero-blockchain-explorer API, e.g. https://xmr.hashes.space/api (your own) */
@@ -52,6 +53,8 @@ export interface NetworkConfig {
   rpcUser?: string;
   rpcPassword?: string;
   cookieFile?: string;
+  /** the chain's height the simulated chain starts at (default: Bitcoin's) */
+  startHeight?: number;
   /** average time between blocks, for the simulated chain (default 600) */
   blockSeconds?: number;
 }
@@ -70,7 +73,8 @@ const KNOWN_ALGOS: Record<string, string> = {
   x11: 'X11',
   eaglesong: 'Eaglesong',
   kadena: 'Blake2s (Kadena)',
-  etchash: 'Etchash',
+  etchash: 'ETChash',
+  kawpow: 'KawPoW',
 };
 
 function load(): NetworkConfig[] {
@@ -89,7 +93,7 @@ function load(): NetworkConfig[] {
       : !/^[a-z0-9-]{1,32}$/.test(n.id ?? '') || n.id === 'own' ? 'id must be 1–32 lowercase letters, digits or "-" (not "own")'
       : seen.has(n.id) ? 'id used twice'
       : !/^[a-z0-9-]{1,32}$/.test(n.algo ?? '') ? 'algo must be 1–32 lowercase letters, digits or "-"'
-      : !['mempool', 'node', 'xmrchain', 'simulated'].includes(n.source) ? 'source must be mempool, node, xmrchain or simulated'
+      : !['mempool', 'node', 'evm', 'xmrchain', 'simulated'].includes(n.source) ? 'source must be mempool, node, evm, xmrchain or simulated'
       : n.source === 'mempool' && !/^wss?:\/\//.test(n.wsUrl ?? '') ? 'a mempool source needs a wsUrl (wss://…/api/v1/ws)'
       : n.source === 'xmrchain' && !/^https?:\/\//.test(n.apiUrl ?? '') ? 'an xmrchain source needs an apiUrl (https://xmrchain.net/api)'
       : null;
@@ -133,7 +137,22 @@ function withOwnDogecoinExplorer(list: NetworkConfig[]): NetworkConfig[] {
   }
 }
 
-export const NETWORKS: NetworkConfig[] = withOwnDogecoinExplorer(withOwnMoneroExplorer(load()));
+/**
+ * Find GPUs: Ravencoin (KawPoW) and Ethereum Classic (ETChash) show made-up blocks until you point them at a node:
+ *   RAVENCOIN_RPC_URL (+ RAVENCOIN_RPC_USER, RAVENCOIN_RPC_PASSWORD)   a Ravencoin Core node, e.g. http://umbrel.local:8766
+ *   ETC_RPC_URL                                                        an Ethereum Classic node, e.g. http://umbrel.local:8545
+ */
+function withOwnGpuNodes(list: NetworkConfig[]): NetworkConfig[] {
+  const rvn = (process.env.RAVENCOIN_RPC_URL ?? '').trim();
+  const etc = (process.env.ETC_RPC_URL ?? '').trim();
+  return list.map((n) => {
+    if (n.id === 'ravencoin' && rvn) return { ...n, source: 'node' as const, rpcUrl: rvn, rpcUser: process.env.RAVENCOIN_RPC_USER, rpcPassword: process.env.RAVENCOIN_RPC_PASSWORD, sourceLabel: 'your Ravencoin node' };
+    if (n.id === 'ethereum-classic' && etc) return { ...n, source: 'evm' as const, rpcUrl: etc, rpcUser: process.env.ETC_RPC_USER, rpcPassword: process.env.ETC_RPC_PASSWORD, sourceLabel: 'your Ethereum Classic node' };
+    return n;
+  });
+}
+
+export const NETWORKS: NetworkConfig[] = withOwnGpuNodes(withOwnDogecoinExplorer(withOwnMoneroExplorer(load())));
 
 /** the hash function of miners that don't say (DEFAULT_ALGO, else the first network's) */
 export const DEFAULT_ALGO: string = process.env.DEFAULT_ALGO || NETWORKS[0].algo;

@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HashAlgo, Miner, MinerStatus, MinerAction, NetworkInfo, OwnNodeConfig, PoolConfig, PoolStrategy, SettingsGroupId, CpuInfo } from '../models';
+import { HashAlgo, Miner, MinerStatus, MinerAction, NetworkInfo, OwnNodeConfig, PoolConfig, PoolStrategy, SettingsGroupId, CpuInfo, GpuInfo } from '../models';
 import { FleetSocketService } from './fleet-socket.service';
 
 export interface MinerConfigInput {
@@ -25,8 +25,9 @@ export interface FoundMiner {
   simulated?: boolean;
   /** the API port it answered on (XMRig: its HTTP port) */
   port?: number;
-  kind?: 'asic' | 'cpu';
+  kind?: 'asic' | 'cpu' | 'gpu';
   cpu?: CpuInfo;
+  gpu?: GpuInfo;
   /** the miner's mode, once the dashboard reads it: colours its Connected button after you log in */
   status?: MinerStatus;
   statusReason?: string;

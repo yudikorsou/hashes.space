@@ -107,6 +107,36 @@ export function cpuLine(c: CpuInfo): string {
   return `${c.cores} ${c.cores === 1 ? 'core' : 'cores'} · ${c.threads} ${c.threads === 1 ? 'thread' : 'threads'}`;
 }
 
+/** One graphics card of a GPU rig, as its mining software reports it. */
+export interface GpuCard {
+  name: string;
+  /** MH/s */
+  mhs: number;
+  temperatureC?: number;
+  memoryTemperatureC?: number;
+  fanPct?: number;
+  powerW?: number;
+  accepted?: number;
+  rejected?: number;
+}
+
+/** A GPU rig (KawPoW, ETChash): its cards and the mining software that runs them. */
+export interface GpuInfo {
+  cards: GpuCard[];
+  software: string;
+}
+
+/** "6 GPUs · 168.0 MH/s" */
+export function gpuLine(g: GpuInfo): string {
+  const mhs = g.cards.reduce((a, c) => a + c.mhs, 0);
+  return `${g.cards.length} ${g.cards.length === 1 ? 'GPU' : 'GPUs'} · ${mhs.toFixed(mhs >= 100 ? 1 : 2)} MH/s`;
+}
+
+/** Which Find page a miner belongs on */
+export function minerKind(m: { kind?: 'asic' | 'cpu' | 'gpu'; cpu?: unknown; gpu?: unknown }): 'asic' | 'cpu' | 'gpu' {
+  return m.kind ?? (m.cpu ? 'cpu' : m.gpu ? 'gpu' : 'asic');
+}
+
 /** One pool slot as on a Bitmain / Goldshell "Miner configuration" page. */
 export interface PoolConfig {
   url: string; // e.g. stratum+tcp://datum.local:23334
@@ -147,8 +177,10 @@ export interface Miner {
   driver?: string;
   firmwareVersion?: string;
   /** 'cpu' for CPU miners (XMRig): shown by processor and cores instead of an ASIC model */
-  kind?: 'asic' | 'cpu';
+  kind?: 'asic' | 'cpu' | 'gpu';
   cpu?: CpuInfo;
+  /** GPU rigs (T-Rex, lolMiner, GMiner, NBMiner, TeamRedMiner): the cards and the software */
+  gpu?: GpuInfo;
   /** LED blinking ("Find this miner") until this time, ms */
   locateUntil?: number;
   /** rebooting until this time, ms */

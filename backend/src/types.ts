@@ -37,6 +37,27 @@ export interface OwnNodeConfig {
   electrumTls?: boolean;
 }
 
+/** One graphics card of a GPU miner. */
+export interface GpuCard {
+  name: string; // "NVIDIA GeForce RTX 3070"
+  /** what the card hashes now, MH/s */
+  mhs: number;
+  temperatureC?: number;
+  memoryTemperatureC?: number;
+  fanPct?: number;
+  powerW?: number;
+  /** shares this card found, when the miner counts them per card */
+  accepted?: number;
+  rejected?: number;
+}
+
+/** The graphics cards of a GPU miner (T-Rex, lolMiner, GMiner, NBMiner, TeamRedMiner). */
+export interface GpuInfo {
+  cards: GpuCard[];
+  /** which mining software reads them, e.g. "T-Rex" */
+  software: string;
+}
+
 /** The processor of a CPU miner, as XMRig reports it. */
 export interface CpuInfo {
   brand: string; // "AMD Ryzen 9 7950X 16-Core Processor"
@@ -144,10 +165,12 @@ export interface Miner {
   /** name of the driver that talks to it, e.g. "cgminer API" */
   driver?: string;
   firmwareVersion?: string;
-  /** 'cpu' for CPU miners (XMRig): the page shows the processor and its cores instead of an ASIC model */
-  kind?: 'asic' | 'cpu';
+  /** 'cpu' for CPU miners (XMRig), 'gpu' for GPU rigs (T-Rex, lolMiner, ...): the page shows the processor or the graphics cards instead of an ASIC model */
+  kind?: 'asic' | 'cpu' | 'gpu';
   /** the processor of a CPU miner */
   cpu?: CpuInfo;
+  /** the graphics cards of a GPU rig */
+  gpu?: GpuInfo;
   /** name of the firmware plugin to use (backend/firmware/*.js); empty = the first plugin whose match() says yes */
   firmware?: string;
   /** LED blinking ("Find this miner") until this time, ms */

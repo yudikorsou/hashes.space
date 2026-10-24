@@ -50,6 +50,8 @@ import { FanComponent } from './fan.component';
           <button type="submit" class="btn primary" [disabled]="busy() || !username().trim() || !password() || (defaultLogin() && !password2())">{{ busy() ? (defaultLogin() ? 'Saving…' : 'Logging in…') : (defaultLogin() ? 'Set login' : 'Log in') }}</button>
           @if (socket.cpuHosts().has(host())) {
             <a class="btn" routerLink="/cpu">Back to Find CPUs</a>
+          } @else if (socket.gpuHosts().has(host())) {
+            <a class="btn" routerLink="/gpu">Back to Find GPUs</a>
           } @else {
             <a class="btn" routerLink="/asic">Back to Find ASIC</a>
           }

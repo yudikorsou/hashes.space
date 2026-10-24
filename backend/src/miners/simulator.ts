@@ -1,6 +1,6 @@
 import { MinerRegistry } from './registry';
 import { DEFAULT_ALGO } from '../networks';
-import { HashAlgo, Miner, MinerAction, MinerSettings, PoolConfig, SettingsGroupId, CpuInfo } from '../types';
+import { HashAlgo, Miner, MinerAction, MinerSettings, PoolConfig, SettingsGroupId, CpuInfo, GpuInfo } from '../types';
 import { ApplyResult } from './pool-writer';
 import { MinerDriver } from './drivers';
 import { defaultSettings } from '../settings-schema';
@@ -58,6 +58,8 @@ function demoHistory(ths: number, mode: SimMode, index: number): (t: number) => 
  *   192.168.1.104  Goldshell SC Pro      11 TH/s    BLAKE2b   connected and hashing
  *   192.168.1.105  AMD Ryzen 9 7950X     22 kH/s    RandomX   connected and hashing (XMRig, 32 threads on 16 cores)
  *   192.168.1.106  Raspberry Pi 5        600 H/s    RandomX   hashing, not submitting shares (XMRig, 4 cores, wrong port)
+ *   192.168.1.107  6× RTX 3070           ~168 MH/s  KawPoW    connected and hashing (T-Rex, Ravencoin)
+ *   192.168.1.108  4× RX 6800            ~250 MH/s  ETChash   connected and hashing (lolMiner, Ethereum Classic)
  * Switch the network on the dashboard: a miner only hashes usefully on a network of its own hash function.
  * Connect to one of these IPs on the dashboard to see its mode.
  *   ok       connected and hashing (right node, right chain) -> green, fan spins
@@ -65,12 +67,15 @@ function demoHistory(ths: number, mode: SimMode, index: number): (t: number) => 
  *   wrong    hashing, not submitting shares (other pool)   -> orange, fan spins
  *   offline  not hashing (no pool set up)                  -> red, fan stopped
  */
-const MODELS: [string, string, number, SimMode, HashAlgo, { cores: number; threads: number }?][] = [
+const MODELS: [string, string, number, SimMode, HashAlgo, { cores: number; threads: number }?, { name: string; count: number; mhs: number; software: string }?][] = [
   ['192.168.1.103', 'Goldshell SC Box II', 1.4, 'offline', 'blake2b'],
   ['192.168.1.104', 'Goldshell SC Pro', 11, 'ok', 'blake2b'],
   // CPU miners (XMRig): 22 kH/s and 600 H/s, written in TH/s like every hashrate here
   ['192.168.1.105', 'AMD Ryzen 9 7950X 16-Core Processor', 22e-9, 'ok', 'randomx', { cores: 16, threads: 32 }],
   ['192.168.1.106', 'Raspberry Pi 5 (Cortex-A76)', 0.6e-9, 'idle', 'randomx', { cores: 4, threads: 4 }],
+  // GPU rigs: MH/s written in TH/s like every hashrate here
+  ['192.168.1.107', '6× NVIDIA GeForce RTX 3070', 168e-6, 'ok', 'kawpow', undefined, { name: 'NVIDIA GeForce RTX 3070', count: 6, mhs: 28, software: 'T-Rex 0.26.8 (simulated)' }],
+  ['192.168.1.108', '4× AMD Radeon RX 6800', 250e-6, 'ok', 'etchash', undefined, { name: 'AMD Radeon RX 6800', count: 4, mhs: 62.5, software: 'lolMiner 1.88 (simulated)' }],
 ];
 
 /** how many threads a simulated XMRig runs at this work mode, and what each one hashes (H/s) */
@@ -78,6 +83,21 @@ function cpuThreads(cpu: CpuInfo, factor: number, ths: number): CpuInfo {
   const miningThreads = factor <= 0 ? 0 : Math.max(1, Math.min(cpu.threads, Math.round(cpu.threads * Math.min(1, factor))));
   const per = miningThreads ? (ths * 1e12) / miningThreads : 0;
   return { ...cpu, miningThreads, threadHashrates: Array.from({ length: miningThreads }, () => Math.round(per * (0.9 + Math.random() * 0.2))) };
+}
+
+/** a simulated GPU rig at this work mode: every card hashes about the same, runs hotter the harder it works */
+function gpuCards(base: { name: string; count: number; mhs: number }, factor: number, jitter: number): GpuInfo['cards'] {
+  return Array.from({ length: base.count }, () => {
+    const mhs = factor <= 0 ? 0 : base.mhs * factor * jitter * (0.97 + Math.random() * 0.06);
+    return {
+      name: base.name,
+      mhs: Number(mhs.toFixed(2)),
+      temperatureC: Math.round(36 + 34 * Math.min(1, factor) + Math.random() * 4),
+      memoryTemperatureC: Math.round(44 + 40 * Math.min(1, factor) + Math.random() * 4),
+      fanPct: Math.round(factor <= 0 ? 0 : 45 + 35 * Math.min(1, factor) + Math.random() * 5),
+      powerW: Math.round(factor <= 0 ? 18 : 95 + 40 * Math.min(1, factor) + Math.random() * 8),
+    };
+  });
 }
 
 /**
@@ -94,10 +114,10 @@ export class MinerSimulator {
   start(): void {
     for (const t of this.registry.allTenants()) {
       if (this.registry.list(t.id).length) continue;
-      MODELS.forEach(([host, model, ths, mode, algo, cpu], i) => {
+      MODELS.forEach(([host, model, ths, mode, algo, cpu, gpu], i) => {
         const id = `${t.id}:${host}`;
         // pick a vardiff that gives ~0.3–1 share/s so the stream is lively (CPU miners: a fraction of 2^32 hashes)
-        const diff = Math.max(cpu ? 0 : 256, 2 ** Math.round(Math.log2((ths * 1e12) / (0.6 * 2 ** 32))));
+        const diff = Math.max(cpu || gpu ? 0 : 256, 2 ** Math.round(Math.log2((ths * 1e12) / (0.6 * 2 ** 32))));
         this.ids.push({ id, tenantId: t.id, diff, mode });
         // your node for THIS miner's hash function (a SHA-256 miner needs your SHA-256 node)
         const node = this.registry.nodes(t.id)[algo] ?? `stratum+tcp://${t.expectedPoolHosts[0] ?? 'localhost'}:23334`;
@@ -119,8 +139,9 @@ export class MinerSimulator {
           algo,
           driver: 'simulator',
           capabilities: this.driver.capabilities,
-          firmwareVersion: cpu ? 'XMRig 6.22 (simulated)' : 'sim-2026.09',
+          firmwareVersion: gpu ? gpu.software : cpu ? 'XMRig 6.22 (simulated)' : 'sim-2026.09',
           ...(cpu && { kind: 'cpu' as const, cpu: { brand: model, cores: cpu.cores, threads: cpu.threads, miningThreads: cpu.threads } }),
+          ...(gpu && { kind: 'gpu' as const, gpu: { software: gpu.software, cards: gpuCards(gpu, 1, 1) } }),
           nominalThs: ths,
           pools,
           poolUrl: pools[0]?.url,
@@ -239,12 +260,12 @@ export class MinerSimulator {
       if (m.rebootUntil && now < m.rebootUntil) continue; // no answer while rebooting
       if (m.poweredOff) {
         // turned off: the control board still answers, the hashboards and fans are off
-        this.registry.upsert({ id: s.id, tenantId: s.tenantId, lastSeenAt: now, hashrateThs: 0, fanRpm: 0, temperatureC: 30, ...(m.cpu && { cpu: { ...m.cpu, miningThreads: 0, threadHashrates: [] } }) });
+        this.registry.upsert({ id: s.id, tenantId: s.tenantId, lastSeenAt: now, hashrateThs: 0, fanRpm: 0, temperatureC: 30, ...(m.cpu && { cpu: { ...m.cpu, miningThreads: 0, threadHashrates: [] } }), ...(m.gpu && { gpu: { ...m.gpu, cards: gpuCards({ name: m.gpu.cards[0]?.name ?? 'GPU', count: m.gpu.cards.length, mhs: 0 }, 0, 1) } }) });
         continue;
       }
       if (s.mode === 'offline') {
         // switched on and answering, but with no pool it does no work
-        this.registry.upsert({ id: s.id, tenantId: s.tenantId, lastSeenAt: now, hashrateThs: 0, fanRpm: 0, temperatureC: 34, ...(m.cpu && { cpu: { ...m.cpu, miningThreads: 0, threadHashrates: [] } }) });
+        this.registry.upsert({ id: s.id, tenantId: s.tenantId, lastSeenAt: now, hashrateThs: 0, fanRpm: 0, temperatureC: 34, ...(m.cpu && { cpu: { ...m.cpu, miningThreads: 0, threadHashrates: [] } }), ...(m.gpu && { gpu: { ...m.gpu, cards: gpuCards({ name: m.gpu.cards[0]?.name ?? 'GPU', count: m.gpu.cards.length, mhs: 0 }, 0, 1) } }) });
         continue;
       }
       const jitter = 0.94 + Math.random() * 0.1;
@@ -259,6 +280,8 @@ export class MinerSimulator {
         temperatureC: r.temperatureC + Math.round(Math.random() * 2),
         // CPU miners: the work mode decides how many threads XMRig runs (low power = half of them)
         ...(m.cpu && { cpu: cpuThreads(m.cpu, r.factor, ths) }),
+        // GPU rigs: the same factor spreads over the cards, and their total is the rig's hashrate
+        ...(m.gpu && (() => { const cards = gpuCards({ name: m.gpu.cards[0]?.name ?? 'GPU', count: m.gpu.cards.length, mhs: m.nominalThs * 1e6 / Math.max(1, m.gpu.cards.length) }, r.factor, jitter); return { gpu: { ...m.gpu, cards }, hashrateThs: Number((cards.reduce((a, c) => a + c.mhs, 0) / 1e6).toPrecision(4)), temperatureC: Math.max(...cards.map((c) => c.temperatureC ?? 0)) }; })()),
       });
     }
   }

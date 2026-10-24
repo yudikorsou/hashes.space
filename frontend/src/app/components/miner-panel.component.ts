@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { CpuInfo, Miner, NetworkInfo, cpuLine } from '../models';
+import { CpuInfo, GpuCard, Miner, NetworkInfo, cpuLine } from '../models';
 import { FanComponent } from './fan.component';
 import { CpuComponent } from './cpu.component';
+import { GpuComponent } from './gpu.component';
 import { formatAgo, formatDiff, formatHashrate } from '../lib/format';
 import { STATUS_LABEL } from '../lib/status';
 
@@ -15,12 +16,15 @@ import { STATUS_LABEL } from '../lib/status';
 @Component({
   selector: 'app-miner-panel',
   standalone: true,
-  imports: [FanComponent, CpuComponent, DecimalPipe, RouterLink],
+  imports: [FanComponent, CpuComponent, GpuComponent, DecimalPipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article [class]="'panel ' + miner().status">
       <!-- data-fan is the launch point for this miner's share streams -->
-      @if (miner().cpu) {
+      @if (miner().gpu) {
+        <!-- GPU rig: one graphics card per GPU, lit while it mines -->
+        <app-gpu class="big-fan" [attr.data-fan]="miner().id" [status]="miner().status" [gpu]="miner().gpu" />
+      } @else if (miner().cpu) {
         <!-- CPU miner (XMRig): a chip with one square per thread, lit while it mines -->
         <app-cpu class="big-fan" [attr.data-fan]="miner().id" [status]="miner().status" [cpu]="miner().cpu" />
       } @else {
@@ -37,7 +41,9 @@ import { STATUS_LABEL } from '../lib/status';
         <header>
           <div class="id">
             <h2>{{ miner().name }}</h2>
-            @if (miner().cpu; as c) {
+            @if (miner().gpu; as g) {
+              <p><span class="ip">{{ miner().host }}</span> · <b class="cores">{{ g.cards.length }} {{ g.cards.length === 1 ? 'GPU' : 'GPUs' }}</b> · {{ miner().model }} · {{ g.software }}</p>
+            } @else if (miner().cpu; as c) {
               <p><span class="ip">{{ miner().host }}</span> · <b class="cores">{{ coresLine(c) }}</b> · {{ c.brand }}</p>
             } @else {
               <p><span class="ip">{{ miner().host }}</span> · {{ miner().model }}</p>
@@ -55,7 +61,10 @@ import { STATUS_LABEL } from '../lib/status';
 
         <dl>
           <div><dt>Hashrate</dt><dd>{{ hashrate() }}</dd></div>
-          @if (miner().cpu; as c) {
+          @if (miner().gpu; as g) {
+            <div><dt>Hottest card</dt><dd>{{ miner().temperatureC ? miner().temperatureC + ' °C' : '–' }}</dd></div>
+            <div><dt>Power</dt><dd>{{ totalPower(g.cards) }}</dd></div>
+          } @else if (miner().cpu; as c) {
             <div><dt>Mining threads</dt><dd>{{ c.miningThreads }} <small>of {{ c.threads }}</small></dd></div>
             <div><dt>Per thread</dt><dd>{{ perThread(c) }}</dd></div>
           } @else {
@@ -67,6 +76,24 @@ import { STATUS_LABEL } from '../lib/status';
           <div><dt>Best diff</dt><dd>{{ bestDiff() }}</dd></div>
         </dl>
 
+        @if (miner().gpu; as g) {
+          <table class="cards" aria-label="Graphics cards">
+            <thead><tr><th>GPU</th><th>MH/s</th><th>Temp</th><th>Memory</th><th>Fan</th><th>Power</th></tr></thead>
+            <tbody>
+              @for (c of g.cards; track $index) {
+                <tr [class.idle]="!c.mhs">
+                  <td>{{ $index }} · {{ c.name }}</td>
+                  <td>{{ c.mhs.toFixed(2) }}</td>
+                  <td>{{ c.temperatureC !== undefined ? c.temperatureC + ' °C' : '–' }}</td>
+                  <td>{{ c.memoryTemperatureC !== undefined ? c.memoryTemperatureC + ' °C' : '–' }}</td>
+                  <td>{{ c.fanPct !== undefined ? c.fanPct + ' %' : '–' }}</td>
+                  <td>{{ c.powerW !== undefined ? c.powerW + ' W' : '–' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+
         <footer>
           <span [title]="miner().poolUrl ?? ''">{{ poolHost() }}</span>
           <a [routerLink]="['/settings']">Miner settings</a>
@@ -77,6 +104,11 @@ import { STATUS_LABEL } from '../lib/status';
   styles: [
     `
       :host { display: block; }
+      .cards { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 12px; font-variant-numeric: tabular-nums; }
+      .cards th { text-align: right; font-weight: 500; color: var(--muted, #9aa0a6); padding: 4px 6px; border-bottom: 1px solid var(--line); }
+      .cards td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+      .cards th:first-child, .cards td:first-child { text-align: left; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .cards tr.idle td { opacity: 0.5; }
       .panel {
         --state: var(--good);
         display: grid;
@@ -149,6 +181,12 @@ export class MinerPanelComponent {
     const url = this.miner().poolUrl;
     return url ? url.replace(/^stratum\+(tcp|ssl|tls):\/\//, '') : 'no pool set up';
   });
+
+  /** the rig's power draw: the sum of its cards */
+  totalPower(cards: GpuCard[]): string {
+    const w = cards.reduce((a, c) => a + (c.powerW ?? 0), 0);
+    return w ? `${Math.round(w)} W` : '–';
+  }
 
   /** "16 cores · 32 threads" */
   coresLine(c: CpuInfo): string {

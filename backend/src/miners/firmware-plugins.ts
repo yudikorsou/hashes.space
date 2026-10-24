@@ -82,6 +82,12 @@ export class FirmwarePlugins {
     return this;
   }
 
+  /** add a plugin that ships inside the backend (after load(), so it is kept) */
+  addBuiltin(p: FirmwarePlugin): this {
+    this.loaded.push({ file: '(built in)', plugin: p });
+    return this;
+  }
+
   /** the plugin for this miner: the one named in miners.json ("firmware": "<name>"), else the first that matches */
   for(m: Miner): FirmwarePlugin | undefined {
     const plugins = this.loaded.map((l) => l.plugin).filter((p): p is FirmwarePlugin => !!p);

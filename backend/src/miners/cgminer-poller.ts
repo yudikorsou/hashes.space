@@ -1,6 +1,6 @@
 import net from 'net';
 import { MinerRegistry } from './registry';
-import { CpuInfo, Miner } from '../types';
+import { CpuInfo, GpuInfo, Miner } from '../types';
 
 /** What one poll of a miner returns. Firmware plugins (backend/firmware/*.js) return the same shape from read(). */
 export interface MinerReading {
@@ -18,8 +18,10 @@ export interface MinerReading {
   model?: string;
   firmwareVersion?: string;
   /** CPU miners: the processor and how many threads mine */
-  kind?: 'asic' | 'cpu';
+  kind?: 'asic' | 'cpu' | 'gpu';
   cpu?: CpuInfo;
+  /** GPU rigs: the graphics cards */
+  gpu?: GpuInfo;
   /** the hash function the miner reports, e.g. "randomx" (overrides the configured one) */
   algo?: string;
   /** the miner paused itself or was paused from the dashboard */
@@ -103,6 +105,7 @@ export class CgminerPoller {
       temperatureC: r.temperatureC,
       kind: r.kind,
       cpu: r.cpu,
+      gpu: r.gpu,
       algo: r.algo,
       poweredOff: r.paused,
     });

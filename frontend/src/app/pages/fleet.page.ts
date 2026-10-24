@@ -7,6 +7,7 @@ import { NetworkBarComponent } from '../components/network-bar.component';
 import { ChainStripComponent } from '../components/chain-strip.component';
 import { FanComponent } from '../components/fan.component';
 import { CpuComponent } from '../components/cpu.component';
+import { GpuComponent } from '../components/gpu.component';
 import { FleetStreamComponent } from '../components/fleet-stream.component';
 import { formatHashrate } from '../lib/format';
 
@@ -19,7 +20,7 @@ import { formatHashrate } from '../lib/format';
 @Component({
   selector: 'app-fleet-page',
   standalone: true,
-  imports: [NetworkBarComponent, ChainStripComponent, FanComponent, CpuComponent, FleetStreamComponent, RouterLink],
+  imports: [NetworkBarComponent, ChainStripComponent, FanComponent, CpuComponent, GpuComponent, FleetStreamComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-network-bar />
@@ -58,14 +59,18 @@ import { formatHashrate } from '../lib/format';
         <ul class="grid" [class.dense]="miners().length > 12">
           @for (m of miners(); track m.id) {
             <li [class]="'tile ' + m.status" [class.current]="socket.miner()?.id === m.id">
-              @if (m.cpu) {
+              @if (m.gpu) {
+                <app-gpu class="fan" [attr.data-fleet-fan]="m.id" [status]="socket.unlocked().has(m.host!) ? m.status : 'not-hashing'" [gpu]="m.gpu" />
+              } @else if (m.cpu) {
                 <app-cpu class="fan" [attr.data-fleet-fan]="m.id" [status]="socket.unlocked().has(m.host!) ? m.status : 'not-hashing'" [cpu]="m.cpu" />
               } @else {
                 <app-fan class="fan" [attr.data-fleet-fan]="m.id" [status]="socket.unlocked().has(m.host!) ? m.status : 'not-hashing'" [hashrateThs]="m.status === 'not-hashing' ? 0 : m.hashrateThs" [nominalThs]="m.nominalThs" />
               }
               <div class="info">
                 <span class="ip">{{ m.host }}</span>
-                @if (m.cpu) {
+                @if (m.gpu) {
+                  <span class="model"><b class="cores">{{ m.gpu.cards.length }} {{ m.gpu.cards.length === 1 ? 'GPU' : 'GPUs' }}</b> · {{ m.model }}{{ m.algo ? ' · ' + socket.algoLabel(m.algo) : '' }}</span>
+                } @else if (m.cpu) {
                   <span class="model"><b class="cores">{{ m.cpu.cores }} cores · {{ m.cpu.miningThreads }}/{{ m.cpu.threads }} threads</b>{{ m.algo ? ' · ' + socket.algoLabel(m.algo) : '' }}</span>
                 } @else {
                   <span class="model">{{ m.model }}{{ m.algo ? ' · ' + socket.algoLabel(m.algo) : '' }}</span>
