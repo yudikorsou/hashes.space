@@ -3,13 +3,13 @@ import { DecimalPipe } from '@angular/common';
 import { Subscription } from 'rxjs';
 import { ChainState, ChainBlock, ProjectedBlock } from '../models';
 import { FleetSocketService } from '../services/fleet-socket.service';
-import { MEMPOOL_COLORS, feeColor, formatAgo } from '../lib/format';
+import { BLOCK_COLORS, feeColor, formatAgo } from '../lib/format';
 
 /**
- * mempool-style strip: projected blocks (left) | mined blocks (right).
- * Colours follow mempool: projected blocks are filled with the fee colour
- * of their median fee, mined blocks with mempool's purple→blue gradient; the
- * empty part of a block shows how far it is from full.
+ * Blockchain strip: projected blocks (left) | mined blocks (right).
+ * Projected blocks are filled with the fee colour of their median fee,
+ * mined blocks with a teal→steel-blue gradient; the empty part of a block
+ * shows how far it is from full.
  *
  * projected[0] is the block being mined: it carries id="mining-block" – the
  * target of every share stream – and pulses when a stream lands.
@@ -162,18 +162,18 @@ export class ChainStripComponent implements AfterViewInit, OnDestroy {
     return bytes >= 1e6 ? `${(bytes / 1e6).toFixed(2)} MB` : `${Math.round(bytes / 1e3)} kB`;
   }
 
-  /** mempool: empty part #554b45, filled part in the median-fee colour */
+  /** empty part dark grey, filled part in the median-fee colour */
   projectedBg(b: ProjectedBlock): string {
     const empty = 100 - Math.max(4, Math.min(100, (b.vsize / 1_000_000) * 100));
     const c = feeColor(b.medianFee * (this.chain()?.feeColorScale ?? 1));
-    return `linear-gradient(${MEMPOOL_COLORS.projectedEmpty}, ${MEMPOOL_COLORS.projectedEmpty} ${empty}%, ${c} ${empty}%, ${c} 100%)`;
+    return `linear-gradient(${BLOCK_COLORS.projectedEmpty}, ${BLOCK_COLORS.projectedEmpty} ${empty}%, ${c} ${empty}%, ${c} 100%)`;
   }
 
-  /** mempool: empty part #2d3348, filled part purple → blue */
+  /** empty part dark slate, filled part teal → steel blue */
   minedBg(b: ChainBlock): string {
     const empty = 100 - Math.max(4, Math.min(100, (b.weight / 4_000_000) * 100));
-    const [from, to] = MEMPOOL_COLORS.mined;
-    return `repeating-linear-gradient(${MEMPOOL_COLORS.minedEmpty}, ${MEMPOOL_COLORS.minedEmpty} ${empty}%, ${from} ${empty}%, ${to} 100%)`;
+    const [from, to] = BLOCK_COLORS.mined;
+    return `repeating-linear-gradient(${BLOCK_COLORS.minedEmpty}, ${BLOCK_COLORS.minedEmpty} ${empty}%, ${from} ${empty}%, ${to} 100%)`;
   }
 
   ago(ts: number): string {

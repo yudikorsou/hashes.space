@@ -67,25 +67,25 @@ export function formatBtc(sats: number): string {
 }
 
 /**
- * mempool colour scheme.
- * Projected blocks: fee colour of the median fee (green → orange → magenta),
- * empty part #554b45. Mined blocks: purple → blue, empty part #2d3348.
+ * Block colours of the chain strip.
+ * Projected blocks: fee colour of the median fee (cool blue → sand), empty part dark grey.
+ * Mined blocks: teal → steel blue, empty part dark slate.
  */
-export const MEMPOOL_COLORS = {
-  projectedEmpty: '#554b45',
+export const BLOCK_COLORS = {
+  projectedEmpty: '#3a3d46',
   minedEmpty: '#2d3348',
-  mined: ['#9339f4', '#105fb0'] as [string, string],
+  mined: ['#3a9d96', '#2b5d8c'] as [string, string],
 };
 
 const FEE_LEVELS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 125, 150, 175, 200, 250, 300, 350, 400, 500, 600, 700, 800, 900, 1000, 1200, 1400, 1600, 1800, 2000];
-const FEE_COLORS = [
-  '557d00', '5d7d01', '637d02', '6d7d04', '757d05', '7d7d06', '867d08', '8c7d09', '957d0b', '9b7d0c',
-  'a67d0e', 'aa7d0f', 'b27d10', 'bb7d11', 'bf7d12', 'bf7815', 'bf7319', 'be6c1e', 'be6820', 'bd6125',
-  'bd5c28', 'bc552d', 'bc4f30', 'bc4a34', 'bb4339', 'bb3d3c', 'bb373f', 'ba3243', 'b92b48', 'b9254b',
-  'b8214d', 'b71d4f', 'b61951', 'b41453', 'b30e55', 'b10857', 'b00259', 'ae005b',
-];
+const FEE_FROM = [0x4a, 0x90, 0xa4];
+const FEE_TO = [0xe0, 0xb3, 0x4a];
+const FEE_COLORS = FEE_LEVELS.map((_, i) => {
+  const t = i / (FEE_LEVELS.length - 1);
+  return FEE_FROM.map((c, k) => Math.round(c + (FEE_TO[k] - c) * t).toString(16).padStart(2, '0')).join('');
+});
 
-/** sat/vB → mempool fee colour */
+/** sat/vB → fee colour */
 export function feeColor(rate: number): string {
   let i = FEE_LEVELS.findIndex((level) => rate < level);
   i = i === -1 ? FEE_COLORS.length - 1 : Math.max(0, i - 1);

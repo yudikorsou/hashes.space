@@ -15,7 +15,7 @@ Connect your ASIC miners on a local network, run the backend on a computer in th
 The page connects to **one miner at a time** by its IP address; *Generate fleet* shows several miners side by side.
 
 - **Any proof of work.** hashes.space is not tied to one hash function. The networks it shows are listed in [`backend/networks.json`](backend/networks.json): it ships with **BLAKE2b** (Bitcoin BLAKE2b, btcb2.hashes.space) and **RandomX** (Monero, xmrchain.net), and you add others (SHA-256 from btc.hashes.space, Scrypt from litecoinspace.org, kHeavyHash, …) with one entry each. Every miner has its own hash function, and it only counts as connected and hashing on a network of that same hash function. Demo miners: **Goldshell SC Box II** and **Goldshell SC Pro** (BLAKE2b), and two CPU miners running XMRig on Monero: an **AMD Ryzen 9 7950X** (16 cores, 32 threads) and a **Raspberry Pi 5** (4 cores).
-- **Top:** a mempool-style blockchain strip with mempool's block colours. The data comes from any mempool-style explorer (litecoinspace.org, the hashes.space explorers, a self-hosted mempool), a node's RPC, or **your own node**.
+- **Top:** a blockchain strip of projected and mined blocks. The data comes from any mempool-style explorer (litecoinspace.org, the hashes.space explorers, a self-hosted mempool), a node's RPC, or **your own node**.
 - **PoW dropdown** above the blockchain: one entry per network in `networks.json`, each with its hash function badge. **Connect your own node and Electrum server** adds "Your node", for the hash function you pick.
 - **Below:** the connected miner, shown in one of **three modes** that the backend decides every time the miner reports in:
 
@@ -358,10 +358,7 @@ Restart the backend and the plugin is loaded (`GET /api/v1/firmware` lists what 
 
 hashes.space is free software under the **GNU Affero General Public License v3.0** ([LICENSE](LICENSE)). If you run a modified version for others over a network, you must offer them its source code.
 
-The blockchain strip builds on the visual language of **[The Mempool Open Source Project®](https://github.com/mempool/mempool)** (AGPL-3.0): the 3D block style, the projected and mined block colours and the fee-rate colour scale. Block data comes from mempool-compatible explorers through their public WebSocket API. Thank you to the mempool contributors.
-
-hashes.space is an independent project and is not affiliated with or endorsed by Mempool Holdings S.A. de C.V.
-
+Block data comes from explorers that offer a mempool-style WebSocket API.
 
 ## Find Mempool page and themes
 
