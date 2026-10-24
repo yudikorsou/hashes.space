@@ -16,12 +16,15 @@ export class NodeSource extends ChainSource {
   private timer?: NodeJS.Timeout;
   private lastTip = '';
   private busy = false;
+  /** the rules getblocktemplate is asked for: the Blake2b chain's node insists on its "blake2b" rule */
+  private rules: string[] = ['segwit'];
 
   constructor(
-    private opts: { rpcUrl: string; rpcUser?: string; rpcPassword?: string; cookieFile?: string; pollMs: number },
+    private opts: { rpcUrl: string; rpcUser?: string; rpcPassword?: string; cookieFile?: string; pollMs: number; algo?: string },
     label: string,
   ) {
     super(label);
+    if (opts.algo === 'blake2b') this.rules = ['segwit', 'blake2b'];
   }
 
   /**
@@ -142,7 +145,15 @@ export class NodeSource extends ChainSource {
 
   private async readProjected(): Promise<ProjectedBlock[]> {
     // Block 0 = the template this node is handing out right now.
-    const tpl = await this.rpc('getblocktemplate', [{ rules: ['segwit'] }]);
+    let tpl;
+    try {
+      tpl = await this.rpc('getblocktemplate', [{ rules: this.rules }]);
+    } catch (e) {
+      // a node that wants one more rule says so: try the Blake2b chain's rule once and keep it if it works
+      if (!/rule/i.test((e as Error).message) || this.rules.includes('blake2b')) throw e;
+      tpl = await this.rpc('getblocktemplate', [{ rules: [...this.rules, 'blake2b'] }]);
+      this.rules = [...this.rules, 'blake2b'];
+    }
     // nodes without segwit (Ravencoin) give no weight: a transaction weighs 4 WU per byte of its data
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     for (const t of tpl.transactions as any[]) if (t.weight === undefined) t.weight = Math.max(1, Math.ceil(String(t.data ?? '').length / 2)) * 4;

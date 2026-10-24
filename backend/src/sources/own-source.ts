@@ -16,7 +16,7 @@ export class OwnSource extends ChainSource {
 
   constructor(cfg: OwnNodeConfig, label: string, pollMs = 5000) {
     super(label);
-    if (cfg.rpcUrl) this.node = new NodeSource({ rpcUrl: cfg.rpcUrl, rpcUser: cfg.rpcUser, rpcPassword: cfg.rpcPassword, pollMs }, label);
+    if (cfg.rpcUrl) this.node = new NodeSource({ rpcUrl: cfg.rpcUrl, rpcUser: cfg.rpcUser, rpcPassword: cfg.rpcPassword, pollMs, algo: cfg.algo }, label);
     if (cfg.electrumHost && cfg.electrumPort) {
       this.electrum = new ElectrumSource({ host: cfg.electrumHost, port: cfg.electrumPort, tls: !!cfg.electrumTls, algo: cfg.algo }, label);
     }

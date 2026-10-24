@@ -39,7 +39,7 @@ export class ChainHub extends EventEmitter {
       const kind = allSim ? 'simulated' : n.source;
       const src: ChainSource =
         kind === 'node'
-          ? new NodeSource({ ...config.node, ...(n.rpcUrl && { rpcUrl: n.rpcUrl, rpcUser: n.rpcUser, rpcPassword: n.rpcPassword, cookieFile: n.cookieFile }) }, n.sourceLabel ?? `${n.chain} node`)
+          ? new NodeSource({ ...config.node, algo: n.algo, ...(n.rpcUrl && { rpcUrl: n.rpcUrl, rpcUser: n.rpcUser, rpcPassword: n.rpcPassword, cookieFile: n.cookieFile }) }, n.sourceLabel ?? `${n.chain} node`)
           : kind === 'evm'
             ? new EvmSource({ rpcUrl: n.rpcUrl!, user: n.rpcUser, password: n.rpcPassword, pollMs: config.node.pollMs }, n.sourceLabel ?? `${n.chain} node`)
           : kind === 'xmrchain'
