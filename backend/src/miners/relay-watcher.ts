@@ -28,6 +28,13 @@ export class RelayWatcher {
     private override = process.env.BITSRELAY_URL?.replace(/\/$/, ''),
   ) {}
 
+  /** where the bitsrelay app of this account's node is (the open, read-only part of its API) */
+  baseFor(tenantId: string): string | undefined {
+    if (this.override) return this.override;
+    const h = this.hosts().find((x) => x.tenantId === tenantId);
+    return h ? `http://${h.host}:${RELAY_WEB_PORT}` : undefined;
+  }
+
   start(): void {
     this.timer = setInterval(() => void this.poll(), 1000);
     this.timer.unref();

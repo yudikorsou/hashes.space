@@ -3,6 +3,7 @@ import http from 'http';
 import path from 'path';
 import { MinerRegistry } from './miners/registry';
 import { ChainHub, OwnNodeError } from './sources/chain-hub';
+import { blockShares, roundFor, RelayRounds } from './miners/block-shares';
 import { Miner, Tenant } from './types';
 import { ApplyResult } from './miners/pool-writer';
 import { MinerDriver } from './miners/drivers';
@@ -44,6 +45,8 @@ export type ScanFor = (tenantId: string, refresh: boolean) => Promise<ScanResult
  *  POST /api/v1/miners             register miners  [{id,name,model,host,port,nominalThs}]
  *  POST /api/v1/telemetry          firmware push    {minerId, poolUrl, hashrateThs, fanRpm, temperatureC, ...}
  *  POST /api/v1/shares             share push       {minerId, difficulty, hash?, accepted?} | [...]
+ *  GET  /api/v1/block-shares?network=&height=<n|current>[&after=<id>]   every share the bitsrelay app saw on one block: the one being hashed (live) or a mined block
+ *  GET  /api/v1/block-shares/export?network=&height=&format=xlsx|pdf|csv   the same as a download
  *  POST /api/v1/share-hashes       real share hashes from a stratum relay {minerId, hashes:[64 hex], via?:"host:port" of the relay}: used for the bits of the share animation
  *  POST /api/v1/miners/:id/setup-login   {username, newPassword, confirmPassword} → {token, expiresAt}: first login of a miner that has none (account key only)
  *  POST /api/v1/miners/:id/login   {username, password} → {token, expiresAt} (a session for this one miner)
@@ -63,7 +66,7 @@ export type ScanFor = (tenantId: string, refresh: boolean) => Promise<ScanResult
  * from your stratum server / DATUM Gateway / ckpool share log, so a share only
  * shows up when it actually reached the template of your node.
  */
-export function createRequestHandler(registry: MinerRegistry, hub: ChainHub, staticDir: string | undefined, driverFor: DriverFor, scan?: ScanFor, firmwareList?: () => unknown[]): http.RequestListener {
+export function createRequestHandler(registry: MinerRegistry, hub: ChainHub, staticDir: string | undefined, driverFor: DriverFor, scan?: ScanFor, firmwareList?: () => unknown[], relayBase?: (tenantId: string) => string | undefined): http.RequestListener {
   return async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://x');
     const p = url.pathname;
@@ -217,6 +220,35 @@ export function createRequestHandler(registry: MinerRegistry, hub: ChainHub, sta
             return telemetry(res, registry, tenant, await body(req));
           case 'POST /shares':
             return json(res, 200, { recorded: recordShares(registry, tenant, await body(req)) });
+          case 'GET /block-shares':
+          case 'GET /block-shares/export': {
+            const base = relayBase?.(tenant.id);
+            if (!base) return json(res, 404, { error: 'No bitsrelay app found next to your node. Install bitsrelay on your Umbrel and point your miner at it.' });
+            const key = hub.key(tenant.id, (url.searchParams.get('network') ?? 'own')) ?? hub.key(tenant.id, hub.defaultNetwork);
+            const chain = key ? hub.state(key) : undefined;
+            if (!chain) return json(res, 404, { error: 'unknown network' });
+            const h = url.searchParams.get('height') ?? 'current';
+            const height = h === 'current' ? chain.tipHeight + 1 : Number(h);
+            if (!Number.isInteger(height) || height < 0) return json(res, 400, { error: 'height must be a block number or "current"' });
+            if (route === 'GET /block-shares') {
+              const after = Math.max(0, Number(url.searchParams.get('after')) || 0);
+              return json(res, 200, await blockShares(base, chain, height, after, 300));
+            }
+            const format = url.searchParams.get('format') ?? 'xlsx';
+            if (!['xlsx', 'pdf', 'csv'].includes(format)) return json(res, 400, { error: 'format must be xlsx, pdf or csv' });
+            const rounds = (await (await fetch(`${base}/api/hashes/rounds?limit=100`, { signal: AbortSignal.timeout(4000) })).json()) as RelayRounds;
+            const sel = roundFor(height, chain, rounds);
+            if (!sel.prev) return json(res, 404, { error: 'No shares of this block were relayed by bitsrelay.' });
+            const label = `Block ${height.toLocaleString('en-US')}${sel.state === 'hashing' ? ' (being hashed)' : ''}`;
+            const r = await fetch(`${base}/api/hashes/round.${format}?prev=${sel.prev}&label=${encodeURIComponent(label)}`, { signal: AbortSignal.timeout(60000) });
+            if (!r.ok) return json(res, 502, { error: `bitsrelay answered ${r.status}` });
+            res.writeHead(200, {
+              'Content-Type': r.headers.get('content-type') ?? 'application/octet-stream',
+              'Content-Disposition': r.headers.get('content-disposition') ?? `attachment; filename="block-${height}-shares.${format}"`,
+              'Access-Control-Expose-Headers': 'content-disposition',
+            });
+            return void res.end(Buffer.from(await r.arrayBuffer()));
+          }
           case 'POST /share-hashes': {
             // real hashes of accepted shares, from a stratum relay: they replace the generated bits of the share animation
             // eslint-disable-next-line @typescript-eslint/no-explicit-any

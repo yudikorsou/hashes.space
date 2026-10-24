@@ -100,13 +100,8 @@ const scan = async (tenantId: string, refresh: boolean): Promise<ScanResult> => 
   return { ...lastScan, miners };
 };
 
-const server = http.createServer(createRequestHandler(registry, hub, staticDir, driverFor, config.scan.enabled ? scan : undefined, () => firmware.list()));
-const push = new PushServer(server, hub, registry);
-
-hub.start();
-poller.start();
-// real share hashes from the bitsrelay app on the machine each account's node runs on
-new RelayWatcher(registry, () =>
+// real share hashes from the bitsrelay app on the machine each account's node runs on (also: the shares of each block)
+const relayWatcher = new RelayWatcher(registry, () =>
   tenants.flatMap((t) => {
     try {
       const u = hub.ownConfig(t.id)?.rpcUrl;
@@ -115,7 +110,13 @@ new RelayWatcher(registry, () =>
       return [];
     }
   }),
-).start();
+);
+const server = http.createServer(createRequestHandler(registry, hub, staticDir, driverFor, config.scan.enabled ? scan : undefined, () => firmware.list(), (id) => relayWatcher.baseFor(id)));
+const push = new PushServer(server, hub, registry);
+
+hub.start();
+poller.start();
+relayWatcher.start();
 if (config.miners.simulate) simulator.start();
 
 server.listen(config.port, () => {

@@ -1,9 +1,11 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, ViewEncapsulation, computed, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { DecimalPipe } from '@angular/common';
+import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ChainState, ChainBlock, ProjectedBlock } from '../models';
 import { FleetSocketService } from '../services/fleet-socket.service';
+import { BlockSharesService } from '../services/block-shares.service';
 import { BLOCK_COLORS, feeColor, formatAgo, formatHashrate } from '../lib/format';
 
 type StageView = 'fee' | 'pkg' | 'asm' | 'cand';
@@ -71,7 +73,7 @@ const BA_REJ = { t: 4000, pick: 300, check: 700 };
           <div class="stage" [innerHTML]="assemblyHtml()"></div>
           <div class="below"><span class="datum-badge plain">Block assembly</span></div>
         </div>
-        <div role="button" tabindex="0" (click)="open('cand')" (keydown.enter)="open('cand')" title="Click to see what your node and miner are doing here" class="clickable block-wrap mining">
+        <div role="button" tabindex="0" (click)="openCandidate()" (keydown.enter)="openCandidate()" [attr.title]="blockShares.available() ? 'Click to see every share your miner submits on this block, live' : 'Click to see what your node and miner are doing here'" class="clickable block-wrap mining">
           <div class="above">Hashing now on {{ nextHeight() | number: '1.0-0' }}</div>
           <div class="stage" [innerHTML]="candidateHtml()"></div>
           <div class="below">
@@ -91,7 +93,7 @@ const BA_REJ = { t: 4000, pick: 300, check: 700 };
 
       <div class="half mined">
         @for (b of chain()?.blocks ?? []; track b.hash) {
-          <a class="block-wrap enter" [class.datum]="b.datum === 'compatible'" [class.datum-verified]="b.datum === 'verified'" [class.datum-central]="b.datum === 'centralised'" [attr.title]="b.datum ? datumTitle[b.datum] : null" [attr.href]="explorer() && !b.partial ? explorer() + b.hash : null" target="_blank" rel="noopener">
+          <a class="block-wrap enter" [class.datum]="b.datum === 'compatible'" [class.datum-verified]="b.datum === 'verified'" [class.datum-central]="b.datum === 'centralised'" [attr.title]="b.datum ? datumTitle[b.datum] : null" [attr.href]="explorer() && !b.partial ? explorer() + b.hash : null" target="_blank" rel="noopener" (click)="openMined($event, b)">
             <div class="above height"><b>{{ b.height | number: '1.0-0' }}</b></div>
             <div class="cube" [style.--fill]="minedBg(b)">
               <div class="face front" [style.background]="minedBg(b)">
@@ -295,6 +297,7 @@ export class ChainStripComponent implements AfterViewInit, OnDestroy {
     // the session timer
     const clock = setInterval(() => this.nowMs.set(Date.now()), 1000);
     this.subs.add(() => clearInterval(clock));
+    this.blockShares.watch(); // is bitsrelay there? then the blocks open their pages of shares
     // refresh "x minutes ago" labels
     const t = setInterval(() => this.tick.update((n) => n + 1), 15_000);
     this.subs.add(() => clearInterval(t));
@@ -403,6 +406,22 @@ export class ChainStripComponent implements AfterViewInit, OnDestroy {
   // ---- the details that open when a stage is clicked
   readonly view = signal<StageView>('fee');
   private readonly dlg = viewChild<ElementRef<HTMLDialogElement>>('dlg');
+
+  private readonly router = inject(Router);
+  readonly blockShares = inject(BlockSharesService);
+
+  /** the block being hashed: with bitsrelay on your Umbrel its page of live shares, else the details of the stage */
+  openCandidate(): void {
+    if (this.blockShares.available()) void this.router.navigate(['/block', 'current']);
+    else this.open('cand');
+  }
+
+  /** a mined block that has shares of your miner opens its page of shares; any other block opens the explorer as before */
+  openMined(e: MouseEvent, b: ChainBlock): void {
+    if (!this.blockShares.heights().has(b.height)) return;
+    e.preventDefault();
+    void this.router.navigate(['/block', b.height]);
+  }
 
   open(v: StageView): void {
     this.view.set(v);
