@@ -20,16 +20,16 @@ developer: moneroexamples (explorer), hashes.space (Umbrel app)
 website: https://github.com/moneroexamples/onion-monero-blockchain-explorer
 dependencies:
   - monero
-icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/frontend/public/coins/monero.png
-repo: https://github.com/yudikorsou/hashes.space
-support: https://github.com/yudikorsou/hashes.space/issues
+icon: https://raw.githubusercontent.com/yudikorsou/blockexplorer/main/frontend/public/coins/monero.png
+repo: https://github.com/yudikorsou/blockexplorer
+support: https://github.com/yudikorsou/blockexplorer/issues
 port: 4081
 gallery: []
 path: ""
 defaultUsername: ""
 defaultPassword: ""
 submitter: yudikorsou
-submission: https://github.com/yudikorsou/hashes.space
+submission: https://github.com/yudikorsou/blockexplorer
 releaseNotes: >-
   Transaction page: the Decode outputs or prove sending section is gone.
   Security: the server drops slow clients, caps connections and limits the size of requests passed to the explorer.

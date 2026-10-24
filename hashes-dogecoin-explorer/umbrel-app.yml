@@ -4,7 +4,7 @@ category: crypto
 name: Dogecoin Explorer
 version: "1.7.13"
 tagline: A Dogecoin block explorer on your own Dogecoin node
-icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/frontend/public/coins/dogecoin.png
+icon: https://raw.githubusercontent.com/yudikorsou/blockexplorer/main/frontend/public/coins/dogecoin.png
 description: >-
   A light Dogecoin block explorer that reads every block and the mempool straight from
   the Dogecoin Core app on your Umbrel: no third party sees what you look up. Search by block
@@ -22,15 +22,15 @@ developer: hashes.space
 website: https://hashes.space
 dependencies:
   - doge-dogecoin-core
-repo: https://github.com/yudikorsou/hashes.space
-support: https://github.com/yudikorsou/hashes.space/issues
+repo: https://github.com/yudikorsou/blockexplorer
+support: https://github.com/yudikorsou/blockexplorer/issues
 port: 4082
 gallery: []
 path: ""
 defaultUsername: ""
 defaultPassword: ""
 submitter: yudikorsou
-submission: https://github.com/yudikorsou/hashes.space
+submission: https://github.com/yudikorsou/blockexplorer
 releaseNotes: >-
   Security: the server drops slow clients and caps connections and WebSocket messages.
   No transactions are shown any more: the transaction page, the transactions of a block, the unspent coins of an address, the fee ranking list and the merkle hash list are gone (blocks, totals and the animations stay).

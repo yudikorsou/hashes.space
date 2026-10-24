@@ -42,8 +42,8 @@ SITE = os.environ.get("PAGES_DIR", "/tmp/pages")     # what is served: the newes
 # repository cannot be reached). The bundled copy is the fallback until a fetch succeeds, and stays
 # in use whenever the repository cannot be reached, so the site keeps serving, with no restarts.
 PAGES = {
-    "index.html": "https://raw.githubusercontent.com/yudikorsou/hashes.space/main/demo/mempool.html",
-    "demo.html": "https://raw.githubusercontent.com/yudikorsou/hashes.space/main/demo/hashes-space-live-demo.html",
+    "index.html": "https://raw.githubusercontent.com/yudikorsou/blockexplorer/main/demo/mempool.html",
+    "demo.html": "https://raw.githubusercontent.com/yudikorsou/blockexplorer/main/demo/hashes-space-live-demo.html",
 }
 
 NODE = os.environ.get("MONERO_HOST", "")

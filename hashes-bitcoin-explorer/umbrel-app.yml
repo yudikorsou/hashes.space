@@ -4,7 +4,7 @@ category: crypto
 name: Bitcoin Explorer
 version: "1.18.29"
 tagline: A Bitcoin block explorer on your own Bitcoin node, pruned or not
-icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/frontend/public/coins/bitcoin.png
+icon: https://raw.githubusercontent.com/yudikorsou/blockexplorer/main/frontend/public/coins/bitcoin.png
 description: >-
   A light Bitcoin block explorer that reads blocks, fees, mining pools and the mempool straight from the
   Bitcoin Node app on your Umbrel: no third party sees what you look up. A pruned node is enough for the
@@ -23,15 +23,15 @@ developer: hashes.space
 website: https://hashes.space
 dependencies:
   - bitcoin
-repo: https://github.com/yudikorsou/hashes.space
-support: https://github.com/yudikorsou/hashes.space/issues
+repo: https://github.com/yudikorsou/blockexplorer
+support: https://github.com/yudikorsou/blockexplorer/issues
 port: 4084
 gallery: []
 path: ""
 defaultUsername: ""
 defaultPassword: ""
 submitter: yudikorsou
-submission: https://github.com/yudikorsou/hashes.space
+submission: https://github.com/yudikorsou/blockexplorer
 releaseNotes: >-
   Security: address lookups and the payout addresses of protected pools need the Discord sign-in (no fallback), the sign-in redirect only accepts a plain local path, and the server drops slow clients and caps connections and WebSocket messages.
   Block page: the Every transaction hash going into the block animation is hidden.
