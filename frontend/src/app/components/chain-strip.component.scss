@@ -151,3 +151,10 @@ $depth: 16px;
 @media (prefers-reduced-motion: reduce) {
   .block-wrap.datum .cube, .block-wrap.datum-verified .cube, .block-wrap.datum-central .cube { animation: none; filter: drop-shadow(0 0 6px rgba(var(--glow), 0.75)) drop-shadow(0 0 16px rgba(var(--glow), 0.35)); }
 }
+
+/* the block that was searched for: its cube glows for a moment */
+.block-wrap.found .cube { animation: found 2.4s ease-out; }
+@keyframes found {
+  0%, 60% { box-shadow: 0 0 0 4px rgba(191, 200, 220, 0.9), 0 0 24px 6px rgba(191, 200, 220, 0.5); }
+  100% { box-shadow: 0 0 0 0 rgba(191, 200, 220, 0), 0 0 0 0 rgba(191, 200, 220, 0); }
+}

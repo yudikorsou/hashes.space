@@ -40,45 +40,78 @@ interface OwnForm {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="bar" aria-labelledby="net-label">
-      <span id="net-label" class="label" title="Proof of Work: the hash function and blockchain your miner works on">PoW</span>
+      <span id="net-label" class="sr-only">Proof-of-work</span>
 
-      <!-- dropdown: which hash function validates the chain shown below -->
+      <!-- the network sits on a RAM module; the search bar is next to it -->
       <div class="dd" (keydown)="onKey($event)">
+       <div class="netgroup">
         <button
           #trigger
           type="button"
-          class="dd-trigger"
+          class="dd-trigger ram"
           aria-haspopup="listbox"
           aria-labelledby="net-label net-current"
           [attr.aria-expanded]="menuOpen()"
           (click)="toggle()"
         >
+          <span id="net-current" class="ns-chip">
           @if (socket.network(); as n) {
-            <span class="net-id">
-              @if (n.logo) {
-                <img class="coin" [src]="n.logo" alt="" width="26" height="26" />
-              }
-              <span class="algo" [class]="'algo ' + n.algo">{{ n.label }}</span>
-            </span>
-            <span id="net-current" class="dd-text">
-              <b>{{ n.id === 'own' ? 'Your node' : n.chain }}</b>
-              <small>{{ n.id === 'own' ? n.chain + ' · ' + n.source : n.ticker + ' · ' + n.source }}</small>
-            </span>
+            @if (n.logo) {
+              <img class="coin" [src]="n.logo" alt="" width="24" height="24" />
+            }
+            <span class="algo" [class]="'algo ' + n.algo">{{ n.label }}</span>
+            <span class="ns-name">{{ n.id === 'own' ? 'Your node' : n.chain }}</span>
           } @else {
-            <span id="net-current" class="dd-text">
-              @if (socket.connection() === 'live') {
-                <b>No node connected</b>
-                <small>Connect your node to see its mempool</small>
-              } @else {
-                <b>Loading networks…</b>
-              }
-            </span>
+            <span class="ns-name">{{ socket.connection() === 'live' ? 'No node connected' : 'Loading networks…' }}</span>
           }
+          </span>
           <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
 
-        @if (menuOpen()) {
-          <ul class="dd-menu" role="listbox" aria-labelledby="net-label" [attr.aria-activedescendant]="'net-opt-' + active()">
+        <div class="netsearch">
+          <input
+            #search
+            type="text"
+            class="ns-input"
+            role="combobox"
+            [attr.aria-expanded]="menuOpen() && mode() === 'block'"
+            aria-controls="net-menu"
+            aria-autocomplete="list"
+            aria-label="Search the mempool by block height"
+            placeholder="Search Mempool for block height"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            enterkeyhint="go"
+            inputmode="numeric"
+            [value]="query()"
+            (focus)="openSearch()"
+            (click)="openSearch()"
+            (input)="typed($any($event.target).value)"
+          />
+          <svg class="ns-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M10.4 10.4 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+        </div>
+       </div>
+
+        @if (menuOpen() && mode() === 'block') {
+          <ul class="dd-menu" id="net-menu" role="listbox" aria-labelledby="net-label" [attr.aria-activedescendant]="blockHeight() !== null ? 'net-opt-0' : null">
+            @if (blockHeight(); as h) {
+              <li role="option" id="net-opt-0" class="active" (click)="goToBlock(h)">
+                <span class="net-id"><span class="algo" [class]="'algo ' + (socket.network()?.algo ?? '')">Block</span></span>
+                <span class="dd-text">
+                  <b>{{ h.toLocaleString('en-US') }} <em>{{ socket.network()?.ticker }}</em></b>
+                  <small>{{ blockOnPage(h) ? 'On this page: scroll to it' : 'Not among the blocks on this page' }}</small>
+                </span>
+                <span></span>
+              </li>
+            } @else {
+              <li class="none">Type a block height to find it on {{ socket.network()?.chain ?? 'the chain' }}.</li>
+            }
+          </ul>
+        }
+
+        @if (menuOpen() && mode() === 'nets') {
+          <ul class="dd-menu" id="net-menu" role="listbox" aria-labelledby="net-label" [attr.aria-activedescendant]="'net-opt-' + active()">
             @for (n of socket.networks(); track n.id; let i = $index) {
               <li
                 role="option"
@@ -209,29 +242,52 @@ interface OwnForm {
         border-bottom: 1px solid var(--line);
         background: var(--bg);
       }
-      .label { font: 600 12px/1 var(--sans); letter-spacing: 0.06em; color: var(--muted); } /* "PoW" keeps its own capitals */
-      /* dropdown */
-      .dd { position: relative; }
-      .dd-trigger, .dd-menu li {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        align-items: center;
-        gap: 12px;
-        text-align: left;
-        color: var(--text);
-      }
+      .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+      /* the picker and the search are two parts: the network sits on a RAM module, the search bar is next to it, as tall as the module */
+      .dd { position: relative; flex: 1; min-width: 300px; max-width: 700px; }
+      .netgroup { display: flex; align-items: stretch; gap: 10px; min-width: 0; }
+      .dd-menu li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; text-align: left; color: var(--text); }
+      .dd-menu li.none { display: block; color: var(--muted); font: 400 13px/1.35 var(--sans); cursor: default; }
+      .netsearch { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 5px 16px 5px 18px; border-radius: 999px; border: 1px solid #bfc8dc; background: var(--surface); transition: border-color 0.2s, box-shadow 0.2s; }
+      .netsearch:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, #bfc8dc 24%, transparent); }
+      .ns-input { flex: 1; min-width: 72px; padding: 5px 0; color: var(--text); background: none; border: 0; font: 500 13.5px/1.2 var(--sans); }
+      .ns-input::placeholder { color: var(--muted); font-size: 12.5px; }
+      .ns-input:focus { outline: none; }
+      .ns-icon { flex: none; width: 15px; height: 15px; color: var(--muted); }
+      .netsearch:focus-within .ns-icon { color: #bfc8dc; }
+      /* RAM module (a DIMM): silver contacts with the key notch off-centre, the two latch notches at the ends, and the hash function as an IC chip with gold legs */
       .dd-trigger {
-        min-width: 300px;
-        padding: 8px 12px;
-        border-radius: 8px;
-        border: 1px solid var(--line-strong);
-        background: var(--surface);
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: none;
+        min-width: 0;
+        padding: 5px 14px 5px 12px;
+        color: var(--text);
         cursor: pointer;
-        &:hover { border-color: var(--link); }
-        &:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-        &[aria-expanded='true'] { border-color: var(--orange); }
+        border: 1px solid #bfc8dc;
+        border-radius: 4px;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        background:
+          linear-gradient(var(--bg), var(--bg)) left 34% bottom 0 / 9px 5px no-repeat,
+          repeating-linear-gradient(90deg, rgba(191, 200, 220, 0.5) 0 2px, transparent 2px 7px) left 14px bottom 0 / calc(100% - 28px) 4px no-repeat,
+          linear-gradient(90deg, rgba(191, 200, 220, 0.14), rgba(191, 200, 220, 0.14)) left 8px bottom 7px / calc(100% - 16px) 1px no-repeat,
+          var(--surface);
+        &::before, &::after { content: ''; position: absolute; bottom: 12px; width: 7px; height: 12px; background: var(--bg); border: 1px solid #bfc8dc; }
+        &::before { left: -1px; border-left: 0; border-radius: 0 7px 7px 0; }
+        &::after { right: -1px; border-right: 0; border-radius: 7px 0 0 7px; }
+        &:hover, &[aria-expanded='true'] { box-shadow: 0 0 0 3px color-mix(in srgb, #bfc8dc 24%, transparent); }
+        &:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
         &[aria-expanded='true'] .chev { transform: rotate(180deg); }
       }
+      .ns-chip { display: flex; align-items: center; gap: 8px; min-width: 0; }
+      .ns-chip .coin { width: 24px; height: 24px; }
+      .ns-chip .algo { position: relative; z-index: 0; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35); }
+      .ns-chip .algo::before, .ns-chip .algo::after { content: ''; position: absolute; top: 2px; bottom: 2px; width: 4px; z-index: -1; background: repeating-linear-gradient(0deg, #e2b33c 0 2px, transparent 2px 4px); }
+      .ns-chip .algo::before { left: -3px; }
+      .ns-chip .algo::after { right: -3px; }
+      .ns-name { font: 600 13px/1 var(--display); letter-spacing: 0.02em; color: var(--text); white-space: nowrap; }
       .dd-text { display: grid; gap: 2px; min-width: 0; }
       .dd-text b { font: 600 14px/1.15 var(--display); letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .dd-text b em { font: 500 11px/1 var(--mono); font-style: normal; color: var(--muted); margin-left: 4px; }
@@ -362,6 +418,15 @@ export class NetworkBarComponent {
   readonly hasOwn = computed(() => this.socket.networks().some((n) => n.id === 'own'));
   readonly menuOpen = signal(false);
   readonly active = signal(0);
+  /** what the menu shows: the networks (the RAM module), or what was typed in the search */
+  readonly mode = signal<'nets' | 'block'>('nets');
+  readonly query = signal('');
+  @ViewChild('search') search!: ElementRef<HTMLInputElement>;
+  /** the block height typed in the search (digits only, like on mempool.hashes.space) */
+  readonly blockHeight = computed(() => {
+    const n = this.query().replace(/[^0-9]/g, '');
+    return n && n.length < 10 ? Number(n) : null;
+  });
 
   describe(n: NetworkInfo): string {
     if (n.id === 'own') return `${n.label} · ${n.source}`;
@@ -369,15 +434,18 @@ export class NetworkBarComponent {
   }
 
   toggle(): void {
-    if (this.menuOpen()) return this.close();
+    if (this.menuOpen() && this.mode() === 'nets') return this.close();
     const i = this.socket.networks().findIndex((n) => n.id === this.socket.networkId());
     this.active.set(Math.max(0, i));
+    this.mode.set('nets');
     this.menuOpen.set(true);
   }
 
   close(focusTrigger = false): void {
+    const wasSearch = this.mode() === 'block';
     this.menuOpen.set(false);
-    if (focusTrigger) this.trigger?.nativeElement.focus();
+    if (wasSearch) this.query.set('');
+    if (focusTrigger) (wasSearch ? this.search : this.trigger)?.nativeElement.focus();
   }
 
   choose(n: NetworkInfo): void {
@@ -385,14 +453,58 @@ export class NetworkBarComponent {
     this.close(true);
   }
 
+  openSearch(): void {
+    this.mode.set('block');
+    this.menuOpen.set(true);
+  }
+
+  /** digits only, grouped like the block heights on the page: 978800 → 978,800 */
+  typed(value: string): void {
+    const n = value.replace(/[^0-9]/g, '');
+    this.query.set(n && n.length < 10 ? Number(n).toLocaleString('en-US') : '');
+    if (this.search) this.search.nativeElement.value = this.query();
+    this.openSearch();
+  }
+
+  /** the block's cube among the mined blocks on the page, if it is there */
+  blockOnPage(h: number): HTMLElement | undefined {
+    const label = h.toLocaleString('en-US');
+    const wraps = Array.from(document.querySelectorAll<HTMLElement>('app-chain-strip .half.mined .block-wrap'));
+    return wraps.find((w) => w.querySelector('.height')?.textContent?.trim() === label);
+  }
+
+  /** scroll the row of blocks to the one that was searched for and light it up */
+  goToBlock(h: number): void {
+    const wrap = this.blockOnPage(h);
+    if (!wrap) return this.close(true);
+    this.close(false);
+    const row = wrap.parentElement as HTMLElement;
+    row.scrollTo({ left: Math.max(0, wrap.offsetLeft - (row.clientWidth - wrap.offsetWidth) / 2), behavior: 'smooth' });
+    wrap.classList.remove('found');
+    void wrap.offsetWidth; // restart the animation
+    wrap.classList.add('found');
+    setTimeout(() => wrap.classList.remove('found'), 2600);
+  }
+
   /** listbox keyboard: ↑ ↓ Home End to move, Enter / Space to pick, Esc / Tab to close */
   onKey(e: KeyboardEvent): void {
+    const onInput = e.target === this.search?.nativeElement;
     const list = this.socket.networks();
     if (!this.menuOpen()) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
-        this.toggle();
+        onInput ? this.openSearch() : this.toggle();
       }
+      return;
+    }
+    if (this.mode() === 'block') {
+      if (e.key === 'Enter') {
+        const h = this.blockHeight();
+        if (h !== null) this.goToBlock(h);
+      } else if (e.key === 'Escape') this.close(true);
+      else if (e.key === 'Tab') return this.close();
+      else return;
+      e.preventDefault();
       return;
     }
     const last = list.length - 1;
@@ -400,7 +512,7 @@ export class NetworkBarComponent {
     else if (e.key === 'ArrowUp') this.active.update((i) => Math.max(0, i - 1));
     else if (e.key === 'Home') this.active.set(0);
     else if (e.key === 'End') this.active.set(last);
-    else if (e.key === 'Enter' || e.key === ' ') list[this.active()] && this.choose(list[this.active()]);
+    else if (e.key === 'Enter' || (e.key === ' ' && !onInput)) list[this.active()] && this.choose(list[this.active()]);
     else if (e.key === 'Escape') this.close(true);
     else if (e.key === 'Tab') return this.close();
     else return;
