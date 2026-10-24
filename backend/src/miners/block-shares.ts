@@ -64,6 +64,47 @@ async function getJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
+/**
+ * Which round belongs to which mined block. First by the hash (the job's previous-block hash is the hash of the block
+ * before). Where that finds nothing (the pool's byte order is not one of the usual three), by time: the shares of a block
+ * are submitted between the block before it and the block itself, so the round whose shares overlap that stretch the most.
+ */
+export function assignRounds(chain: ChainState, r: RelayRounds): Map<number, RelayRound> {
+  const out = new Map<number, RelayRound>();
+  const used = new Set<string>();
+  const blocks = chain.blocks;
+  // the block being hashed has its own round: not one of the mined blocks
+  const hashing = r.current ?? undefined;
+  for (let i = 0; i < blocks.length; i++) {
+    const before = blocks[i + 1];
+    if (!before) continue;
+    const round = r.rounds.find((x) => !used.has(x.prev) && prevMatches(x.prev, before.hash));
+    if (round && round.prev !== hashing) {
+      out.set(blocks[i].height, round);
+      used.add(round.prev);
+    }
+  }
+  const pairs: { height: number; round: RelayRound; overlap: number }[] = [];
+  for (let i = 0; i < blocks.length; i++) {
+    const before = blocks[i + 1];
+    if (!before || out.has(blocks[i].height)) continue;
+    const from = before.timestamp - 30; // a block's header time can run a little behind the real time
+    const to = blocks[i].timestamp + 90;
+    for (const x of r.rounds) {
+      if (used.has(x.prev) || x.prev === hashing) continue;
+      const overlap = Math.min(to, x.last / 1000) - Math.max(from, x.first / 1000);
+      if (overlap > 0) pairs.push({ height: blocks[i].height, round: x, overlap });
+    }
+  }
+  pairs.sort((p, q) => q.overlap - p.overlap);
+  for (const p of pairs) {
+    if (out.has(p.height) || used.has(p.round.prev)) continue;
+    out.set(p.height, p.round);
+    used.add(p.round.prev);
+  }
+  return out;
+}
+
 /** which round (previous-block hash) belongs to this height, or undefined */
 export function roundFor(height: number, chain: ChainState, r: RelayRounds): { prev?: string; state: 'hashing' | 'mined' | 'unknown'; block?: { hash: string; timestamp: number } } {
   if (height > chain.tipHeight) {
@@ -73,22 +114,21 @@ export function roundFor(height: number, chain: ChainState, r: RelayRounds): { p
     return { prev: cur ?? r.current ?? undefined, state: 'hashing' };
   }
   const own = chain.blocks.find((b) => b.height === height);
-  const before = chain.blocks.find((b) => b.height === height - 1);
   const block = own ? { hash: own.hash, timestamp: own.timestamp } : undefined;
-  if (!before) return { state: 'unknown', block };
-  const round = r.rounds.find((x) => prevMatches(x.prev, before.hash));
+  const round = assignRounds(chain, r).get(height);
   return round ? { prev: round.prev, state: 'mined', block } : { state: 'unknown', block };
 }
 
 export async function blockShares(base: string, chain: ChainState, height: number, after: number, limit: number): Promise<BlockSharesAnswer> {
   const rounds = await getJson<RelayRounds>(`${base}/api/hashes/rounds?limit=100`);
   const heights: BlockSharesAnswer['heights'] = [];
+  const assigned = assignRounds(chain, rounds);
   for (const b of chain.blocks) {
-    const round = rounds.rounds.find((x) => chain.blocks.some((c) => c.height === b.height - 1 && prevMatches(x.prev, c.hash)));
+    const round = assigned.get(b.height);
     if (round) heights.push({ height: b.height, count: round.count, hash: b.hash });
   }
   const tip = chain.blocks[0];
-  const hashing = tip ? rounds.rounds.find((x) => prevMatches(x.prev, tip.hash)) : undefined;
+  const hashing = tip ? rounds.rounds.find((x) => x.prev === rounds.current) : undefined;
   if (hashing || rounds.current) heights.unshift({ height: chain.tipHeight + 1, count: hashing?.count ?? 0 });
   const sel = roundFor(height, chain, rounds);
   const base0: BlockSharesAnswer = { height, state: sel.state, block: sel.block, total: 0, verified: 0, work: 0, first: null, last: null, shares: [], heights };
