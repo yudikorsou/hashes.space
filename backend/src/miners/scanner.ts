@@ -174,7 +174,7 @@ export async function identifyXmrig(ip: string, port: number): Promise<FoundMine
   }
 }
 
-function portOpen(host: string, port: number, timeoutMs: number): Promise<boolean> {
+export function portOpen(host: string, port: number, timeoutMs: number): Promise<boolean> {
   return new Promise((resolve) => {
     const sock = net.createConnection({ host, port });
     const done = (ok: boolean) => {
@@ -187,7 +187,7 @@ function portOpen(host: string, port: number, timeoutMs: number): Promise<boolea
   });
 }
 
-async function pool<T>(items: T[], size: number, fn: (item: T) => Promise<void>): Promise<void> {
+export async function pool<T>(items: T[], size: number, fn: (item: T) => Promise<void>): Promise<void> {
   let i = 0;
   await Promise.all(Array.from({ length: Math.min(size, items.length) }, async () => {
     while (i < items.length) await fn(items[i++]);

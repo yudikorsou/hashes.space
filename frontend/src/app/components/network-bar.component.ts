@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, ViewChild, computed, inject, signal } from '@angular/core';
 import { FleetSocketService } from '../services/fleet-socket.service';
-import { FleetApiService } from '../services/fleet-api.service';
+import { FleetApiService, HomeServer } from '../services/fleet-api.service';
 import { HashAlgo, NetworkId, NetworkInfo, OwnNodeConfig } from '../models';
 
 type NodeOs = 'umbrel' | 'startos' | 'other';
@@ -119,6 +119,21 @@ interface OwnForm {
 
         <fieldset>
           <legend>Where does your node run?</legend>
+          <div class="found" role="status">
+            @if (searching()) {
+              <p class="hint">Looking for UmbrelOS and StartOS servers in your local network…</p>
+            } @else if (servers().length) {
+              @for (h of servers(); track h.ip) {
+                <div class="srv">
+                  <span><b>{{ h.name }}</b> · {{ h.hostname ?? h.ip }}@if (h.hostname) { ({{ h.ip }}) }
+                    <small>{{ serverApps(h) }}</small></span>
+                  <button type="button" class="btn" (click)="useServer(h)">Use this server</button>
+                </div>
+              }
+            } @else if (searched()) {
+              <p class="hint">No UmbrelOS or StartOS server answered in your local network. Type its address below, or <button type="button" class="link" (click)="search(true)">search again</button>.</p>
+            }
+          </div>
           <div class="grid">
             <label>Node computer
               <select [value]="form().os" (change)="chooseOs($any($event.target).value)">
@@ -318,6 +333,10 @@ interface OwnForm {
       input:focus { outline: none; border-color: var(--link); box-shadow: 0 0 0 3px color-mix(in srgb, var(--link) 22%, transparent); }
       .result { margin: 0; font-size: 13px; color: var(--bad); }
       .result.ok { color: var(--good); }
+      .found { display: grid; gap: 8px; margin-bottom: 10px; }
+      .srv { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 6px; }
+      .srv small { display: block; color: var(--muted); }
+      .link { background: none; border: 0; padding: 0; color: var(--link); cursor: pointer; font: inherit; text-decoration: underline; }
       .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
       .spacer { flex: 1; }
       .btn { font: 600 13px/1 var(--sans); padding: 10px 14px; border-radius: 6px; cursor: pointer; border: 1px solid var(--line-strong); color: var(--text); background: transparent; }
@@ -409,6 +428,37 @@ export class NetworkBarComponent {
   readonly result = signal<{ ok: boolean; text: string } | null>(null);
 
   readonly osOptions = (Object.keys(NODE_OS) as NodeOs[]).map((id) => ({ id, label: NODE_OS[id].label }));
+  readonly servers = signal<HomeServer[]>([]);
+  readonly searching = signal(false);
+  readonly searched = signal(false);
+
+  /** look for UmbrelOS / StartOS servers in the local network; a single one found is picked straight away */
+  async search(refresh: boolean): Promise<void> {
+    this.searching.set(true);
+    try {
+      const found = await this.api.findHomeServers(refresh);
+      this.servers.set(found);
+      if (found.length === 1 && !this.hasOwn()) this.useServer(found[0]);
+    } catch {
+      this.servers.set([]);
+    } finally {
+      this.searching.set(false);
+      this.searched.set(true);
+    }
+  }
+
+  serverApps(h: HomeServer): string {
+    const apps = [...h.nodes.map((n) => n.label), ...(h.electrum ? ['Electrum server (Electrs)'] : [])];
+    return apps.length ? apps.join(' · ') : 'no node app answered yet';
+  }
+
+  /** use a found server: its address, and the first node app it runs unless the chain you picked is there too */
+  useServer(h: HomeServer): void {
+    const algo = h.nodes.some((n) => n.algo === this.form().algo) ? this.form().algo : (h.nodes[0]?.algo ?? this.form().algo);
+    this.patch({ os: h.os, server: h.hostname ?? h.ip, algo });
+    this.fillFromOs();
+  }
+
   readonly osHint = computed(() => NODE_OS[this.form().os].hint);
 
   chooseOs(os: NodeOs): void {
@@ -440,6 +490,7 @@ export class NetworkBarComponent {
 
   async open(): Promise<void> {
     this.dlg.nativeElement.showModal();
+    void this.search(false);
     try {
       const cfg = await this.api.getOwnNode();
       if (cfg) {

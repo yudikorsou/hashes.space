@@ -10,6 +10,7 @@ import { MINER_ACTIONS, SETTINGS_GROUPS } from './settings-schema';
 import { allAlgos } from './networks';
 import { MinerAction, SettingsGroupId } from './types';
 import { ScanResult } from './miners/scanner';
+import { findHomeServers } from './homeservers';
 import { AuthError } from './miners/auth';
 import { FleetNotReadyError } from './miners/registry';
 import { parseIpList } from './miners/ip-list';
@@ -29,6 +30,7 @@ export type ScanFor = (tenantId: string, refresh: boolean) => Promise<ScanResult
  *  GET  /api/v1/chain[?network=id]  chain state of a network (default: the first in networks.json)
  *  GET  /api/v1/networks           streams this account can show (networks.json + own node)
  *  GET  /api/v1/algorithms         every hash function a miner can be set to {algo, label}
+ *  GET  /api/v1/homeservers        UmbrelOS / StartOS home servers found in the local network, with the node apps they answer for
  *  GET  /api/v1/own-node           own node settings (password left out)
  *  PUT  /api/v1/own-node           connect own node / Electrum {algo, rpcUrl, rpcUser, rpcPassword, electrumHost, electrumPort, electrumTls}
  *  DELETE /api/v1/own-node         disconnect it
@@ -188,6 +190,9 @@ export function createRequestHandler(registry: MinerRegistry, hub: ChainHub, sta
           case 'GET /scan':
             if (!scan) return json(res, 403, { error: 'Scanning the local network is turned off on this server (ALLOW_SCAN=false).' });
             return json(res, 200, await scan(tenant.id, url.searchParams.get('refresh') === '1'));
+          case 'GET /homeservers':
+            if (!scan) return json(res, 403, { error: 'Scanning the local network is turned off on this server (ALLOW_SCAN=false).' });
+            return json(res, 200, await findHomeServers(url.searchParams.get('refresh') === '1'));
           case 'GET /networks':
             return json(res, 200, hub.networks(tenant.id));
           case 'GET /own-node':

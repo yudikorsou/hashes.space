@@ -13,6 +13,16 @@ export interface MinerConfigInput {
   apply: boolean;
 }
 
+/** A home server (UmbrelOS or StartOS) found in the local network */
+export interface HomeServer {
+  ip: string;
+  hostname?: string;
+  os: 'umbrel' | 'startos';
+  name: string;
+  nodes: { algo: HashAlgo; port: number; label: string }[];
+  electrum: boolean;
+}
+
 /** Find ASIC: one miner powered on in the local network */
 export interface FoundMiner {
   ip: string;
@@ -130,6 +140,11 @@ export class FleetApiService {
   /** locate | reboot | power-off | power-on | factory-reset | password */
   runAction(id: string, action: MinerAction, body: Record<string, unknown> = {}): Promise<{ miner: Miner; result: { ok: boolean; message: string } }> {
     return this.request('POST', `/api/v1/miners/${encodeURIComponent(id)}/actions/${action}`, body);
+  }
+
+  /** UmbrelOS and StartOS home servers in the local network, with the node apps that answer on them */
+  findHomeServers(refresh = false): Promise<HomeServer[]> {
+    return this.request('GET', `/api/v1/homeservers${refresh ? '?refresh=1' : ''}`);
   }
 
   /** own node settings (password left out), or null */
