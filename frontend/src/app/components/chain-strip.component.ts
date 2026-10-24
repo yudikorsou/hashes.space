@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, ViewEncapsulation, computed, inject, input, signal } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, ViewEncapsulation, computed, inject, input, signal, untracked } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { DecimalPipe } from '@angular/common';
 import { Subscription } from 'rxjs';
@@ -155,7 +155,7 @@ export class ChainStripComponent implements AfterViewInit, OnDestroy {
   private still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   readonly fanSvg: SafeHtml = this.san.bypassSecurityTrustHtml(FAN_SVG);
   /** the same html is not handed to the page twice: a new string would restart the animations */
-  private cache = new Map<string, { html: string; safe: SafeHtml }>();
+  private cache = new Map<string, { key: string; safe: SafeHtml }>();
 
   /** block page link of the stream shown; none for your own node */
   readonly explorer = computed(() => this.socket.network()?.explorerBlockUrl);
@@ -187,10 +187,10 @@ export class ChainStripComponent implements AfterViewInit, OnDestroy {
     return t && c?.blocks[0] && t.previousblockhash === c.blocks[0].hash ? t : null;
   });
 
-  readonly feeHtml = computed(() => this.safe('fee', this.feeCube()));
-  readonly packageHtml = computed(() => this.safe('pkg', this.packageCube()));
-  readonly assemblyHtml = computed(() => this.safe('asm', this.assemblyCube()));
-  readonly candidateHtml = computed(() => this.safe('cand', this.candidateCube()));
+  readonly feeHtml = computed(() => this.stable('fee', () => this.feeCube()));
+  readonly packageHtml = computed(() => this.stable('pkg', () => this.packageCube()));
+  readonly assemblyHtml = computed(() => this.stable('asm', () => this.assemblyCube()));
+  readonly candidateHtml = computed(() => this.stable('cand', () => this.candidateCube()));
 
   constructor() {
     // the session timer
@@ -215,15 +215,19 @@ export class ChainStripComponent implements AfterViewInit, OnDestroy {
       // the stage animations that run on the clock
       const loop = (now: number): void => {
         if (!document.hidden) {
-          this.assemblyFrame(now);
-          this.candidateFrame(now);
+          try {
+            this.assemblyFrame(now);
+            this.candidateFrame(now);
+          } catch {
+            /* a frame that fails must not stop the next one */
+          }
         }
         this.raf = requestAnimationFrame(loop);
       };
       this.raf = requestAnimationFrame(loop);
       // the nonce is the search itself, trying one value after the other; the header's time moves on with the clock
       const n = setInterval(() => this.nonceStep(), 90);
-      const c = setInterval(() => this.timeStep(), 1000);
+      const c = setInterval(() => this.patch(), 500);
       this.subs.add(() => {
         cancelAnimationFrame(this.raf);
         clearInterval(n);
@@ -236,12 +240,59 @@ export class ChainStripComponent implements AfterViewInit, OnDestroy {
     this.subs.unsubscribe();
   }
 
-  private safe(slot: string, html: string): SafeHtml {
+  /** a stage's markup is built once per network; data that changes goes into the nodes (patch), so a CSS animation is never restarted by new data */
+  private stable(slot: string, build: () => string): SafeHtml {
+    const key = (this.socket.network()?.id ?? '') + '|' + (this.socket.network()?.logo ?? '');
     const c = this.cache.get(slot);
-    if (c && c.html === html) return c.safe;
-    const safe = this.san.bypassSecurityTrustHtml(html);
-    this.cache.set(slot, { html, safe });
+    if (c && c.key === key) return c.safe;
+    const safe = this.san.bypassSecurityTrustHtml(untracked(build));
+    this.cache.set(slot, { key, safe });
     return safe;
+  }
+
+  private setText(k: string, v: string): void {
+    const e = this.el<HTMLElement>(`[data-k="${k}"]`);
+    if (e && e.textContent !== v) e.textContent = v;
+  }
+
+  /** writes the node's current data into the stages */
+  private patch(): void {
+    const b = this.b0();
+    const unit = this.unit();
+    const r = b.feeRange?.length ? b.feeRange : [b.medianFee, b.medianFee];
+    this.setText('fee-med', `~${fmt(b.medianFee)} ${unit}`);
+    this.setText('fee-range', `${fmt(r[r.length - 1])} → ${fmt(r[0])} ${unit}`);
+    this.setText('fee-n', `${fmt(b.nTx)} unconfirmed transactions`);
+    // block assembly: what the animation counts up to
+    const cube = this.el<HTMLElement>('.baasm')?.closest<HTMLElement>('.cube');
+    if (cube) {
+      const t = this.template();
+      const height = this.nextHeight();
+      const tk = this.socket.network()?.ticker ?? 'BTC';
+      const fees = b.totalFees;
+      const sub = subsidy(height);
+      const reward = t ? t.coinbasevalue / 1e8 : typeof fees === 'number' && fees > 0 ? sub + fees / 1e8 : sub;
+      const col = feeColor(b.medianFee * (this.chain()?.feeColorScale ?? 1));
+      const d = cube.dataset;
+      d['sub'] = String(sub);
+      d['reward'] = String(reward);
+      d['tk'] = tk;
+      d['ntx'] = String(b.nTx);
+      d['fill'] = String(Math.max(0, Math.min(100, Math.round(b.vsize / 1e4))));
+      cube.querySelectorAll<HTMLElement>('.ba-b').forEach((e, i) => {
+        if (i > 0) e.style.background = col;
+      });
+    }
+    // candidate block: the header the template gives
+    const v = this.candidateValues();
+    ['version', 'prev', 'merkle', 'time', 'bits'].forEach((k, i) => this.setText('cand-' + k, v[i]));
+    this.setText('cand-algo', this.socket.network()?.label ?? 'Hash');
+    const cand = this.el<HTMLElement>('#mining-block');
+    if (cand) {
+      const bg = this.projectedBg(b);
+      const face = cand.querySelector<HTMLElement>('.face.front');
+      if (face && face.style.background !== bg) face.style.background = bg;
+    }
   }
 
   private coin(): string {
@@ -263,9 +314,9 @@ export class ChainStripComponent implements AfterViewInit, OnDestroy {
     const lo = r[0];
     const bars = FP_ORDER.map((p, k) => `<i style="--h:${20 - k * 2.6}px;--o:${p - k}"></i>`).join('');
     return `<div class="cube bare"><div class="txt fp">
-        <span class="fee">~${fmt(b.medianFee)} ${unit}</span><span class="range">${fmt(hi)} → ${fmt(lo)} ${unit}</span>
+        <span class="fee" data-k="fee-med">~${fmt(b.medianFee)} ${unit}</span><span class="range" data-k="fee-range">${fmt(hi)} → ${fmt(lo)} ${unit}</span>
         <div class="sortbars" aria-hidden="true">${bars}</div>
-        <span class="txs">${fmt(b.nTx)} unconfirmed transactions</span></div></div>`;
+        <span class="txs" data-k="fee-n">${fmt(b.nTx)} unconfirmed transactions</span></div></div>`;
   }
 
   /** Create new block: a transaction is taken together with the ancestors it needs, a package is ranked by the fee rate of the whole, the best packages fill the block first */
@@ -330,17 +381,17 @@ export class ChainStripComponent implements AfterViewInit, OnDestroy {
     const v = this.candidateValues();
     const algo = this.socket.network()?.label ?? 'Hash';
     const rows: [string, string, string][] = [
-      ['Version', v[0], ''],
-      ['Prev', v[1], ''],
-      ['Merkle', v[2], ' id="cand-merkle"'],
-      ['Time', v[3], ' id="cand-time"'],
-      ['Bits', v[4], ''],
+      ['Version', esc(v[0]), ' data-k="cand-version"'],
+      ['Prev', esc(v[1]), ' data-k="cand-prev"'],
+      ['Merkle', esc(v[2]), ' data-k="cand-merkle"'],
+      ['Time', esc(v[3]), ' data-k="cand-time"'],
+      ['Bits', esc(v[4]), ' data-k="cand-bits"'],
       ['Nonce', '<span id="cand-nonce">00000000</span>', ''],
-      [esc(algo), '<span id="cand-hash">—</span>', ''],
+      [`<span data-k="cand-algo">${esc(algo)}</span>`, '<span id="cand-hash">—</span>', ''],
     ];
     const bg = this.projectedBg(b);
     return `<div class="cube" id="mining-block" title="The 80-byte header from Block assembly, being hashed: the nonce is tried one value after the other, and a block is found when the result falls under the target" style="--fill:${bg}"><div class="face front" style="background:${bg}">${this.coin()}<div class="txt hdr hdrasm candasm">
-        <b class="hb ready">ready · 80 B</b>${rows.map(([k, val, at]) => `<div class="hf"><i>${k}</i><b${at}>${esc(val).replace(/&lt;/g, '<').replace(/&gt;/g, '>')}</b></div>`).join('')}</div>
+        <b class="hb ready">ready · 80 B</b>${rows.map(([k, val, at]) => `<div class="hf"><i>${k}</i><b${at}>${val}</b></div>`).join('')}</div>
       </div><div class="face top"></div><div class="face side"></div></div>`;
   }
 
@@ -445,10 +496,6 @@ export class ChainStripComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  private timeStep(): void {
-    const t = this.el<HTMLElement>('#cand-time');
-    if (t && !this.template()) t.textContent = new Date().toISOString().slice(11, 19);
-  }
 
   /** 1.62 MB, or 86 kB for small (Monero) blocks */
   sizeLabel(bytes: number): string {
