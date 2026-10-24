@@ -54,7 +54,7 @@ import { STATUS_LABEL } from '../lib/status';
           @if (miner().status === 'not-hashing') {
             <a class="chip" [routerLink]="['/settings']">{{ label() }}</a>
           } @else {
-            <span class="chip">{{ label() }}</span>
+            <span class="chip" [class.live]="miner().status === 'hashing'">{{ label() }}</span>
           }
         </header>
         <p class="reason">{{ miner().statusReason }}
@@ -151,6 +151,10 @@ import { STATUS_LABEL } from '../lib/status';
         background: color-mix(in srgb, var(--state) 12%, transparent);
       }
       .chip::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--state); flex: none; }
+      .chip.live { background: transparent; box-shadow: inset 0 0 0 1px var(--state); }
+      .chip.live::before { animation: live-dot 1.4s ease-in-out infinite; }
+      @keyframes live-dot { 50% { opacity: 0.25; } }
+      @media (prefers-reduced-motion: reduce) { .chip.live::before { animation: none; } }
       a.chip { text-decoration: underline; text-underline-offset: 3px; }
       a.chip:focus-visible, footer a:focus-visible { outline: 2px solid var(--state); outline-offset: 3px; }
       .reason { margin: 0; color: var(--muted); font-size: 13.5px; }
@@ -178,7 +182,8 @@ export class MinerPanelComponent {
   /** the blockchain stream the page shows */
   readonly network = input<NetworkInfo | null>(null);
 
-  readonly label = computed(() => STATUS_LABEL[this.miner().status]);
+  /** a miner that is hashing and submitting shares: "Hashing now · live" with a blinking dot; the other modes keep their words */
+  readonly label = computed(() => (this.miner().status === 'hashing' ? 'Hashing now · live' : STATUS_LABEL[this.miner().status]));
   /** a miner that can't hash here (wrong blockchain network, offline, …) does no useful work: show 0 */
   readonly effectiveThs = computed(() => (this.miner().status === 'not-hashing' ? 0 : this.miner().hashrateThs));
   readonly hashrate = computed(() => formatHashrate(this.effectiveThs()));
