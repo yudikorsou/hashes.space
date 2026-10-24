@@ -123,8 +123,8 @@ net.createServer((miner) => {
         // a share that meets difficulty D has about 32 + log2(D) leading zero bits: a wrong layout would be nowhere near
         const need = 32 + Math.floor(Math.log2(Math.max(1, p.diff))) - 3;
         const bits = lz(Buffer.from(p.hash, 'hex'));
-        if (bits >= need) { verified++; queue.push({ ip, hash: p.hash }); if (verified === 1 || verified % 50 === 0) console.log(`real share hash ${p.hash.slice(0, 20)}… (${bits} zero bits, ${verified} checked and sent so far)`); }
-        else if (++rejectedChecks >= 5 && verified === 0) { disabled = true; console.log('the computed hashes do not meet the share difficulty, so no hashes are sent to the dashboard (this chain or pool mode is not supported)'); }
+        if (bits >= need) { verified++; queue.push({ ip, hash: p.hash }); if (verified === 1 || verified % 25 === 0) console.log(`real share hash ${p.hash.slice(0, 20)}… (${bits} zero bits; ${verified} shares checked and sent, ${rejectedChecks} failed the check)`); }
+        else if (++rejectedChecks >= 1 && console.log(`a share hash failed the check: ${p.hash.slice(0, 20)}… (${bits} zero bits, ${need} needed at difficulty ${p.diff}) `) === undefined && rejectedChecks >= 5 && verified === 0) { disabled = true; console.log('the computed hashes do not meet the share difficulty, so no hashes are sent to the dashboard (this chain or pool mode is not supported)'); }
       }
     }
   }
