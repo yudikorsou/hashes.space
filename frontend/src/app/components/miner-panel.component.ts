@@ -160,9 +160,10 @@ import { STATUS_LABEL } from '../lib/status';
       a.chip:focus-visible, footer a:focus-visible { outline: 2px solid var(--state); outline-offset: 3px; }
       .reason { margin: 0; color: var(--muted); font-size: 13.5px; }
       .locate { color: var(--warn); font-weight: 600; }
-      dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
-      /* no card around the miner: each figure sits in a box of its own */
-      dl > div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0; }
+      dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 18px 0; }
+      /* plain figures separated by thin dividers, no boxes */
+      dl > div { padding: 0 18px; border-left: 1px solid var(--line); min-width: 0; }
+      dl > div:first-child { border-left: 0; padding-left: 0; }
       dt { font: 500 10.5px/1 var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px; }
       dd { margin: 0; font: 500 15px/1.2 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
       dd small { color: var(--muted); font-size: 11.5px; }
