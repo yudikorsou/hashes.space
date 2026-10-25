@@ -46,6 +46,8 @@ export class ShareStreamComponent implements AfterViewInit, OnDestroy {
     window.removeEventListener('resize', this.onResize);
   }
 
+  private originTurn = 0;
+
   private launch(minerId: string, hash: string, difficulty: number, accepted: boolean): void {
     const fan = document.querySelector<HTMLElement>(`[data-fan="${CSS.escape(minerId)}"]`);
     const block = document.getElementById('mining-block');
@@ -56,7 +58,9 @@ export class ShareStreamComponent implements AfterViewInit, OnDestroy {
     this.typicalDiff.set(minerId, Math.min(typical, difficulty) * 0.98 + difficulty * 0.02);
     const lucky = difficulty >= typical * 16;
 
-    const f = fan.getBoundingClientRect();
+    // a miner picture with several fans (the Goldshell) marks them with [data-fan-origin]: the streams leave from one after the other
+    const origins = fan.querySelectorAll<HTMLElement>('[data-fan-origin]');
+    const f = (origins.length ? origins[this.originTurn++ % origins.length] : fan).getBoundingClientRect();
     const target = () => {
       const r = block.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height * 0.6 };

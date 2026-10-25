@@ -3,6 +3,7 @@ import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CpuInfo, GpuCard, Miner, NetworkInfo, cpuLine } from '../models';
 import { FanComponent } from './fan.component';
+import { GoldshellComponent } from './goldshell.component';
 import { CpuComponent } from './cpu.component';
 import { GpuComponent } from './gpu.component';
 import { formatAgo, formatDiff, formatHashrate } from '../lib/format';
@@ -16,7 +17,7 @@ import { STATUS_LABEL } from '../lib/status';
 @Component({
   selector: 'app-miner-panel',
   standalone: true,
-  imports: [FanComponent, CpuComponent, GpuComponent, DecimalPipe, RouterLink],
+  imports: [FanComponent, GoldshellComponent, CpuComponent, GpuComponent, DecimalPipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article [class]="'panel ' + miner().status">
@@ -27,6 +28,9 @@ import { STATUS_LABEL } from '../lib/status';
       } @else if (miner().cpu) {
         <!-- CPU miner (XMRig): a chip with one square per thread, lit while it mines -->
         <app-cpu class="big-fan" [attr.data-fan]="miner().id" [status]="miner().status" [cpu]="miner().cpu" />
+      } @else if (isGoldshell()) {
+        <!-- Goldshell: its own picture, the share streams leave from its two fans -->
+        <app-goldshell class="big-fan gs" [attr.data-fan]="miner().id" [status]="miner().status" />
       } @else {
         <app-fan
           class="big-fan"
@@ -131,6 +135,7 @@ import { STATUS_LABEL } from '../lib/status';
       .panel.not-hashing { --state: var(--bad); }
       .panel.not-hashing dd { color: var(--muted); }
       .big-fan { --fan-size: 150px; }
+      .big-fan.gs { --gs-height: 210px; }
       .body { display: grid; gap: 14px; min-width: 0; }
       header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px 20px; }
       h2 { margin: 0 0 4px; font: 600 24px/1.1 var(--display); letter-spacing: 0.02em; }
@@ -170,6 +175,7 @@ import { STATUS_LABEL } from '../lib/status';
         .panel { grid-template-columns: 1fr; justify-items: center; padding: 18px; }
         .body { width: 100%; }
         .big-fan { --fan-size: 110px; }
+        .big-fan.gs { --gs-height: 170px; }
       }
     `,
   ],
@@ -182,6 +188,8 @@ export class MinerPanelComponent {
   readonly network = input<NetworkInfo | null>(null);
 
   /** a miner that is hashing and submitting shares: "Connected and hashing now · live" with a blinking dot; the other modes keep their words */
+  /** a Goldshell gets its own picture (a transparent animation of its fans) instead of the fan icon */
+  readonly isGoldshell = computed(() => /goldshell/i.test(`${this.miner().name} ${this.miner().model}`));
   readonly label = computed(() => (this.miner().status === 'hashing' ? 'Connected and hashing now · live' : STATUS_LABEL[this.miner().status]));
   /** a miner that can't hash here (wrong blockchain network, offline, …) does no useful work: show 0 */
   readonly effectiveThs = computed(() => (this.miner().status === 'not-hashing' ? 0 : this.miner().hashrateThs));
