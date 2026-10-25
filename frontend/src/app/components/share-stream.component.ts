@@ -2,7 +2,6 @@ import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, ViewChild, inj
 import { Subscription } from 'rxjs';
 import { FleetSocketService } from '../services/fleet-socket.service';
 import { ShareStreamRenderer } from '../lib/share-stream-renderer';
-import { shareBits } from '../lib/format';
 
 /**
  * Full-viewport overlay. For every share pushed over the WebSocket it launches
@@ -65,9 +64,9 @@ export class ShareStreamComponent implements AfterViewInit, OnDestroy {
       const r = block.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height * 0.6 };
     };
-    this.renderer.launch({ x: f.left + f.width / 2, y: f.top + f.height / 2 }, target, shareBits(hash, 256, 256), {
+    this.renderer.launch({ x: f.left + f.width / 2, y: f.top + f.height / 2 }, target, hash.toLowerCase(), {   // the whole hash, every character of it, as the miner's share made it
       whole: true,
-      spacing: 8,
+      spacing: 9,
       accepted,
       lucky,
       onArrive: () => block.dispatchEvent(new CustomEvent('share-arrived', { bubbles: true })),
