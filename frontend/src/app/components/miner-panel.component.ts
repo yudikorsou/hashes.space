@@ -78,9 +78,6 @@ import { STATUS_LABEL } from '../lib/status';
               <div><dt>Fan</dt><dd>{{ miner().fanRpm ? (miner().fanRpm | number) + ' rpm' : '–' }}</dd></div>
             }
           }
-          @if (miner().session; as ses) {
-            <div><dt>Your shares</dt><dd title="Accepted by your node since your miner started submitting. Kept when you change page or refresh; starts again when the miner goes offline, restarts or stops submitting.">{{ ses.shares | number }}</dd></div>
-          }
           <div><dt>Shares to your node</dt><dd>{{ miner().sharesAccepted | number }} <small>/ {{ miner().sharesRejected }} rej</small></dd></div>
           <div><dt>Last share</dt><dd>{{ lastShare() }}</dd></div>
           <div><dt>Best diff</dt><dd>{{ bestDiff() }}</dd></div>
