@@ -78,7 +78,7 @@ const BA_REJ = { t: 4000, pick: 300, check: 700 };
           <div class="stage" [innerHTML]="candidateHtml()"></div>
           <div class="below">
             <span class="datum-badge plain">Candidate block</span>
-            <span class="fleet-shares" title="Shares your node accepted from your miner since it started submitting. They stay when you change page or refresh, and start again when the miner goes offline, restarts or stops submitting.">your shares <b>{{ sessionShares() | number }}</b></span>
+            <span class="fleet-shares" [attr.title]="blockShares.available() ? 'Every share your miner has submitted and your node accepted on the block being hashed. It starts again at 0 when a block is found.' : 'Shares your node accepted from your miner since it started submitting. They stay when you change page or refresh, and start again when the miner goes offline, restarts or stops submitting.'">your shares <b>{{ candidateShares() | number }}</b></span>
           </div>
         </div>
       </div>
@@ -269,6 +269,8 @@ export class ChainStripComponent implements AfterViewInit, OnDestroy {
   readonly explorer = computed(() => this.socket.network()?.explorerBlockUrl);
   /** your node's accepted shares of the miner's current session (kept on the server, so they survive page changes and refreshes) */
   readonly sessionShares = computed(() => this.socket.miner()?.session?.shares ?? 0);
+  /** with bitsrelay: all accepted shares on the block being hashed (from its round), else the shares since the miner started submitting */
+  readonly candidateShares = computed(() => (this.blockShares.available() ? (this.blockShares.stats().get(this.nextHeight())?.count ?? 0) : this.sessionShares()));
   readonly hashing = computed(() => this.socket.miner()?.status === 'hashing');
   private readonly nowMs = signal(Date.now());
   /** how long the miner has been submitting shares: 12m 03s, 1h 02m 03s */

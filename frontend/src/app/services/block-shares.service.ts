@@ -69,12 +69,13 @@ export class BlockSharesService {
     return data as BlockShares;
   }
 
-  /** look for bitsrelay now and every 20 seconds: until it answers, blocks keep opening the explorer */
+  /** look for hashrelay now and every 4 seconds: until it answers, blocks keep opening the explorer */
   watch(): void {
     if (this.timer) return;
-    const probe = () => void this.load('current').catch(() => undefined);
+    // no share rows are asked for (after = beyond any id): only the counts per block, so a probe is small and can run every 4 seconds
+    const probe = () => void this.load('current', 9e15).catch(() => undefined);
     probe();
-    this.timer = setInterval(probe, 20_000);
+    this.timer = setInterval(probe, 4_000);
   }
 
   /** the shares of one block as a file (the page sends its access key, so this is a download of a blob, not a link) */
