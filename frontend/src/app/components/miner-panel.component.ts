@@ -63,6 +63,9 @@ import { STATUS_LABEL } from '../lib/status';
 
         <dl>
           <div><dt>Hashrate</dt><dd>{{ hashrate() }}</dd></div>
+          @if (miner().session) {
+            <div><dt>Submitting for</dt><dd>{{ sessionClock() }}</dd></div>
+          }
           @if (miner().gpu; as g) {
             <div><dt>Hottest card</dt><dd>{{ miner().temperatureC ? miner().temperatureC + ' °C' : '–' }}</dd></div>
             <div><dt>Power</dt><dd>{{ totalPower(g.cards) }}</dd></div>
@@ -77,7 +80,6 @@ import { STATUS_LABEL } from '../lib/status';
           }
           @if (miner().session; as ses) {
             <div><dt>Your shares</dt><dd title="Accepted by your node since your miner started submitting. Kept when you change page or refresh; starts again when the miner goes offline, restarts or stops submitting.">{{ ses.shares | number }}</dd></div>
-            <div><dt>Submitting for</dt><dd>{{ sessionClock() }}</dd></div>
           }
           <div><dt>Shares to your node</dt><dd>{{ miner().sharesAccepted | number }} <small>/ {{ miner().sharesRejected }} rej</small></dd></div>
           <div><dt>Last share</dt><dd>{{ lastShare() }}</dd></div>
