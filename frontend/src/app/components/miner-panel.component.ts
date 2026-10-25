@@ -126,10 +126,7 @@ import { STATUS_LABEL } from '../lib/status';
         grid-template-columns: auto minmax(0, 1fr);
         gap: 28px;
         align-items: center;
-        padding: 24px;
-        background: var(--surface);
-        border: 1px solid var(--line);
-        border-radius: 8px;
+        padding: 0;
       }
       .panel.not-submitting { --state: var(--orange); }
       .panel.not-hashing { --state: var(--bad); }
@@ -163,7 +160,9 @@ import { STATUS_LABEL } from '../lib/status';
       a.chip:focus-visible, footer a:focus-visible { outline: 2px solid var(--state); outline-offset: 3px; }
       .reason { margin: 0; color: var(--muted); font-size: 13.5px; }
       .locate { color: var(--warn); font-weight: 600; }
-      dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px 12px; }
+      dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+      /* no card around the miner: each figure sits in a box of its own */
+      dl > div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0; }
       dt { font: 500 10.5px/1 var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px; }
       dd { margin: 0; font: 500 15px/1.2 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
       dd small { color: var(--muted); font-size: 11.5px; }
@@ -172,7 +171,7 @@ import { STATUS_LABEL } from '../lib/status';
       footer a { color: var(--link); text-decoration: none; white-space: nowrap; font-family: var(--sans); font-size: 13px; }
       footer a:hover { text-decoration: underline; }
       @media (max-width: 640px) {
-        .panel { grid-template-columns: 1fr; justify-items: center; padding: 18px; }
+        .panel { grid-template-columns: 1fr; justify-items: center; padding: 0; }
         .body { width: 100%; }
         .big-fan { --fan-size: 110px; }
         .big-fan.gs { --gs-height: 170px; }
