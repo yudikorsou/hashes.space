@@ -147,7 +147,7 @@ export async function blockShares(base: string, chain: ChainState, height: numbe
       ...chain.blocks.slice(0, 6).map((b) => `block ${b.height} found ${t(b.timestamp)} UTC, hash ends ${b.hash.slice(-8)}`),
       ...rounds.rounds.slice(0, 6).map((x) => `shares ${x.count} from ${t(x.first / 1000)} to ${t(x.last / 1000)} UTC, job prev ends ${x.prev.slice(-8)}`),
     ];
-    return { ...base0, debug, note: sel.state === 'unknown' ? 'No shares of this block were relayed by bitsrelay.' : 'Waiting for the first job of this block.' };
+    return { ...base0, debug, note: sel.state === 'unknown' ? 'No shares of this block were relayed by hashrelay.' : 'Waiting for the first job of this block.' };
   }
   const r = await getJson<{ prev: string; total: number; verified: number; rejected?: number; stale?: number; work: number; difficulty?: BlockSharesAnswer['difficulty']; first: number | null; last: number | null; shares: BlockSharesAnswer['shares'] }>(
     `${base}/api/hashes/round?prev=${sel.prev}&after=${after}&limit=${limit}`,

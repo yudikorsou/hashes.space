@@ -223,7 +223,7 @@ export function createRequestHandler(registry: MinerRegistry, hub: ChainHub, sta
           case 'GET /block-shares':
           case 'GET /block-shares/export': {
             const base = relayBase?.(tenant.id);
-            if (!base) return json(res, 404, { error: 'No bitsrelay app found next to your node. Install bitsrelay on your Umbrel and point your miner at it.' });
+            if (!base) return json(res, 404, { error: 'No hashrelay app found next to your node. Install hashrelay on your Umbrel and point your miner at it.' });
             const key = hub.key(tenant.id, (url.searchParams.get('network') ?? 'own')) ?? hub.key(tenant.id, hub.defaultNetwork);
             const chain = key ? hub.state(key) : undefined;
             if (!chain) return json(res, 404, { error: 'unknown network' });
@@ -239,10 +239,10 @@ export function createRequestHandler(registry: MinerRegistry, hub: ChainHub, sta
             const rounds = (await (await fetch(`${base}/api/hashes/rounds?limit=100`, { signal: AbortSignal.timeout(4000) })).json()) as RelayRounds;
             const sel = roundFor(height, chain, rounds);
             if (sel.state === 'hashing') return json(res, 409, { error: 'The block being hashed can be downloaded once it is mined.' });
-            if (!sel.prev) return json(res, 404, { error: 'No shares of this block were relayed by bitsrelay.' });
+            if (!sel.prev) return json(res, 404, { error: 'No shares of this block were relayed by hashrelay.' });
             const label = `Block ${height.toLocaleString('en-US')}`;
             const r = await fetch(`${base}/api/hashes/round.${format}?prev=${sel.prev}&label=${encodeURIComponent(label)}`, { signal: AbortSignal.timeout(60000) });
-            if (!r.ok) return json(res, 502, { error: `bitsrelay answered ${r.status}` });
+            if (!r.ok) return json(res, 502, { error: `hashrelay answered ${r.status}` });
             res.writeHead(200, {
               'Content-Type': r.headers.get('content-type') ?? 'application/octet-stream',
               'Content-Disposition': r.headers.get('content-disposition') ?? `attachment; filename="block-${height}-shares.${format}"`,
