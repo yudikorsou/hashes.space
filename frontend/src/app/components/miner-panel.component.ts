@@ -168,7 +168,7 @@ import { STATUS_LABEL } from '../lib/status';
       dd small { color: var(--muted); font-size: 11.5px; }
       footer { display: flex; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); font: 400 12px/1.2 var(--mono); color: var(--muted); }
       footer span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      footer a { color: var(--link); text-decoration: none; white-space: nowrap; font-family: var(--sans); font-size: 13px; }
+      footer a { color: var(--text); text-decoration: none; white-space: nowrap; font-family: var(--sans); font-size: 13px; }
       footer a:hover { text-decoration: underline; }
       @media (max-width: 640px) {
         .panel { grid-template-columns: 1fr; justify-items: center; padding: 0; }

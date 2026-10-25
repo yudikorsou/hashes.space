@@ -344,7 +344,7 @@ interface OwnForm {
       .connect {
         margin-left: auto;
         font: 600 13px/1 var(--sans);
-        color: var(--link);
+        color: var(--text);
         background: none;
         border: 1px dashed var(--line-strong);
         border-radius: 6px;
