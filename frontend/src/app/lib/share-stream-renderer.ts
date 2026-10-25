@@ -59,8 +59,8 @@ export interface StreamTheme {
 }
 
 const DEFAULT_THEME: StreamTheme = {
-  color: '60, 226, 107',
-  head: '#dcffe6',
+  color: '92, 142, 162', // the blue of the block the bits fly into (--share-blue)
+  head: '#e4f2f7',
   luckyHead: '#ffb347',
   reject: '255, 92, 92',
   font: '600 12px "IBM Plex Mono", ui-monospace, monospace',

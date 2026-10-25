@@ -72,7 +72,7 @@ app-chain-strip {
   .txt .size { white-space: nowrap; }
   .txt .size small { font-size: .62em; font-weight: 500; opacity: .85; }   /* "1,204 Shares": the count big, the word small, always on one line */
   .txt .txs, .txt .time { font-size: calc(11.5px * var(--k, 1)); }
-  .fleet-shares { font: 500 12px/1 var(--mono); color: var(--matrix); }
+  .fleet-shares { font: 500 12px/1 var(--mono); color: var(--share-blue); }
   .fleet-shares b { font-weight: 700; }
   .cube.hit { animation: hit .45s ease-out; }
   @keyframes hit { 0% { box-shadow: 0 0 0 0 rgba(60,226,107,.7); } 100% { box-shadow: 0 0 0 12px rgba(60,226,107,0); } }
