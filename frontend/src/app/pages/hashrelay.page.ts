@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { BlockShares, BlockSharesService } from '../services/block-shares.service';
 import { FleetSocketService } from '../services/fleet-socket.service';
@@ -12,7 +12,7 @@ import { FleetSocketService } from '../services/fleet-socket.service';
 @Component({
   selector: 'app-hashrelay-page',
   standalone: true,
-  imports: [RouterLink, DecimalPipe, DatePipe],
+  imports: [RouterLink, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main>
@@ -30,7 +30,8 @@ import { FleetSocketService } from '../services/fleet-socket.service';
             Install the hashrelay app from the community store on the Umbrel your node runs on, and point your miner's pool at its port (23340). This page then fills itself as shares arrive. {{ error() }}
           </p>
         </section>
-      } @else if (data(); as d) {
+      } @else {
+        @if (data(); as d) {
         <section class="stats">
           <div><b>{{ blocks().length | number }}</b><span>blocks with shares</span></div>
           <div><b>{{ totalShares() | number }}</b><span>accepted shares</span></div>
@@ -64,8 +65,9 @@ import { FleetSocketService } from '../services/fleet-socket.service';
             </tbody>
           </table>
         </div>
-      } @else {
-        <p class="muted">Loading…</p>
+        } @else {
+          <p class="muted">Loading…</p>
+        }
       }
     </main>
   `,
