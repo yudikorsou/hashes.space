@@ -69,6 +69,8 @@ app-chain-strip {
   .txt .fee { font-weight: 600; font-size: calc(13px * var(--k, 1)); }
   .txt .range { color: rgba(255,255,255,.8); font-size: calc(11px * var(--k, 1)); }
   .txt .size { font-weight: 700; font-size: calc(18px * var(--k, 1)); }
+  .txt .size { white-space: nowrap; }
+  .txt .size small { font-size: .62em; font-weight: 500; opacity: .85; }   /* "1,204 Shares": the count big, the word small, always on one line */
   .txt .txs, .txt .time { font-size: calc(11.5px * var(--k, 1)); }
   .fleet-shares { font: 500 12px/1 var(--mono); color: var(--matrix); }
   .fleet-shares b { font-weight: 700; }

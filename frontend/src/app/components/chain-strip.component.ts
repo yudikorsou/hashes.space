@@ -115,7 +115,7 @@ const BA_REJ = { t: 4000, pick: 300, check: 700 };
                       <!-- with bitsrelay: the work and the shares of your miner on this block -->
                       <span class="fee">{{ (blockShares.stats().get(b.height)?.work ?? 0) | number: '1.0-0' }}</span>
                       <span class="range">total difficulty</span>
-                      <span class="size">{{ (blockShares.stats().get(b.height)?.count ?? 0) | number }} {{ blockShares.stats().get(b.height)?.count === 1 ? 'Share' : 'Shares' }}</span>
+                      <span class="size">{{ (blockShares.stats().get(b.height)?.count ?? 0) | number }} <small>{{ blockShares.stats().get(b.height)?.count === 1 ? 'Share' : 'Shares' }}</small></span>
                     } @else {
                       <span class="fee">~{{ b.medianFee | number: '1.0-0' }} {{ unit() }}</span>
                       <span class="range">{{ b.feeRange[0] | number: '1.0-0' }} - {{ b.feeRange[b.feeRange.length - 1] | number: '1.0-0' }} {{ unit() }}</span>
