@@ -75,13 +75,13 @@ app-chain-strip {
   .fleet-shares { font: 500 12px/1 var(--mono); color: var(--share-blue); }
   .fleet-shares b { font-weight: 700; }
   .cube.hit { animation: hit .45s ease-out; }
-  @keyframes hit { 0% { box-shadow: 0 0 0 0 rgba(60,226,107,.7); } 100% { box-shadow: 0 0 0 12px rgba(60,226,107,0); } }
+  @keyframes hit { 0% { box-shadow: 0 0 0 0 rgba(92,142,162,.8); } 100% { box-shadow: 0 0 0 12px rgba(92,142,162,0); } }   /* a share lands: the block flashes in its own blue */
   .enter { animation: enter .9s cubic-bezier(.2,.8,.2,1); }
   @keyframes enter { from { transform: translateX(-150px); opacity: 0; } to { transform: none; opacity: 1; } }
   /* a block is mined: the bits that were hashed for it fly in and settle into the block */
   .bits { position: absolute; inset: 0; overflow: visible; pointer-events: none; z-index: 3; }
-  .bits span { position: absolute; left: 50%; top: 50%; font: 700 11px/1 var(--mono); color: #d8ffe6;
-    text-shadow: 0 0 8px rgba(60,226,107,.95), 0 0 2px rgba(60,226,107,1), 0 1px 2px rgba(0,0,0,.75); opacity: 0;
+  .bits span { position: absolute; left: 50%; top: 50%; font: 700 11px/1 var(--mono); color: #e4f2f7;
+    text-shadow: 0 0 8px rgba(92,142,162,.95), 0 0 2px rgba(92,142,162,1), 0 1px 2px rgba(0,0,0,.75); opacity: 0;
     animation: bit-settle .95s cubic-bezier(.45,.05,.6,1) both; }
   @keyframes bit-settle {
     0% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.15); opacity: 0; }
