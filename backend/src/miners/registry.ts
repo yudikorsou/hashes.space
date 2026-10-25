@@ -515,7 +515,7 @@ export class MinerRegistry extends EventEmitter {
     if (recent.length >= 10 && rejected > recent.length / 2) {
       return { status: 'not-submitting', statusReason: `Your node rejects most of its shares (${rejected} of the last ${recent.length}). Check the worker name and the pool password.` };
     }
-    if (recentShare) return { status: 'hashing', statusReason: `Hashing ${ALGO_LABEL[algo]} for ${chainName(algo)}, and your node accepts its shares.` };
+    if (recentShare) return { status: 'hashing', statusReason: 'Every share your miner submits on a block has its own hash. See the actual hash of your miners flying into the candidate block.' };
     const since = m.lastShareAt ? `for ${Math.round((now - m.lastShareAt) / 60_000)} min` : 'yet';
     return { status: 'not-submitting', statusReason: `No share has reached your node ${since}. Check the pool address, port and worker name.` };
   }
