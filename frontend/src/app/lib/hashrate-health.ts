@@ -25,6 +25,10 @@ const pct = (v: number) => Math.round(v * 100);
 /** "about 40 min" / "about 2 h" */
 const duration = (min: number) => (min < 90 ? `about ${Math.max(1, Math.round(min))} min` : `about ${+(min / 60).toFixed(1)} h`);
 
+/** minutes a miner must have hashed without any share, and minutes of shares after the 5-minute ramp-up, before "Not reaching your node" can show */
+const WARM_NONE_MIN = 15;
+const WARM_WINDOW_MIN = 10;
+
 export function hashrateHealth(points: Point[], nominalThs: number, nowThs: number, rangeLabel: string, notHashingReason?: string): HashrateHealth {
   // the newest bucket may simply not have a reading yet: don't count it as a gap
   const pts = points.length && points[points.length - 1][1] === null ? points.slice(0, -1) : points;
@@ -47,15 +51,35 @@ export function hashrateHealth(points: Point[], nominalThs: number, nowThs: numb
 
   if (notHashingReason) return { level: 'bad', label: 'Not hashing', detail: notHashingReason, ...base, submittedNow: 0 };
   if (!nowThs) return { level: 'bad', label: 'Not hashing', detail: 'The miner reports 0 hashrate right now.', ...base };
-  if (submittedAvg < avg * 0.5)
-    return { level: 'warn', label: 'Not reaching your node', detail: submittedAvg ? `Only ${pct(submittedAvg / avg)} % of its hashrate reached your node in the last ${rangeLabel}. Check the pool.` : `The miner hashes, but none of it reached your node in the last ${rangeLabel}. Check the pool.`, ...base };
+  // "not reaching your node" is judged only once the shares have had time to show: the submitted line is a 5-minute average that starts at 0,
+  // so a miner that has just connected (or just started submitting) is not flagged. Judged from 5 min after the first share, over at least 10 min;
+  // a miner that hashes for 15 min without a single share is flagged as well.
+  const firstSub = seen.findIndex((p) => p[2] !== null && p[2] > 0);
+  let judged = false;
+  let reachAvg = avg;
+  let reachSub = submittedAvg;
+  if (firstSub < 0) judged = seen.length * stepMin >= WARM_NONE_MIN;
+  else {
+    const win = seen.slice(firstSub + Math.ceil(5 / stepMin));
+    if (win.length * stepMin >= WARM_WINDOW_MIN) {
+      const r = win.map((p) => p[1]).filter((v): v is number => v !== null);
+      const sv = win.map((p) => p[2]).filter((v): v is number => v !== null);
+      if (r.length && sv.length) {
+        judged = true;
+        reachAvg = r.reduce((a, b) => a + b, 0) / r.length;
+        reachSub = sv.reduce((a, b) => a + b, 0) / sv.length;
+      }
+    }
+  }
+  if (judged && reachSub < reachAvg * 0.5)
+    return { level: 'warn', label: 'Not reaching your node', detail: reachSub ? `Only ${pct(reachSub / reachAvg)} % of its hashrate reached your node in the last ${rangeLabel}. Check the pool.` : `The miner hashes, but none of it reached your node in the last ${rangeLabel}. Check the pool.`, ...base };
   if (avg < rated * 0.8) return { level: 'bad', label: 'Low hashrate', detail: `Averaging ${pct(avg / rated)} % of its rated hashrate over the last ${rangeLabel}.`, ...base };
   if (gaps || drops) {
     const parts = [drops && `below 80 % of rated for ${duration(drops * stepMin)}`, gaps && `offline for ${duration(gaps * stepMin)}`].filter(Boolean);
     return { level: 'warn', label: 'Unstable', detail: `In the last ${rangeLabel}: ${parts.join(', ')}.`, ...base };
   }
   if (avg < rated * 0.95) return { level: 'warn', label: 'Below rated', detail: `Steady, at ${pct(avg / rated)} % of its rated hashrate.`, ...base };
-  return { level: 'good', label: 'Healthy', detail: `Steady at ${pct(avg / rated)} % of its rated hashrate, and ${pct(Math.min(1, submittedAvg / avg))} % of it reaches your node.`, ...base };
+  return { level: 'good', label: 'Healthy', detail: `Steady at ${pct(avg / rated)} % of its rated hashrate${judged ? `, and ${pct(Math.min(1, reachSub / reachAvg))} % of it reaches your node` : ''}.`, ...base };
 }
 
 export interface ChartGeometry {
