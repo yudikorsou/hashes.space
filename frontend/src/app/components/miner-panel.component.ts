@@ -127,7 +127,10 @@ import { STATUS_LABEL } from '../lib/status';
       :host { display: block; }
       /* the miner (smaller) on the left of the card, the text on the right */
       .visual { grid-column: 1; grid-row: 1; align-self: start; display: flex; align-items: center; justify-content: center; }
-      .body { grid-column: 2; grid-row: 1; }
+      /* the body's parts are laid out by the card itself: the name block beside the miner, everything else across the full width below it */
+      .body { display: contents; }
+      .body > header { grid-column: 2; grid-row: 1; }
+      .body > :not(header) { grid-column: 1 / -1; }
       .panel { position: relative; }
       .link { position: absolute; top: 72px; width: 0; height: 78px; pointer-events: none; }
       .link img { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 92px; height: auto; opacity: 0.9; filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.28)); }
@@ -141,7 +144,7 @@ import { STATUS_LABEL } from '../lib/status';
         --state: var(--good);
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
-        gap: 28px;
+        gap: 16px 28px;
         align-items: center;
         padding: 0;
       }
@@ -151,7 +154,6 @@ import { STATUS_LABEL } from '../lib/status';
       /* the lowest part of the miner is level with the bottom of the ethernet icon (150px from the top of the card) */
       .big-fan { --fan-size: 130px; }
       .big-fan.gs { --gs-height: 150px; }
-      .body { display: grid; gap: 14px; min-width: 0; }
       /* name, address and status badge sit on the right of the card, the ethernet icon hangs on the left of them */
       header { display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 12px; min-height: 150px; }
       h2 { margin: 0 0 4px; font: 600 24px/1.1 var(--display); letter-spacing: 0.02em; }
@@ -196,7 +198,7 @@ import { STATUS_LABEL } from '../lib/status';
       .health-btn:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 3px; }
       @media (max-width: 640px) {
         .panel { grid-template-columns: 1fr; justify-items: center; padding: 0; }
-        .visual, .body { grid-column: 1; grid-row: auto; }
+        .visual, .body > * { grid-column: 1 !important; grid-row: auto !important; }
         .link { display: none; }
         .body { width: 100%; }
         .big-fan { --fan-size: 110px; }
