@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FleetSocketService } from '../services/fleet-socket.service';
-import { FleetApiService, FleetCheck, FleetView, ScanResult } from '../services/fleet-api.service';
+import { FleetApiService, FleetCheck, FleetView, HomeServer, ScanResult } from '../services/fleet-api.service';
 import { MAX_FLEET_ADD, parseIpList } from '../lib/ip-list';
 import { STATUS_SHORT } from '../lib/status';
 import { formatHashrate } from '../lib/format';
 import { FanComponent } from '../components/fan.component';
 import { CpuComponent } from '../components/cpu.component';
 import { GpuComponent } from '../components/gpu.component';
-import { CpuInfo, GpuInfo, MinerStatus, cpuLine, gpuLine, minerKind } from '../models';
+import { CpuInfo, GpuInfo, MinerStatus, NetworkId, OwnNodeConfig, cpuLine, gpuLine, minerKind } from '../models';
 
 /**
  * Find ASIC: the first stop before connecting. Lists every miner that is
@@ -142,6 +142,59 @@ import { CpuInfo, GpuInfo, MinerStatus, cpuLine, gpuLine, minerKind } from '../m
           </div>
         }
       </section>
+
+      @if (!gpu && !cpu) {
+        <!-- the same search as Connect node on the Audit page: UmbrelOS / StartOS servers in the local network, with the node apps they answer for -->
+        <section class="s-card nodes" aria-labelledby="nodes-title">
+          <div class="s-card-head">
+            <div>
+              <h2 id="nodes-title">Node in your network</h2>
+              <p>Looks for a UmbrelOS or StartOS server in your local network and the node apps on it (Bitcoin, Bitcoin Knots, Dogecoin, Litecoin, Ravencoin, Ethereum Classic) and an Electrum server. Connect one with its RPC password: the Audit page then shows your own chain, and the block your miners work on.</p>
+            </div>
+            <button type="button" class="btn" [disabled]="srvSearching()" (click)="searchNodes(true)">{{ srvSearching() ? 'Scanning…' : 'Scan again' }}</button>
+          </div>
+          <div class="meta" role="status">
+            @if (srvSearching()) {
+              Looking for UmbrelOS and StartOS servers in your local network…
+              <span class="scanbar" role="progressbar" aria-label="Scanning your local network for a node" aria-busy="true"><i></i></span>
+            } @else if (servers().length) {
+              {{ servers().length }} {{ servers().length === 1 ? 'server' : 'servers' }} found in your local network
+            } @else if (srvSearched()) {
+              No UmbrelOS or StartOS server answered in your local network. This hashes.space server must run on a computer in the same network, or connect a node by its address on the Audit page (Connect node).
+            }
+          </div>
+          @for (h of servers(); track h.ip) {
+            <div class="srv">
+              <div class="srv-head">
+                <b>{{ h.name }}</b> · {{ h.hostname ?? h.ip }}@if (h.hostname) { ({{ h.ip }}) }
+                <small>{{ serverApps(h) }}</small>
+              </div>
+              @for (n of h.nodes; track n.label) {
+                <div class="srv-node">
+                  <span>{{ n.label }}</span>
+                  <button type="button" class="btn primary" (click)="pickNode(h, n)">{{ nodeKey(h, n) === picked() ? 'Cancel' : 'Connect' }}</button>
+                </div>
+                @if (nodeKey(h, n) === picked()) {
+                  <form class="srv-form" (submit)="$event.preventDefault(); connectNode(h, n)">
+                    <label>RPC user
+                      <input type="text" autocomplete="off" spellcheck="false" [value]="rpcUser()" (input)="rpcUser.set($any($event.target).value)" />
+                    </label>
+                    <label>RPC password
+                      <input type="password" autocomplete="new-password" [value]="rpcPassword()" (input)="rpcPassword.set($any($event.target).value)" />
+                    </label>
+                    <button type="submit" class="btn primary" [disabled]="nodeBusy()">{{ nodeBusy() ? 'Connecting…' : 'Connect' }}</button>
+                    <small>{{ h.os === 'umbrel' ? 'On UmbrelOS: open the node app and its Connect tab for the RPC username and password.' : 'On StartOS: open the node service and look under Properties for the RPC username and password.' }}</small>
+                  </form>
+                }
+              }
+              @if (!h.nodes.length) { <p class="srv-none">No node app answered yet. Start the node app on this server first.</p> }
+            </div>
+          }
+          @if (nodeResult(); as r) {
+            <p class="srv-result" [class.err]="!r.ok" role="status">{{ r.text }} @if (r.ok) { <a routerLink="/">Open the Audit page</a> }</p>
+          }
+        </section>
+      }
 
       @if (gpu) {
         <p class="fleet-hint">GPU rigs can join a fleet too: set them up here, then add their IP addresses under <a routerLink="/asic" fragment="fleet-title">Generate fleet on Find ASIC</a>. Their mining software only reads: set a rig's pools in the software itself.</p>
@@ -277,6 +330,17 @@ import { CpuInfo, GpuInfo, MinerStatus, cpuLine, gpuLine, minerKind } from '../m
       @keyframes scanfill { to { width: 92%; } }
       @keyframes scanshine { to { background-position: -200% 0; } }
       @media (prefers-reduced-motion: reduce) { .scanbar i { animation: scanfill 14s linear forwards; } }
+      .nodes h2 { margin: 0 0 4px; font: 600 20px/1.2 var(--display); letter-spacing: 0.02em; }
+      .nodes .srv { display: grid; gap: 8px; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 8px; }
+      .nodes .srv small { display: block; color: var(--muted); }
+      .srv-node { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
+      .srv-form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; padding: 10px 12px; border-radius: 6px; background: color-mix(in srgb, var(--bg) 60%, transparent); }
+      .srv-form label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
+      .srv-form input { padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--text); font: inherit; min-width: 180px; }
+      .srv-form small { flex-basis: 100%; }
+      .srv-none, .srv-result { margin: 0; color: var(--muted); }
+      .srv-result a { color: var(--link); }
+      .srv-result.err { color: var(--bad); }
       .fleet-hint { margin: 0; color: var(--muted); font-size: 13.5px; }
       .fleet-hint a { color: var(--link); }
       .cores { color: var(--text); font-weight: 600; }
@@ -376,6 +440,71 @@ export class AsicPage implements OnInit, OnDestroy {
   /** the Generate fleet section is hidden for now */
   readonly showFleet = false;
 
+  // Node in your network: the same search as Connect node on the Audit page
+  readonly servers = signal<HomeServer[]>([]);
+  readonly srvSearching = signal(false);
+  readonly srvSearched = signal(false);
+  readonly picked = signal<string | null>(null);
+  readonly rpcUser = signal('');
+  readonly rpcPassword = signal('');
+  readonly nodeBusy = signal(false);
+  readonly nodeResult = signal<{ ok: boolean; text: string } | null>(null);
+
+  nodeKey(h: HomeServer, n: { port: number; label: string }): string {
+    return `${h.ip}:${n.port}:${n.label}`;
+  }
+
+  serverApps(h: HomeServer): string {
+    const apps = [...h.nodes.map((n) => n.label), ...(h.electrum ? ['Electrum server (Electrs)'] : [])];
+    return apps.length ? apps.join(' · ') : 'no node app answered yet';
+  }
+
+  async searchNodes(refresh: boolean): Promise<void> {
+    this.srvSearching.set(true);
+    try {
+      this.servers.set(await this.api.findHomeServers(refresh));
+    } catch {
+      this.servers.set([]);
+    } finally {
+      this.srvSearching.set(false);
+      this.srvSearched.set(true);
+    }
+  }
+
+  pickNode(h: HomeServer, n: { port: number; label: string }): void {
+    const key = this.nodeKey(h, n);
+    this.nodeResult.set(null);
+    this.rpcPassword.set('');
+    this.rpcUser.set(h.os === 'umbrel' ? 'umbrel' : '');
+    this.picked.set(this.picked() === key ? null : key);
+  }
+
+  async connectNode(h: HomeServer, n: { algo: HomeServer['nodes'][number]['algo']; port: number }): Promise<void> {
+    const host = h.hostname ?? h.ip;
+    this.nodeBusy.set(true);
+    this.nodeResult.set(null);
+    try {
+      const cfg: OwnNodeConfig = {
+        algo: n.algo,
+        rpcUrl: `http://${host}:${n.port}`,
+        rpcUser: this.rpcUser().trim() || undefined,
+        rpcPassword: this.rpcPassword() || undefined,
+        electrumHost: h.electrum ? host : undefined,
+        electrumPort: h.electrum ? 50001 : undefined,
+        electrumTls: false,
+      };
+      const r = await this.api.connectOwnNode(cfg);
+      this.rpcPassword.set('');
+      this.picked.set(null);
+      this.nodeResult.set({ ok: true, text: `Connected. ${r.message}` });
+      this.socket.setNetwork('own' as NetworkId);
+    } catch (e) {
+      this.nodeResult.set({ ok: false, text: (e as Error).message });
+    } finally {
+      this.nodeBusy.set(false);
+    }
+  }
+
   readonly socket = inject(FleetSocketService);
   /** Find CPUs (route data kind: 'cpu') lists the CPU rigs (XMRig); Find ASIC everything else */
   private readonly pageKind = inject(ActivatedRoute).snapshot.data['kind'] ?? 'asic';
@@ -456,6 +585,7 @@ export class AsicPage implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.scan(false);
+    if (!this.cpu && !this.gpu) void this.searchNodes(false);
     this.loadFleet();
     this.runCheck();
   }
