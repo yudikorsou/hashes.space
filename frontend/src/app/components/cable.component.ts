@@ -5,8 +5,8 @@ import { FleetSocketService } from '../services/fleet-socket.service';
 let nextId = 0;
 const SPEED = 45; // px per second
 const CHAR = 4.9; // width of one character of the 8px monospace text
-const DW = 64; // the hashrelay logo
-const DH = 64;
+const DW = 80; // the hashrelay logo (no box around it)
+const DH = 60;
 const LOGO_FOR_MS = 120_000; // hashrelay's logo shows while its lines keep coming
 
 interface Lane {
