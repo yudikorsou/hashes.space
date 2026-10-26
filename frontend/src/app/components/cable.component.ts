@@ -12,6 +12,8 @@ const TH = 38;
 const LOGO_GAP = 30;
 const LOGO_FOR_MS = 120_000; // hashrelay's logo shows while its lines keep coming
 const R = 28; // radius of the tube's elbow
+const COLLAR_W = 38; // the collar where the pipe plugs into the candidate block
+const COLLAR_H = 8;
 const BOX_PAD = 9; // the node box around the logos
 
 interface Lane {
@@ -25,6 +27,8 @@ interface Lane {
 
 /** the pipe: one continuous tube from the miner's port, under the router, round an elbow and up into the candidate block */
 interface Pipe {
+  /** the collar where the pipe meets the bottom of the candidate block */
+  collar: { x: number; y: number };
   /** the whole tube */
   d: string;
   /** the part for the miner's lines up to the router box, and the part from the router box on to the node box */
@@ -103,6 +107,8 @@ interface Packet {
           <!-- the pipe: a thin cyan edge on both sides of a dark glass tube -->
           <path [attr.d]="p.d" fill="none" stroke="#1bd8f4" stroke-opacity="0.6" stroke-width="27" />
           <path [attr.d]="p.d" fill="none" stroke="#0d0f19" stroke-opacity="0.6" stroke-width="24" />
+          <!-- the collar: the pipe plugs into the underside of the block -->
+          <rect [attr.x]="p.collar.x" [attr.y]="p.collar.y - 1" width="38" height="9" rx="3" fill="#10121c" stroke="#1bd8f4" stroke-opacity="0.75" stroke-width="1.5" />
         } @else {
           <g [attr.transform]="'translate(' + g.a.sx + ' ' + g.a.sy + ') rotate(' + g.a.ang + ')'">
             <rect x="0" y="-7" [attr.width]="g.a.len" height="14" fill="#0d0f19" fill-opacity="0.55" />
@@ -233,7 +239,8 @@ export class CableComponent implements OnDestroy {
         const aEnd = rl + 4;
         const bStart = rr - 4;
         pipe = {
-          d: `M ${px} ${py} H ${bx - R} A ${R} ${R} 0 0 0 ${bx} ${py - R} V ${bb}`,
+          collar: { x: bx - COLLAR_W / 2, y: bb },
+          d: `M ${px} ${py} H ${bx - R} A ${R} ${R} 0 0 0 ${bx} ${py - R} V ${bb + COLLAR_H}`,
           aD: `M ${px} ${py} H ${aEnd}`,
           bD: `M ${bStart} ${py} H ${bx - R} A ${R} ${R} 0 0 0 ${bx} ${py - R} V ${bot}`,
           lenA: aEnd - px,
