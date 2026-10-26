@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CpuInfo, GpuCard, Miner, NetworkInfo, cpuLine } from '../models';
@@ -21,6 +21,10 @@ import { STATUS_LABEL } from '../lib/status';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article [class]="'panel ' + miner().status">
+      <!-- the ethernet link: kept in line with the candidate block above (its x position is measured), so it hangs straight under it -->
+      <div class="link" aria-label="Ethernet" [hidden]="linkX() === null" [style.left.px]="linkX()">
+        <img src="/connection-ethernet.svg" alt="" draggable="false" /><span>Ethernet</span>
+      </div>
       <div class="visual">
       <!-- data-fan is the launch point for this miner's share streams -->
       @if (miner().gpu) {
@@ -124,6 +128,10 @@ import { STATUS_LABEL } from '../lib/status';
       /* the miner (smaller) on the left of the card, the text on the right */
       .visual { grid-column: 1; grid-row: 1; display: flex; align-items: center; justify-content: center; }
       .body { grid-column: 2; grid-row: 1; }
+      .panel { position: relative; }
+      .link { position: absolute; top: 0; width: 0; height: 100px; pointer-events: none; }
+      .link img { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 92px; height: auto; opacity: 0.9; filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.28)); }
+      .link span { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); font: 600 10.5px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
       .cards { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 12px; font-variant-numeric: tabular-nums; }
       .cards th { text-align: right; font-weight: 500; color: var(--muted, #9aa0a6); padding: 4px 6px; border-bottom: 1px solid var(--line); }
       .cards td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--line); }
@@ -187,6 +195,7 @@ import { STATUS_LABEL } from '../lib/status';
       @media (max-width: 640px) {
         .panel { grid-template-columns: 1fr; justify-items: center; padding: 0; }
         .visual, .body { grid-column: 1; grid-row: auto; }
+        .link { display: none; }
         .body { width: 100%; }
         .big-fan { --fan-size: 110px; }
         .big-fan.gs { --gs-height: 170px; }
@@ -202,7 +211,28 @@ export class MinerPanelComponent {
   readonly network = input<NetworkInfo | null>(null);
   /** is the Hashrate health section below the card open? */
   readonly healthOpen = input(false);
+  /** x of the candidate block's centre, relative to the card (null when there is no candidate block on this page) */
+  readonly linkX = signal<number | null>(null);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly toggleHealth = output<void>();
+
+  constructor() {
+    // the card is redrawn every second (now), and the strip can scroll or resize: re-measure then
+    effect(() => {
+      this.now();
+      queueMicrotask(() => this.placeLink());
+    });
+  }
+
+  private placeLink(): void {
+    const block = document.getElementById('mining-block');
+    const panel = this.host.nativeElement.querySelector('.panel') as HTMLElement | null;
+    if (!block || !panel) return this.linkX.set(null);
+    const b = block.getBoundingClientRect();
+    const p = panel.getBoundingClientRect();
+    const x = Math.round(b.left + b.width / 2 - p.left);
+    if (x !== this.linkX()) this.linkX.set(x);
+  }
 
   /** a miner that is hashing and submitting shares: "Connected and hashing now · live" with a blinking dot; the other modes keep their words */
   /** a Goldshell gets its own picture (a transparent animation of its fans) instead of the fan icon */

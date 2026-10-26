@@ -1,6 +1,6 @@
 <app-network-bar />
 @if (socket.network()) {
-  <app-chain-strip [chain]="socket.chain()" [connection]="!!socket.miner()" />
+  <app-chain-strip [chain]="socket.chain()" />
 } @else if (socket.connection() === 'live') {
   <section class="no-node" aria-labelledby="no-node-title">
     <h2 id="no-node-title">Connect your node to see its mempool</h2>
