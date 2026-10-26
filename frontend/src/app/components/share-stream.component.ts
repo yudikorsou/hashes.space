@@ -83,6 +83,7 @@ export class ShareStreamComponent implements AfterViewInit, OnDestroy {
     };
     this.renderer.launch({ x: f.left + f.width / 2, y: f.top + f.height / 2 }, target, hash.toLowerCase(), {   // the whole hash, every character of it, as the miner's share made it
       whole: true,
+      straight: logos.length > 0, // out of the DATUM Gateway logo the hash goes straight, inside its lane, into the block
       spacing: 9,
       accepted,
       lucky,

@@ -26,7 +26,9 @@ interface Geometry {
   a: Lane;
   /** router to hashrelay's pool, when hashrelay is relaying */
   b: Lane | null;
-  /** the hashrelay logo */
+  /** DATUM Gateway straight up into the candidate block: the lane the hashes fly in */
+  c: Lane | null;
+  /** the logos (hashrelay, +, DATUM Gateway) and their captions */
   datum: { x: number; y: number; cx: number; cy: number; labelY: number; tx: number; ty: number; plusX: number } | null;
 }
 
@@ -81,6 +83,14 @@ interface Packet {
             <rect x="0" y="-7" [attr.width]="b.len" height="14" fill="#0d0f19" fill-opacity="0.55" />
             <rect x="0" y="-8.2" [attr.width]="b.len" height="1.6" [attr.fill]="'url(#' + pid + '-lg)'" />
             <rect x="0" y="6.6" [attr.width]="b.len" height="1.6" [attr.fill]="'url(#' + pid + '-lg)'" />
+          </g>
+        }
+        @if (g.c; as c) {
+          <!-- the hashes fly straight from DATUM Gateway into the candidate block, between two stripes (the canvas draws them) -->
+          <g [attr.transform]="'translate(' + c.sx + ' ' + c.sy + ') rotate(' + c.ang + ')'">
+            <rect x="0" y="-7" [attr.width]="c.len" height="14" fill="#0d0f19" fill-opacity="0.45" />
+            <rect x="0" y="-8.2" [attr.width]="c.len" height="1.6" [attr.fill]="'url(#' + pid + '-lg)'" />
+            <rect x="0" y="6.6" [attr.width]="c.len" height="1.6" [attr.fill]="'url(#' + pid + '-lg)'" />
           </g>
         }
       }
@@ -180,6 +190,7 @@ export class CableComponent implements OnDestroy {
     // hashrelay's pool: up and to the right of the router, centred under the spinning fan; only while hashrelay relays
     let b: Lane | null = null;
     let datum: Geometry['datum'] = null;
+    let c: Lane | null = null;
     const fan = document.querySelector<HTMLElement>('.fan3d');
     if (fan && Date.now() - this.lastRaw < LOGO_FOR_MS) {
       const f = fan.getBoundingClientRect();
@@ -194,10 +205,28 @@ export class CableComponent implements OnDestroy {
       const free = left - sx > 40 && !this.hitsHeader(panel, P, { l: left - 6, r: cx + 110, t: cy - DH / 2 - 6, b: cy + DH / 2 + 44 });
       if (free) {
         b = this.lane(sx, sy, dx, cy);
+        // the lane up into the candidate block: the same straight line the hashes fly on (from the DATUM logo's middle to the block)
+        const blk = document.getElementById('mining-block');
+        if (blk) {
+          const r = blk.getBoundingClientRect();
+          const fx = left + DW + LOGO_GAP + TW / 2;
+          const toX = r.left - P.left + r.width / 2;
+          const toY = r.top - P.top + r.height * 0.6;
+          const vx = toX - fx;
+          const vy = toY - cy;
+          const L = Math.hypot(vx, vy);
+          const bottom = r.bottom - P.top;
+          if (L > 80 && vy < -40 && bottom < cy - 30) {
+            const ux = vx / L;
+            const uy = vy / L;
+            const end = (bottom - cy) / uy;
+            c = this.lane(fx + ux * 26, cy + uy * 26, fx + ux * end, cy + uy * end);
+          }
+        }
         datum = { x: left, y: cy - DH / 2, cx, cy, labelY: cy + DH / 2 + 15, tx: left + DW + LOGO_GAP, ty: cy - TH / 2, plusX: left + DW + LOGO_GAP / 2 };
       }
     }
-    this.set({ a, b, datum });
+    this.set({ a, b, c, datum });
   }
 
   /** the miner's name, address and status badge (top right of the card) stay uncovered */
@@ -216,7 +245,7 @@ export class CableComponent implements OnDestroy {
       return;
     }
     const same = (x: Lane | null, y: Lane | null) => (!x && !y) || (!!x && !!y && Math.abs(x.sx - y.sx) < 0.5 && Math.abs(x.sy - y.sy) < 0.5 && Math.abs(x.ex - y.ex) < 0.5 && Math.abs(x.ey - y.ey) < 0.5);
-    if (!same(cur.a, next.a) || !same(cur.b, next.b)) this.geo.set(next);
+    if (!same(cur.a, next.a) || !same(cur.b, next.b) || !same(cur.c, next.c)) this.geo.set(next);
   }
 
   /** send one real submit line along the lanes, and its answer back (one line at a time per direction: never over another) */

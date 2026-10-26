@@ -26,6 +26,8 @@ export interface LaunchOptions {
   whole?: boolean;
   /** px between glyphs for this stream (default: the theme's) */
   spacing?: number;
+  /** a straight line into the block (inside a lane), not a curve */
+  straight?: boolean;
 }
 
 interface Stream {
@@ -102,9 +104,11 @@ export class ShareStreamRenderer {
     const to = target();
     const dy = Math.max(120, from.y - to.y);
     const jitter = (n: number) => (Math.random() - 0.5) * n;
-    const p0 = { x: from.x + jitter(6), y: from.y };
-    const c1 = { x: from.x + jitter(80), y: from.y - dy * 0.55 };
-    const c2 = { x: to.x + jitter(120), y: to.y + dy * 0.45 };
+    const straight = !!opts.straight;
+    const p0 = { x: from.x + (straight ? 0 : jitter(6)), y: from.y };
+    // straight: both control points sit on the line, so the Bézier is a straight line
+    const c1 = straight ? { x: from.x + (to.x - from.x) / 3, y: from.y + (to.y - from.y) / 3 } : { x: from.x + jitter(80), y: from.y - dy * 0.55 };
+    const c2 = straight ? { x: from.x + ((to.x - from.x) * 2) / 3, y: from.y + ((to.y - from.y) * 2) / 3 } : { x: to.x + jitter(120), y: to.y + dy * 0.45 };
     const len = approxLength(p0, c1, c2, to);
     const chars = bits.split('');
     const lz = bits.indexOf('1');
