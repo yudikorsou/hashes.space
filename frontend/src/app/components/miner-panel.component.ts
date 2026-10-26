@@ -65,6 +65,10 @@ import { BlockSharesService } from '../services/block-shares.service';
 
       <div class="body">
         <header [style.margin-left.px]="sideShift()">
+          @if (!miner().gpu && !miner().cpu) {
+            <a class="relay-btn" routerLink="/hashrelay">Hashrelay</a>
+          }
+          <div class="info">
           <div class="id">
             <h2>{{ miner().name }}</h2>
             @if (miner().gpu; as g) {
@@ -77,13 +81,12 @@ import { BlockSharesService } from '../services/block-shares.service';
               }
             }
           </div>
-          @if (!miner().gpu && !miner().cpu) {
+            @if (!miner().gpu && !miner().cpu) {
             <dl class="side-stats">
               <div><dt>Average hashrate</dt><dd>{{ averageText() }}</dd></div>
               <div><dt>Shares in this block</dt><dd>{{ candidateShares() | number }}</dd></div>
             </dl>
-            <a class="relay-btn" routerLink="/hashrelay">Hashrelay</a>
-          }
+            }
           @if (!sideStatus()) {
             @if (miner().status === 'not-hashing') {
               <a class="chip" [routerLink]="['/settings']">{{ label() }}</a>
@@ -91,6 +94,7 @@ import { BlockSharesService } from '../services/block-shares.service';
               <span class="chip" [class.live]="miner().status === 'hashing'">{{ label() }}</span>
             }
           }
+          </div>
         </header>
         <!-- the sentence about the hashing state is left out for now; the other states still explain themselves -->
         @if (miner().status !== 'hashing') {
@@ -161,8 +165,9 @@ import { BlockSharesService } from '../services/block-shares.service';
       .big-fan { --fan-size: 130px; }
       .big-fan.gs { --gs-height: 150px; }
       /* name, address and status badge sit on the right of the card, the ethernet icon hangs on the left of them */
-      header { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; min-height: 150px; }
-      .body > header { justify-self: end; margin-right: 28px; }
+      header { display: flex; flex-direction: row; align-items: center; text-align: center; gap: 36px; }
+      .info { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+      .body > header { justify-self: end; align-self: start; margin-right: 28px; }
       .how { position: absolute; z-index: 3; display: grid; gap: 5px; }
       .how b { font: 600 9.5px/1 var(--sans); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text); }
       .how p { margin: 0; color: var(--muted); font-size: 10.5px; line-height: 1.3; }
@@ -173,7 +178,7 @@ import { BlockSharesService } from '../services/block-shares.service';
       .side-stats > div + div { margin-left: 28px; border-left: 1px solid var(--border, rgba(255, 255, 255, 0.12)); padding-left: 28px; }
       .side-stats dt { font: 500 10.5px/1 var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
       .side-stats dd { margin: 0; font: 500 22px/1.1 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-      .relay-btn { align-self: center; margin-top: 4px; padding: 8px 18px; border-radius: 999px; border: 1px solid rgba(27, 216, 244, 0.55); color: var(--text); font: 600 12px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; background: rgba(27, 216, 244, 0.08); }
+      .relay-btn { flex: none; padding: 8px 18px; border-radius: 999px; border: 1px solid rgba(27, 216, 244, 0.55); color: var(--text); font: 600 12px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; background: rgba(27, 216, 244, 0.08); }
       .relay-btn:hover { background: rgba(27, 216, 244, 0.18); border-color: #1bd8f4; }
       /* the status badge sits on top, the miner's name under it */
       header .chip { order: -1; }
