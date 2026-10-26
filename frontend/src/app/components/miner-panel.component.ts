@@ -72,9 +72,14 @@ import { STATUS_LABEL } from '../lib/status';
             <span class="chip" [class.live]="miner().status === 'hashing'">{{ label() }}</span>
           }
         </header>
-        <p class="reason">{{ miner().statusReason }}
-          @if ((miner().locateUntil ?? 0) > now()) { <span class="locate">· LED blinking</span> }
-        </p>
+        <!-- the sentence about the hashing state is left out for now; the other states still explain themselves -->
+        @if (miner().status !== 'hashing') {
+          <p class="reason">{{ miner().statusReason }}
+            @if ((miner().locateUntil ?? 0) > now()) { <span class="locate">· LED blinking</span> }
+          </p>
+        } @else if ((miner().locateUntil ?? 0) > now()) {
+          <p class="reason"><span class="locate">LED blinking</span></p>
+        }
 
         <dl>
           <div><dt>Hashrate</dt><dd>{{ hashrate() }}</dd></div>
