@@ -231,7 +231,15 @@ export class MinerPanelComponent {
     const b = block.getBoundingClientRect();
     const p = panel.getBoundingClientRect();
     const x = Math.round(b.left + b.width / 2 - p.left);
-    if (x !== this.linkX()) this.linkX.set(x);
+    // never on top of the name, the address or the status badge: hide it when the card is too narrow for it
+    const header = panel.querySelector('header');
+    let right = 0;
+    header?.querySelectorAll<HTMLElement>('.id > *, .chip, .live').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width) right = Math.max(right, r.right - p.left);
+    });
+    const next = x - 50 > right + 12 ? x : null;
+    if (next !== this.linkX()) this.linkX.set(next);
   }
 
   /** a miner that is hashing and submitting shares: "Connected and hashing now · live" with a blinking dot; the other modes keep their words */
