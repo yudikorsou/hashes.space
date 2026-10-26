@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CpuInfo, GpuCard, Miner, NetworkInfo, cpuLine } from '../models';
@@ -107,7 +107,10 @@ import { STATUS_LABEL } from '../lib/status';
 
         <footer>
           <span [title]="miner().poolUrl ?? ''">{{ poolHost() }}</span>
-          <a [routerLink]="['/settings']">Miner settings</a>
+          <span class="actions">
+            <button type="button" class="health-btn" [attr.aria-expanded]="healthOpen()" (click)="toggleHealth.emit()">{{ healthOpen() ? 'Hide hashrate health' : 'View hashrate health' }}</button>
+            <a [routerLink]="['/settings']">Miner settings</a>
+          </span>
         </footer>
       </div>
     </article>
@@ -171,6 +174,10 @@ import { STATUS_LABEL } from '../lib/status';
       footer span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       footer a { color: var(--text); text-decoration: none; white-space: nowrap; font-family: var(--sans); font-size: 13px; }
       footer a:hover { text-decoration: underline; }
+      footer .actions { display: inline-flex; align-items: center; gap: 18px; overflow: visible; white-space: nowrap; flex: none; }
+      .health-btn { font: 600 13px/1 var(--sans); color: var(--link); background: none; border: 0; padding: 0; cursor: pointer; }
+      .health-btn:hover { text-decoration: underline; }
+      .health-btn:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 3px; }
       @media (max-width: 640px) {
         .panel { grid-template-columns: 1fr; justify-items: center; padding: 0; }
         .body { width: 100%; }
@@ -186,6 +193,9 @@ export class MinerPanelComponent {
   readonly now = input(Date.now());
   /** the blockchain stream the page shows */
   readonly network = input<NetworkInfo | null>(null);
+  /** is the Hashrate health section below the card open? */
+  readonly healthOpen = input(false);
+  readonly toggleHealth = output<void>();
 
   /** a miner that is hashing and submitting shares: "Connected and hashing now · live" with a blinking dot; the other modes keep their words */
   /** a Goldshell gets its own picture (a transparent animation of its fans) instead of the fan icon */

@@ -20,14 +20,16 @@
         <a routerLink="/settings" fragment="sec-login">Set one under Miner settings → Login</a>
       </p>
     }
-    <app-miner-panel [miner]="m" [now]="now()" [network]="socket.network()" />
+    <app-miner-panel [miner]="m" [now]="now()" [network]="socket.network()" [healthOpen]="healthOpen()" (toggleHealth)="healthOpen.set(!healthOpen())" />
     <ul class="modes" aria-label="What the colours mean">
       <li class="hashing" [class.on]="m.status === 'hashing'"><b>Connected and hashing</b> Hashing for the right blockchain, and your node accepts its shares. They fly into the block being mined.</li>
       <li class="not-submitting" [class.on]="m.status === 'not-submitting'"><b>Hashing, not submitting shares</b> The miner works, but its shares don't reach your node. Check the pool.</li>
       <li class="not-hashing" [class.on]="m.status === 'not-hashing'"><b>Not hashing</b> The miner doesn't answer or has no pool set up. Open Miner settings.</li>
     </ul>
 
-    <app-hashrate-chart [miner]="m" />
+    @if (healthOpen()) {
+      <app-hashrate-chart [miner]="m" />
+    }
   } @else {
     <section class="empty">
       <app-fan [status]="'not-hashing'" />

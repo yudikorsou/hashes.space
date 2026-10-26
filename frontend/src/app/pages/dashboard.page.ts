@@ -21,6 +21,8 @@ import { MinerLoginComponent } from '../components/miner-login.component';
 export class DashboardPage implements OnDestroy {
   readonly socket = inject(FleetSocketService);
   readonly now = signal(Date.now());
+  /** Hashrate health stays closed until "View hashrate health" on the miner card is clicked */
+  readonly healthOpen = signal(false);
   private clock = setInterval(() => this.now.set(Date.now()), 1000);
 
   ngOnDestroy(): void {
