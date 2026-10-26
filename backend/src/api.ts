@@ -250,6 +250,14 @@ export function createRequestHandler(registry: MinerRegistry, hub: ChainHub, sta
             });
             return void res.end(Buffer.from(await r.arrayBuffer()));
           }
+          case 'GET /pool-audit': {
+            // what the pool (Lazarus) credited to your payout address, compared by hashrelay with its share log
+            const base = relayBase?.(tenant.id);
+            if (!base) return json(res, 404, { error: 'No hashrelay app found next to your node.' });
+            const r = await fetch(`${base}/api/hashes/poolaudit`, { signal: AbortSignal.timeout(8000) });
+            if (!r.ok) return json(res, 502, { error: `hashrelay answered ${r.status}` });
+            return json(res, 200, await r.json());
+          }
           case 'POST /share-hashes': {
             // real hashes of accepted shares, from a stratum relay: they replace the generated bits of the share animation
             // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -33,6 +33,35 @@ export interface BlockShares {
   debug?: string[];
 }
 
+/** the pool credit check: what the pool credited to your payout address against hashrelay's own log (see relay.py poolaudit_report) */
+export type AuditVerdict = 'ok' | 'missing' | 'extra' | 'collecting' | 'idle' | 'warming' | 'differs' | 'short' | 'dust';
+export interface PoolAuditPeriod {
+  label: string;
+  hours: number | null;
+  verdict: AuditVerdict;
+  from?: number;
+  to?: number;
+  relay?: { work: number; shares: number; rejected: number; stale: number; rejectedWork: number };
+  pool?: { work: number; shares: number; rejectedWork: number; rejected: number };
+  gap?: number;
+  gapPercent?: number;
+}
+export interface PoolAudit {
+  configured: boolean;
+  address: string | null;
+  url: string;
+  every: number;
+  snapshots: number;
+  lastSnapshot: number | null;
+  error: string | null;
+  verdict: AuditVerdict;
+  payoutVerdict: AuditVerdict;
+  periods: PoolAuditPeriod[];
+  window: { seconds: number; poolWork: number; relayWork: number; percent: number; expectedPercent: number; verdict: AuditVerdict; nextBlockSats: number } | null;
+  hashrate: { poolGhs: number; relayGhs: number; shares: number; verdict: AuditVerdict } | null;
+  payouts: { hash: string; height: number; t: number; paid: number; expected: number; minerTotal: number; windowPercent: number; outputs: number; verdict: AuditVerdict }[];
+}
+
 export type ShareFormat = 'xlsx' | 'pdf' | 'csv';
 
 /**
@@ -67,6 +96,13 @@ export class BlockSharesService {
     this.heights.set(new Set((data as BlockShares).heights.filter((h) => h.count > 0).map((h) => h.height)));
     this.stats.set(new Map((data as BlockShares).heights.map((h) => [h.height, { count: h.count, work: h.work ?? 0 }] as const)));
     return data as BlockShares;
+  }
+
+  async loadPoolAudit(): Promise<PoolAudit> {
+    const res = await fetch(this.url('pool-audit', {}), { headers: { 'x-api-key': this.socket.token() } });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error((data as { error?: string }).error ?? `Request failed (${res.status})`);
+    return data as PoolAudit;
   }
 
   /** look for hashrelay now and every 4 seconds: until it answers, blocks keep opening the explorer */
