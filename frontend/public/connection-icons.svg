@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 190 1640 770">
+  <!-- Router + Wi-Fi icons — monoline style matched to the fan logo (stroke 26, round caps/joins), white -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+
+    <!-- ===== Router (left) ===== -->
+    <!-- Antennas -->
+    <path d="M215 558 V300 A35 35 0 0 1 285 300 V558" transform="rotate(-12 250 540)"/>
+    <path d="M477 558 V260 A35 35 0 0 1 547 260 V558"/>
+    <path d="M739 558 V300 A35 35 0 0 1 809 300 V558" transform="rotate(12 774 540)"/>
+    <!-- Body -->
+    <rect x="92" y="540" width="840" height="200" rx="44"/>
+    <path d="M136 612 H888"/>
+    <!-- Status LEDs -->
+    <circle cx="196" cy="676" r="18" stroke-width="20"/>
+    <circle cx="264" cy="676" r="18" stroke-width="20"/>
+    <circle cx="332" cy="676" r="18" stroke-width="20"/>
+    <circle cx="400" cy="676" r="18" stroke-width="20"/>
+    <circle cx="468" cy="676" r="18" stroke-width="20"/>
+    <!-- Vent slots -->
+    <path d="M660 652 H860"/>
+    <path d="M660 700 H860"/>
+
+    <!-- ===== Wi-Fi (right) ===== -->
+    <circle cx="1400" cy="700" r="28"/>
+    <path d="M1308.1 608.1 A130 130 0 0 1 1491.9 608.1"/>
+    <path d="M1230.3 530.3 A240 240 0 0 1 1569.7 530.3"/>
+    <path d="M1152.5 452.5 A350 350 0 0 1 1647.5 452.5"/>
+  </g>
+
+  <!-- Labels -->
+  <g fill="#FFFFFF" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="500" font-size="118" letter-spacing="6" text-anchor="middle">
+    <text x="512" y="910">ethernet</text>
+    <text x="1400" y="910">wifi</text>
+  </g>
+</svg>

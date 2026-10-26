@@ -1,6 +1,6 @@
 <app-network-bar />
 @if (socket.network()) {
-  <app-chain-strip [chain]="socket.chain()" />
+  <app-chain-strip [chain]="socket.chain()" [connection]="!!socket.miner()" />
 } @else if (socket.connection() === 'live') {
   <section class="no-node" aria-labelledby="no-node-title">
     <h2 id="no-node-title">Connect your node to see its mempool</h2>
@@ -20,7 +20,6 @@
         <a routerLink="/settings" fragment="sec-login">Set one under Miner settings → Login</a>
       </p>
     }
-    <img class="connection" src="/connection-icons.svg" alt="Ethernet and Wi-Fi" width="270" draggable="false" />
     <app-miner-panel [miner]="m" [now]="now()" [network]="socket.network()" [healthOpen]="healthOpen()" (toggleHealth)="healthOpen.set(!healthOpen())" />
     <ul class="modes" aria-label="What the colours mean">
       <li class="hashing" [class.on]="m.status === 'hashing'"><b>Connected and hashing</b> Hashing for the right blockchain, and your node accepts its shares. They fly into the block being mined.</li>
