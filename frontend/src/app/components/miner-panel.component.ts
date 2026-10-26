@@ -129,7 +129,7 @@ import { STATUS_LABEL } from '../lib/status';
       .visual { grid-column: 1; grid-row: 1; align-self: start; display: flex; align-items: center; justify-content: center; }
       .body { grid-column: 2; grid-row: 1; }
       .panel { position: relative; }
-      .link { position: absolute; top: 26px; width: 0; height: 78px; pointer-events: none; }
+      .link { position: absolute; top: 72px; width: 0; height: 78px; pointer-events: none; }
       .link img { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 92px; height: auto; opacity: 0.9; filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.28)); }
       .link span { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); font: 600 10.5px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
       .cards { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -148,12 +148,12 @@ import { STATUS_LABEL } from '../lib/status';
       .panel.not-submitting { --state: var(--orange); }
       .panel.not-hashing { --state: var(--bad); }
       .panel.not-hashing dd { color: var(--muted); }
-      /* the lowest part of the miner is level with the bottom of the ethernet icon (104px from the top of the card) */
-      .big-fan { --fan-size: 104px; }
-      .big-fan.gs { --gs-height: 104px; }
+      /* the lowest part of the miner is level with the bottom of the ethernet icon (150px from the top of the card) */
+      .big-fan { --fan-size: 130px; }
+      .big-fan.gs { --gs-height: 150px; }
       .body { display: grid; gap: 14px; min-width: 0; }
       /* name, address and status badge sit on the right of the card, the ethernet icon hangs on the left of them */
-      header { display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 12px; }
+      header { display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 12px; min-height: 150px; }
       h2 { margin: 0 0 4px; font: 600 24px/1.1 var(--display); letter-spacing: 0.02em; }
       .id p { margin: 0; color: var(--muted); font-size: 13.5px; }
       .ip { font-family: var(--mono); color: var(--text); }
