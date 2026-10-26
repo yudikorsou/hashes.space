@@ -73,7 +73,7 @@ import { BlockSharesService } from '../services/block-shares.service';
               @if (miner().cpu; as c) {
                 <p><span class="ip">{{ miner().host }}</span> · <b class="cores">{{ coresLine(c) }}</b> · {{ c.brand }}</p>
               } @else {
-                <p><span class="ip">{{ miner().host }}</span> · {{ miner().model }}@if (miner().firmwareVersion && !miner().model.includes(miner().firmwareVersion!)) { · {{ miner().firmwareVersion }} }</p>
+                <p><span class="ip">{{ miner().host }}</span> · {{ miner().firmwareVersion || miner().model }}</p>
               }
             }
           </div>
@@ -82,6 +82,7 @@ import { BlockSharesService } from '../services/block-shares.service';
               <div><dt>Average hashrate</dt><dd>{{ averageText() }}</dd></div>
               <div><dt>Shares in this block</dt><dd>{{ candidateShares() | number }}</dd></div>
             </dl>
+            <a class="relay-btn" routerLink="/hashrelay">Hashrelay</a>
           }
           @if (!sideStatus()) {
             @if (miner().status === 'not-hashing') {
@@ -166,10 +167,13 @@ import { BlockSharesService } from '../services/block-shares.service';
       .how p { margin: 0; color: var(--muted); font-size: 10.5px; line-height: 1.3; }
       /* room above the pipe for the explanation */
       .panel.explained { padding-top: 48px; }
-      .side-stats { margin: 6px 0 0; display: flex; justify-content: flex-end; gap: 10px 32px; flex-wrap: wrap; }
-      .side-stats > div { text-align: right; }
-      .side-stats dt { font: 500 10.5px/1 var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
-      .side-stats dd { margin: 0; font: 500 22px/1.1 var(--mono); font-variant-numeric: tabular-nums; }
+      .side-stats { margin: 4px 0 0; display: grid; grid-auto-flow: column; grid-auto-columns: max-content; justify-content: end; align-items: stretch; }
+      .side-stats > div { display: grid; gap: 6px; justify-items: end; }
+      .side-stats > div + div { margin-left: 28px; border-left: 1px solid var(--border, rgba(255, 255, 255, 0.12)); padding-left: 28px; }
+      .side-stats dt { font: 500 10.5px/1 var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
+      .side-stats dd { margin: 0; font: 500 22px/1.1 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .relay-btn { align-self: flex-end; margin-top: 4px; padding: 8px 18px; border-radius: 999px; border: 1px solid rgba(27, 216, 244, 0.55); color: var(--text); font: 600 12px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; background: rgba(27, 216, 244, 0.08); }
+      .relay-btn:hover { background: rgba(27, 216, 244, 0.18); border-color: #1bd8f4; }
       /* the status badge sits on top, the miner's name under it */
       header .chip { order: -1; }
       h2 { margin: 0 0 4px; font: 600 24px/1.1 var(--display); letter-spacing: 0.02em; }
