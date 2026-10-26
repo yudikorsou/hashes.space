@@ -126,7 +126,7 @@ import { STATUS_LABEL } from '../lib/status';
     `
       :host { display: block; }
       /* the Goldshell box (or fan) with the ethernet and Wi-Fi icons beside it, in the same card */
-      .visual { display: flex; align-items: center; gap: 26px; }
+      .visual { display: flex; align-items: center; justify-content: center; gap: 26px; justify-self: center; }
       .links { display: grid; gap: 22px; justify-items: center; opacity: 0.9; pointer-events: none; }
       .links figure { margin: 0; display: grid; justify-items: center; gap: 8px; }
       .links img { display: block; height: auto; filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.28)); }
@@ -139,9 +139,9 @@ import { STATUS_LABEL } from '../lib/status';
       .panel {
         --state: var(--good);
         display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        gap: 28px;
-        align-items: center;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+        align-items: start;
         padding: 0;
       }
       .panel.not-submitting { --state: var(--orange); }
@@ -150,7 +150,7 @@ import { STATUS_LABEL } from '../lib/status';
       .big-fan { --fan-size: 150px; }
       .big-fan.gs { --gs-height: 210px; }
       .body { display: grid; gap: 14px; min-width: 0; }
-      header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px 20px; }
+      header { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
       h2 { margin: 0 0 4px; font: 600 24px/1.1 var(--display); letter-spacing: 0.02em; }
       .id p { margin: 0; color: var(--muted); font-size: 13.5px; }
       .ip { font-family: var(--mono); color: var(--text); }
@@ -192,8 +192,7 @@ import { STATUS_LABEL } from '../lib/status';
       .health-btn:hover { text-decoration: underline; }
       .health-btn:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 3px; }
       @media (max-width: 640px) {
-        .panel { grid-template-columns: 1fr; justify-items: center; padding: 0; }
-        .body { width: 100%; }
+        .panel { padding: 0; }
         .big-fan { --fan-size: 110px; }
         .big-fan.gs { --gs-height: 170px; }
       }
