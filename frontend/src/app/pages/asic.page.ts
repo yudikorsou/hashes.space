@@ -149,7 +149,7 @@ import { CpuInfo, GpuInfo, MinerStatus, NetworkId, OwnNodeConfig, cpuLine, gpuLi
           <div class="s-card-head">
             <div>
               <h2 id="nodes-title">Node in your network</h2>
-              <p>Looks for a UmbrelOS or StartOS server in your local network and the node apps on it (Bitcoin, Bitcoin Knots, Dogecoin, Litecoin, Ravencoin, Ethereum Classic) and an Electrum server. Connect one with its RPC password: the Audit page then shows your own chain, and the block your miners work on.</p>
+              <p>Look for a UmbrelOS or StartOS server in your local network and the nodes on it. Copy your RPC password from the 'connect' page of your node. View the blocks your miners are hashing on once you connected your local node.</p>
             </div>
             <button type="button" class="btn" [disabled]="srvSearching()" (click)="searchNodes(true)">{{ srvSearching() ? 'Scanning…' : 'Scan again' }}</button>
           </div>
