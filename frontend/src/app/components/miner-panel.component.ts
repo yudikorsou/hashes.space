@@ -66,7 +66,7 @@ import { BlockSharesService } from '../services/block-shares.service';
       <div class="body">
         <header [style.margin-left.px]="sideShift()">
           @if (!miner().gpu && !miner().cpu) {
-            <a class="relay-btn" routerLink="/hashrelay">Hashrelay</a>
+            <a class="relay-btn" routerLink="/hashrelay">Hashrelay <span aria-hidden="true">→</span></a>
           }
           <div class="info">
           <div class="id">
@@ -183,8 +183,9 @@ import { BlockSharesService } from '../services/block-shares.service';
       .side-stats > div + div { margin-left: 28px; border-left: 1px solid var(--border, rgba(255, 255, 255, 0.12)); padding-left: 28px; }
       .side-stats dt { font: 500 10.5px/1 var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
       .side-stats dd { margin: 0; font: 500 22px/1.1 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-      .relay-btn { flex: none; padding: 8px 18px; border-radius: 999px; border: 1px solid rgba(27, 216, 244, 0.55); color: var(--text); font: 600 12px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; background: rgba(27, 216, 244, 0.08); }
-      .relay-btn:hover { background: rgba(27, 216, 244, 0.18); border-color: #1bd8f4; }
+      .relay-btn { flex: none; display: inline-flex; align-items: center; gap: 12px; padding: 14px 26px; border-radius: 999px; border: 1.5px solid rgba(160, 166, 205, 0.35); color: var(--text); font: 600 16px/1 var(--sans); text-decoration: none; white-space: nowrap; background: transparent; transition: border-color 0.15s, background 0.15s; }
+      .relay-btn span { color: var(--muted); font-size: 18px; }
+      .relay-btn:hover { border-color: rgba(190, 196, 235, 0.65); background: rgba(160, 166, 205, 0.08); }
       /* the status badge sits on top, the miner's name under it */
       header .chip { order: -1; }
       h2 { margin: 0 0 4px; font: 600 24px/1.1 var(--display); letter-spacing: 0.02em; }
