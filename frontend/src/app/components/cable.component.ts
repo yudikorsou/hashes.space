@@ -5,18 +5,44 @@ import { FleetSocketService } from '../services/fleet-socket.service';
 let nextId = 0;
 const SPEED = 45; // px per second
 const CHAR = 4.9; // width of one character of the 8px monospace text
+const DW = 60; // the DATUM logo
+const DH = 69;
+const DATUM_FOR_MS = 120_000; // the DATUM Gateway shows while hashrelay's lines keep coming
+
+interface Lane {
+  sx: number;
+  sy: number;
+  ex: number;
+  ey: number;
+  len: number;
+  ang: number;
+}
 
 interface Geometry {
-  px: number;
-  py: number;
-  ex: number;
+  /** miner port to router: always straight and level */
+  a: Lane;
+  /** router to DATUM Gateway, when hashrelay is relaying */
+  b: Lane | null;
+  /** the DATUM logo */
+  datum: { x: number; y: number; cx: number; labelY: number } | null;
+}
+
+interface Packet {
+  els: SVGTextElement[];
+  tps: SVGTextPathElement[];
+  starts: number[];
+  start: number;
+  width: number;
+  total: number;
+  back: boolean;
 }
 
 /**
- * A straight lane (a thin stripe above and below) between the Goldshell's ethernet port and the ethernet router
- * logo, drawn over the miner card. Every share hashrelay saw carries the miner's real mining.submit JSON-RPC
- * line: it travels along the lane, from the miner into the router. Without hashrelay there is no line, so the lane stays empty
- * (nothing is made up). Drawn only for an ethernet-connected miner on a wide screen.
+ * Over the miner card: a straight lane (a thin stripe above and below) from the Goldshell's ethernet port into
+ * the ethernet router logo, and on to the DATUM Gateway logo. Each share hashrelay saw carries the miner's real
+ * mining.submit JSON-RPC line: it travels from the miner through the router into DATUM Gateway, and the pool's
+ * answer to it travels back the same way. Without hashrelay there are no lines, so the lanes stay empty (nothing
+ * is made up). Drawn only for an ethernet-connected miner on a wide screen.
  */
 @Component({
   selector: 'app-cable',
@@ -26,8 +52,11 @@ interface Geometry {
     <svg aria-hidden="true" [hidden]="!geo()">
       @if (geo(); as g) {
         <defs>
-          <path [attr.id]="pid" [attr.d]="'M ' + g.px + ' ' + g.py + ' L ' + g.ex + ' ' + g.py" />
-          <linearGradient [attr.id]="pid + '-lg'" gradientUnits="userSpaceOnUse" [attr.x1]="g.px" y1="0" [attr.x2]="g.ex" y2="0">
+          <path [attr.id]="pid + '-a'" [attr.d]="'M ' + g.a.sx + ' ' + g.a.sy + ' L ' + g.a.ex + ' ' + g.a.ey" />
+          @if (g.b; as b) {
+            <path [attr.id]="pid + '-b'" [attr.d]="'M ' + b.sx + ' ' + b.sy + ' L ' + b.ex + ' ' + b.ey" />
+          }
+          <linearGradient [attr.id]="pid + '-lg'" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0" stop-color="#1bd8f4" stop-opacity="0" />
             <stop offset=".12" stop-color="#1bd8f4" stop-opacity=".75" />
             <stop offset=".88" stop-color="#1bd8f4" stop-opacity=".75" />
@@ -38,37 +67,53 @@ interface Geometry {
             <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
           </filter>
         </defs>
-        <!-- the lane: a dark band with a thin stripe above and below, straight from the port into the router -->
-        <rect [attr.x]="g.px" [attr.y]="g.py - 7" [attr.width]="g.ex - g.px" height="14" fill="#0d0f19" fill-opacity="0.55" />
-        <rect [attr.x]="g.px" [attr.y]="g.py - 8.2" [attr.width]="g.ex - g.px" height="1.6" [attr.fill]="'url(#' + pid + '-lg)'" />
-        <rect [attr.x]="g.px" [attr.y]="g.py + 6.6" [attr.width]="g.ex - g.px" height="1.6" [attr.fill]="'url(#' + pid + '-lg)'" />
+        <!-- the lanes: a dark band with a thin stripe above and below -->
+        <g [attr.transform]="'translate(' + g.a.sx + ' ' + g.a.sy + ') rotate(' + g.a.ang + ')'">
+          <rect x="0" y="-7" [attr.width]="g.a.len" height="14" fill="#0d0f19" fill-opacity="0.55" />
+          <rect x="0" y="-8.2" [attr.width]="g.a.len" height="1.6" [attr.fill]="'url(#' + pid + '-lg)'" />
+          <rect x="0" y="6.6" [attr.width]="g.a.len" height="1.6" [attr.fill]="'url(#' + pid + '-lg)'" />
+        </g>
+        @if (g.b; as b) {
+          <g [attr.transform]="'translate(' + b.sx + ' ' + b.sy + ') rotate(' + b.ang + ')'">
+            <rect x="0" y="-7" [attr.width]="b.len" height="14" fill="#0d0f19" fill-opacity="0.55" />
+            <rect x="0" y="-8.2" [attr.width]="b.len" height="1.6" [attr.fill]="'url(#' + pid + '-lg)'" />
+            <rect x="0" y="6.6" [attr.width]="b.len" height="1.6" [attr.fill]="'url(#' + pid + '-lg)'" />
+          </g>
+        }
       }
-      <g [attr.filter]="'url(#' + pid + '-tg)'" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" font-weight="600" fill="#bff6ff" #pk></g>
+      <g [attr.filter]="'url(#' + pid + '-tg)'" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" font-weight="600" #pk></g>
     </svg>
+    @if (geo()?.datum; as d) {
+      <img class="datum" src="/datum-gateway.svg" alt="DATUM Gateway" draggable="false" [style.left.px]="d.x" [style.top.px]="d.y" />
+      <span class="datum-tag" [style.left.px]="d.cx" [style.top.px]="d.labelY">DATUM Gateway</span>
+    }
   `,
   styles: [`
     :host { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
     svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
     svg[hidden] { display: none; }
+    .datum { position: absolute; width: ${DW}px; height: ${DH}px; filter: drop-shadow(0 0 8px rgba(80, 120, 255, 0.35)); }
+    .datum-tag { position: absolute; transform: translateX(-50%); font: 600 10.5px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
   `],
 })
 export class CableComponent implements OnDestroy {
   readonly minerId = input.required<string>();
   /** only an ethernet-connected miner has this lane */
   readonly show = input(true);
-  /** the dashboard's clock tick: the lane is measured again (the layout may have moved) */
+  /** the dashboard's clock tick: the lanes are measured again (the layout may have moved) */
   readonly now = input(0);
 
   @ViewChild('pk', { static: true }) pk!: ElementRef<SVGGElement>;
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private socket = inject(FleetSocketService);
   private zone = inject(NgZone);
-  readonly pid = `cable-path-${nextId++}`;
+  readonly pid = `cable-${nextId++}`;
   readonly geo = signal<Geometry | null>(null);
   private sub?: Subscription;
-  private packets: { el: SVGTextElement; tp: SVGTextPathElement; start: number; width: number }[] = [];
+  private packets: Packet[] = [];
   private raf = 0;
-  private len = 0;
+  private lastRaw = 0;
+  private timers = new Set<ReturnType<typeof setTimeout>>();
   private onResize = () => this.measure();
 
   constructor() {
@@ -79,7 +124,12 @@ export class CableComponent implements OnDestroy {
     });
     this.zone.runOutsideAngular(() => {
       this.sub = this.socket.shares$.subscribe((shares) => {
-        for (const s of shares) if (s.raw && s.minerId === this.minerId()) this.launch(s.raw);
+        for (const s of shares) {
+          if (!s.raw || s.minerId !== this.minerId()) continue;
+          if (!this.lastRaw) queueMicrotask(() => this.measure());
+          this.lastRaw = Date.now();
+          this.launch(s.raw, s.reply);
+        }
       });
       window.addEventListener('resize', this.onResize);
     });
@@ -89,17 +139,19 @@ export class CableComponent implements OnDestroy {
     this.sub?.unsubscribe();
     window.removeEventListener('resize', this.onResize);
     cancelAnimationFrame(this.raf);
+    this.timers.forEach(clearTimeout);
   }
 
-  /** the miner's ethernet port and the router's left edge, in the panel's own coordinates */
+  private lane(sx: number, sy: number, ex: number, ey: number): Lane {
+    return { sx, sy, ex, ey, len: Math.hypot(ex - sx, ey - sy), ang: (Math.atan2(ey - sy, ex - sx) * 180) / Math.PI };
+  }
+
+  /** the miner's ethernet port, the router and the DATUM logo, in the panel's own coordinates */
   private measure(): void {
     const panel = this.host.nativeElement.parentElement;
     const img = panel?.querySelector<HTMLElement>('app-goldshell img');
     const logo = panel?.querySelector<HTMLElement>('.link:not([hidden]) img');
-    if (!this.show() || !panel || !img || !logo || window.innerWidth < 640) {
-      if (this.geo()) this.geo.set(null);
-      return;
-    }
+    if (!this.show() || !panel || !img || !logo || window.innerWidth < 640) return this.set(null);
     const P = panel.getBoundingClientRect();
     const g = img.getBoundingClientRect();
     const e = logo.getBoundingClientRect();
@@ -108,34 +160,93 @@ export class CableComponent implements OnDestroy {
     const py = g.top - P.top + g.height * 0.877;
     // the lane ends just inside the router's left edge; the router sits level with the port, so the line is straight
     const ex = e.left - P.left + e.width * 0.06;
-    if (ex - px < 60) {
-      if (this.geo()) this.geo.set(null);
-      return;
+    if (ex - px < 60) return this.set(null);
+    const a = this.lane(px, py, ex, py);
+
+    // DATUM Gateway: up and to the right of the router, centred under the spinning fan; only while hashrelay relays
+    let b: Lane | null = null;
+    let datum: Geometry['datum'] = null;
+    const fan = document.querySelector<HTMLElement>('.fan3d');
+    if (fan && Date.now() - this.lastRaw < DATUM_FOR_MS) {
+      const f = fan.getBoundingClientRect();
+      const sx = e.left - P.left + e.width * 0.955;
+      const sy = e.top - P.top + e.height * 0.66;
+      const cx = f.left - P.left + f.width / 2;
+      const cy = sy - 42;
+      const dx = cx - DW / 2 - 6;
+      const free = cx - DW / 2 - sx > 40 && !this.hitsHeader(panel, P, { l: cx - DW / 2 - 6, r: cx + 56, t: cy - DH / 2 - 6, b: cy + DH / 2 + 26 });
+      if (free) {
+        b = this.lane(sx, sy, dx, cy);
+        datum = { x: cx - DW / 2, y: cy - DH / 2, cx, labelY: cy + DH / 2 + 8 };
+      }
     }
-    const cur = this.geo();
-    if (!cur || Math.abs(cur.px - px) > 0.5 || Math.abs(cur.py - py) > 0.5 || Math.abs(cur.ex - ex) > 0.5) this.geo.set({ px, py, ex });
+    this.set({ a, b, datum });
   }
 
-  /** send one real submit line along the lane (one at a time: never over another) */
-  private launch(raw: string): void {
-    if (!this.geo() || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const path = this.host.nativeElement.querySelector<SVGPathElement>('path[id]');
-    if (!path) return;
-    this.len = path.getTotalLength();
+  /** the miner's name, address and status badge (top right of the card) stay uncovered */
+  private hitsHeader(panel: HTMLElement, P: DOMRect, r: { l: number; r: number; t: number; b: number }): boolean {
+    for (const el of Array.from(panel.querySelectorAll<HTMLElement>('.body > header > *'))) {
+      const h = el.getBoundingClientRect();
+      if (h.left - P.left < r.r && h.right - P.left > r.l && h.top - P.top < r.b && h.bottom - P.top > r.t) return true;
+    }
+    return false;
+  }
+
+  private set(next: Geometry | null): void {
+    const cur = this.geo();
+    if (!next || !cur) {
+      if (cur !== next) this.geo.set(next);
+      return;
+    }
+    const same = (x: Lane | null, y: Lane | null) => (!x && !y) || (!!x && !!y && Math.abs(x.sx - y.sx) < 0.5 && Math.abs(x.sy - y.sy) < 0.5 && Math.abs(x.ex - y.ex) < 0.5 && Math.abs(x.ey - y.ey) < 0.5);
+    if (!same(cur.a, next.a) || !same(cur.b, next.b)) this.geo.set(next);
+  }
+
+  /** send one real submit line along the lanes, and its answer back (one line at a time per direction: never over another) */
+  private launch(raw: string, reply?: string): void {
+    const g = this.geo();
+    if (!g || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const now = performance.now();
+    const gap = g.b ? g.b.sx - g.a.ex : 0;
+    const lens = g.b ? [g.a.len, g.b.len] : [g.a.len];
+    const total = lens.reduce((x, y) => x + y, 0) + gap;
     const width = raw.length * CHAR;
-    const last = this.packets[this.packets.length - 1];
+    const last = this.packets.filter((p) => !p.back).pop();
     if (last && ((now - last.start) / 1000) * SPEED < last.width + 24) return; // the previous line is still leaving the miner
+    this.add(raw, '#bff6ff', -0.8, lens, gap, now, false);
+    if (reply && g.b) {
+      // the answer starts when the line has reached DATUM Gateway
+      const delay = ((total + 0) / SPEED) * 1000 + 250;
+      const t = setTimeout(() => {
+        this.timers.delete(t);
+        const cur = this.geo();
+        if (cur?.b && !document.hidden) this.add(reply, /"result"\s*:\s*true/.test(reply) ? '#7ee787' : '#ff8a80', 6.2, [cur.a.len, cur.b.len], cur.b.sx - cur.a.ex, performance.now(), true);
+      }, delay);
+      this.timers.add(t);
+    }
+  }
+
+  private add(text: string, fill: string, dy: number, lens: number[], gap: number, start: number, back: boolean): void {
     const NS = 'http://www.w3.org/2000/svg';
-    const el = document.createElementNS(NS, 'text') as SVGTextElement;
-    el.setAttribute('dy', '2.8');
-    const tp = document.createElementNS(NS, 'textPath') as SVGTextPathElement;
-    tp.setAttribute('href', `#${this.pid}`);
-    tp.setAttribute('startOffset', String(-width));
-    tp.textContent = raw;
-    el.appendChild(tp);
-    this.pk.nativeElement.appendChild(el);
-    this.packets.push({ el, tp, start: now, width });
+    const ids = [`#${this.pid}-a`, `#${this.pid}-b`];
+    const p: Packet = { els: [], tps: [], starts: [], start, width: text.length * CHAR, total: lens.reduce((x, y) => x + y, 0) + gap, back };
+    let at = 0;
+    lens.forEach((len, i) => {
+      const el = document.createElementNS(NS, 'text') as SVGTextElement;
+      el.setAttribute('dy', String(dy));
+      el.setAttribute('fill', fill);
+      const tp = document.createElementNS(NS, 'textPath') as SVGTextPathElement;
+      tp.setAttribute('href', ids[i]);
+      tp.setAttribute('startOffset', String(-1e5));
+      tp.textContent = text;
+      el.appendChild(tp);
+      this.pk.nativeElement.appendChild(el);
+      p.els.push(el);
+      p.tps.push(tp);
+      p.starts.push(at);
+      at += len + gap;
+    });
+    this.packets.push(p);
     if (!this.raf) this.raf = requestAnimationFrame(() => this.frame());
   }
 
@@ -143,12 +254,14 @@ export class CableComponent implements OnDestroy {
     this.raf = 0;
     const now = performance.now();
     this.packets = this.packets.filter((p) => {
-      const off = ((now - p.start) / 1000) * SPEED - p.width;
-      if (off > this.len) {
-        p.el.remove();
+      const u = ((now - p.start) / 1000) * SPEED; // how far the line's head has come
+      // the left end of the text on the miner-to-DATUM scale: moving right for a submit, left for the answer
+      const left = p.back ? p.total - u : u - p.width;
+      if (p.back ? left + p.width < 0 : left > p.total) {
+        p.els.forEach((el) => el.remove());
         return false;
       }
-      p.tp.setAttribute('startOffset', off.toFixed(1));
+      p.tps.forEach((tp, i) => tp.setAttribute('startOffset', (left - p.starts[i]).toFixed(1)));
       return true;
     });
     if (this.packets.length) this.raf = requestAnimationFrame(() => this.frame());

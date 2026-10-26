@@ -216,6 +216,8 @@ export interface ShareEvent {
   hash: string;
   /** the miner's own mining.submit JSON-RPC line for it, when hashrelay saw it */
   raw?: string;
+  /** the pool's answer to that submit, as hashrelay saw it */
+  reply?: string;
   accepted: boolean;
   ts: number;
 }
