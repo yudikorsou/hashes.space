@@ -10,6 +10,12 @@ import { CpuComponent } from '../components/cpu.component';
 import { GpuComponent } from '../components/gpu.component';
 import { CpuInfo, GpuInfo, MinerStatus, NetworkId, OwnNodeConfig, cpuLine, gpuLine, minerKind } from '../models';
 
+/** the node apps that answer on one port of a home server */
+interface NodeGroup {
+  port: number;
+  options: HomeServer['nodes'];
+}
+
 /**
  * Find ASIC: the first stop before connecting. Lists every miner that is
  * powered on in the local network (found by the backend, which runs in that
@@ -169,13 +175,20 @@ import { CpuInfo, GpuInfo, MinerStatus, NetworkId, OwnNodeConfig, cpuLine, gpuLi
                 <b>{{ h.name }}</b> · {{ h.hostname ?? h.ip }}@if (h.hostname) { ({{ h.ip }}) }
                 <small>{{ serverApps(h) }}</small>
               </div>
-              @for (n of h.nodes; track n.label) {
+              @for (g of groups(h); track g.port) {
                 <div class="srv-node">
-                  <span>{{ n.label }}</span>
-                  <button type="button" class="btn primary" (click)="pickNode(h, n)">{{ nodeKey(h, n) === picked() ? 'Cancel' : 'Connect' }}</button>
+                  <span>{{ groupLabel(g) }}</span>
+                  <button type="button" class="btn primary" (click)="pickNode(h, g)">{{ nodeKey(h, g) === picked() ? 'Cancel' : 'Connect' }}</button>
                 </div>
-                @if (nodeKey(h, n) === picked()) {
-                  <form class="srv-form" (submit)="$event.preventDefault(); connectNode(h, n)">
+                @if (nodeKey(h, g) === picked()) {
+                  <form class="srv-form" (submit)="$event.preventDefault(); connectNode(h, g)">
+                    @if (g.options.length > 1) {
+                      <label>Which node runs on port {{ g.port }}?
+                        <select [value]="algoIdx()" (change)="algoIdx.set(+$any($event.target).value)">
+                          @for (o of g.options; track o.label; let i = $index) { <option [value]="i" [selected]="i === algoIdx()">{{ o.label }}</option> }
+                        </select>
+                      </label>
+                    }
                     <label>RPC user
                       <input type="text" autocomplete="off" spellcheck="false" [value]="rpcUser()" (input)="rpcUser.set($any($event.target).value)" />
                     </label>
@@ -450,9 +463,25 @@ export class AsicPage implements OnInit, OnDestroy {
   readonly nodeBusy = signal(false);
   readonly nodeResult = signal<{ ok: boolean; text: string } | null>(null);
 
-  nodeKey(h: HomeServer, n: { port: number; label: string }): string {
-    return `${h.ip}:${n.port}:${n.label}`;
+  /** node apps that share a port (Bitcoin Knots and Litecoin both use 9332) are one row: you pick which one runs there */
+  groups(h: HomeServer): NodeGroup[] {
+    const out: NodeGroup[] = [];
+    for (const n of h.nodes) {
+      const g = out.find((x) => x.port === n.port);
+      if (g) g.options.push(n);
+      else out.push({ port: n.port, options: [n] });
+    }
+    return out;
   }
+
+  groupLabel(g: NodeGroup): string {
+    return g.options.map((o) => o.label).join(' or ');
+  }
+
+  nodeKey(h: HomeServer, g: NodeGroup): string {
+    return `${h.ip}:${g.port}`;
+  }
+  readonly algoIdx = signal(0);
 
   serverApps(h: HomeServer): string {
     const apps = [...h.nodes.map((n) => n.label), ...(h.electrum ? ['Electrum server (Electrs)'] : [])];
@@ -471,22 +500,24 @@ export class AsicPage implements OnInit, OnDestroy {
     }
   }
 
-  pickNode(h: HomeServer, n: { port: number; label: string }): void {
-    const key = this.nodeKey(h, n);
+  pickNode(h: HomeServer, g: NodeGroup): void {
+    const key = this.nodeKey(h, g);
+    this.algoIdx.set(0);
     this.nodeResult.set(null);
     this.rpcPassword.set('');
     this.rpcUser.set(h.os === 'umbrel' ? 'umbrel' : '');
     this.picked.set(this.picked() === key ? null : key);
   }
 
-  async connectNode(h: HomeServer, n: { algo: HomeServer['nodes'][number]['algo']; port: number }): Promise<void> {
+  async connectNode(h: HomeServer, g: NodeGroup): Promise<void> {
+    const n = g.options[this.algoIdx()] ?? g.options[0];
     const host = h.hostname ?? h.ip;
     this.nodeBusy.set(true);
     this.nodeResult.set(null);
     try {
       const cfg: OwnNodeConfig = {
         algo: n.algo,
-        rpcUrl: `http://${host}:${n.port}`,
+        rpcUrl: `http://${host}:${g.port}`,
         rpcUser: this.rpcUser().trim() || undefined,
         rpcPassword: this.rpcPassword() || undefined,
         electrumHost: h.electrum ? host : undefined,
