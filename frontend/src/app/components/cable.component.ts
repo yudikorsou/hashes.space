@@ -173,7 +173,7 @@ export class CableComponent implements OnDestroy {
   /** the miner's ethernet port, the router and the hashrelay logo, in the panel's own coordinates */
   private measure(): void {
     const panel = this.host.nativeElement.parentElement;
-    const img = panel?.querySelector<HTMLElement>('app-goldshell img');
+    const img = panel?.querySelector<HTMLElement>('app-goldshell svg');
     const logo = panel?.querySelector<HTMLElement>('.link:not([hidden]) img');
     if (!this.show() || !panel || !img || !logo || window.innerWidth < 640) return this.set(null);
     const P = panel.getBoundingClientRect();
