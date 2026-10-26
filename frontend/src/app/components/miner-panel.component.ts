@@ -59,9 +59,8 @@ import { STATUS_LABEL } from '../lib/status';
             } @else {
               @if (miner().cpu; as c) {
                 <p><span class="ip">{{ miner().host }}</span> · <b class="cores">{{ coresLine(c) }}</b> · {{ c.brand }}</p>
-              } @else {
-                <p><span class="ip">{{ miner().host }}</span> · {{ miner().model }}</p>
               }
+              <!-- an ASIC shows its name only -->
             }
           </div>
           @if (miner().status === 'not-hashing') {
@@ -140,6 +139,8 @@ import { STATUS_LABEL } from '../lib/status';
       .big-fan.gs { --gs-height: 150px; }
       /* name, address and status badge sit on the right of the card, the ethernet icon hangs on the left of them */
       header { display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 12px; min-height: 150px; }
+      /* the status badge sits on top, the miner's name under it */
+      header .chip { order: -1; }
       h2 { margin: 0 0 4px; font: 600 24px/1.1 var(--display); letter-spacing: 0.02em; }
       .id p { margin: 0; color: var(--muted); font-size: 13.5px; }
       .ip { font-family: var(--mono); color: var(--text); }
