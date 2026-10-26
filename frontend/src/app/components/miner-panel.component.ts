@@ -20,6 +20,7 @@ import { STATUS_LABEL } from '../lib/status';
   imports: [FanComponent, GoldshellComponent, CpuComponent, GpuComponent, DecimalPipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <img class="link" src="/connection-icons.svg" alt="Ethernet and Wi-Fi" draggable="false" />
     <article [class]="'panel ' + miner().status">
       <!-- data-fan is the launch point for this miner's share streams -->
       @if (miner().gpu) {
@@ -117,7 +118,9 @@ import { STATUS_LABEL } from '../lib/status';
   `,
   styles: [
     `
-      :host { display: block; }
+      :host { display: grid; gap: 4px; }
+      /* the ethernet and Wi-Fi icons hang on the card, centred above it */
+      .link { justify-self: center; width: 230px; max-width: 70%; height: auto; opacity: 0.9; pointer-events: none; }
       .cards { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 12px; font-variant-numeric: tabular-nums; }
       .cards th { text-align: right; font-weight: 500; color: var(--muted, #9aa0a6); padding: 4px 6px; border-bottom: 1px solid var(--line); }
       .cards td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--line); }

@@ -91,11 +91,6 @@ const BA_REJ = { t: 4000, pick: 300, check: 700 };
         </div>
       </div>
 
-      @if (connection()) {
-        <!-- ethernet and Wi-Fi, centred under the fan: the link column has no width, the picture is centred on it -->
-        <div class="link"><img src="/connection-icons.svg" alt="Ethernet and Wi-Fi" draggable="false" /></div>
-      }
-
       <div class="half mined">
         @for (b of chain()?.blocks ?? []; track b.hash) {
           <a class="block-wrap enter" [class.datum]="b.datum === 'compatible'" [class.datum-verified]="b.datum === 'verified'" [class.datum-central]="b.datum === 'centralised'" [attr.title]="b.datum ? datumTitle[b.datum] : null" [attr.href]="explorer() && !b.partial ? explorer() + b.hash : null" target="_blank" rel="noopener" (click)="openMined($event, b)">
@@ -255,8 +250,6 @@ export class ChainStripComponent implements AfterViewInit, OnDestroy {
     centralised: 'Centralised: mined by a pool that builds the block template for its miners',
   };
   readonly chain = input<ChainState | null>(null);
-  /** show the ethernet and Wi-Fi icons under the fan (dashboard, once a miner is connected) */
-  readonly connection = input(false);
 
   readonly socket = inject(FleetSocketService);
   private zone = inject(NgZone);
