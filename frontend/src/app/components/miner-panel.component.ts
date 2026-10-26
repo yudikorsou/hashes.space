@@ -8,13 +8,6 @@ import { CpuComponent } from './cpu.component';
 import { GpuComponent } from './gpu.component';
 import { STATUS_LABEL } from '../lib/status';
 
-/** one sentence about what each state means */
-const EXPLAIN: Record<string, string> = {
-  hashing: 'Your node accepts its shares. They fly into the block being mined.',
-  'not-submitting': "Its shares don't reach your node. Check the pool.",
-  'not-hashing': 'No answer, or no pool set up. Open Miner settings.',
-};
-
 /**
  * The connected miner, shown in one of its three modes:
  *   hashing (green) · not-submitting (orange) · not-hashing (red, fan stopped,
@@ -26,20 +19,17 @@ const EXPLAIN: Record<string, string> = {
   imports: [FanComponent, GoldshellComponent, CableComponent, CpuComponent, GpuComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article [class]="'panel ' + miner().status">
+    <article [class]="'panel ' + miner().status" [class.explained]="!!sideStatus()">
       <!-- the ethernet link: kept in line with the candidate block above (its x position is measured), so it hangs straight under it -->
       <div class="link" [class.pipe]="linkY() !== null" [attr.aria-label]="wifi() ? 'Wi-Fi' : 'Ethernet router'" [hidden]="linkX() === null" [style.left.px]="linkX()" [style.top.px]="linkY()">
         <img [src]="wifi() ? '/connection-wifi.svg' : '/connection-ethernet.svg'" [style.width.px]="wifi() ? 60 : 92" alt="" draggable="false" /><span>{{ wifi() ? 'Wi-Fi' : 'Ethernet router' }}</span>
       </div>
       @if (sideStatus(); as z) {
-        <!-- what is happening, on the left next to the miner: the state and a sentence about it (the name stays on the right) -->
-        <div class="side-status" [class]="miner().status" [style.left.px]="z.x" [style.width.px]="z.w">
-          @if (miner().status === 'not-hashing') {
-            <a class="chip" [routerLink]="['/settings']">{{ label() }}</a>
-          } @else {
-            <span class="chip" [class.live]="miner().status === 'hashing'">{{ miner().status === 'hashing' ? 'Connected and hashing now' : label() }}</span>
-          }
-          <p>{{ explain() }}</p>
+        <!-- left of the pipe, next to the miner: how a share travels (the name stays on the right) -->
+        <div class="how" [style.left.px]="z.x" [style.width.px]="z.w">
+          <b>How a share travels</b>
+          <p>The miner submits each share as a JSON-RPC line; the pool answers true or false.</p>
+          <p>The DATUM Gateway sends the hash of every accepted share up the pipe into the candidate block.</p>
         </div>
       }
       @if (isGoldshell() && !wifi()) {
@@ -159,12 +149,11 @@ const EXPLAIN: Record<string, string> = {
       .big-fan.gs { --gs-height: 150px; }
       /* name, address and status badge sit on the right of the card, the ethernet icon hangs on the left of them */
       header { display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 12px; min-height: 150px; }
-      .side-status { position: absolute; top: 6px; z-index: 3; display: grid; gap: 8px; justify-items: start; --state: var(--good); }
-      .side-status.not-submitting { --state: var(--orange); }
-      .side-status.not-hashing { --state: var(--bad); }
-      .side-status .chip { font-size: 10.5px; padding: 7px 11px; letter-spacing: 0.05em; }
-      .side-status.hashing .chip { white-space: nowrap; }
-      .side-status p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+      .how { position: absolute; top: 4px; z-index: 3; display: grid; gap: 7px; }
+      .how b { font: 600 10.5px/1 var(--sans); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text); }
+      .how p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.35; }
+      /* room above the pipe for the explanation */
+      .panel.explained { padding-top: 48px; }
       /* the status badge sits on top, the miner's name under it */
       header .chip { order: -1; }
       h2 { margin: 0 0 4px; font: 600 24px/1.1 var(--display); letter-spacing: 0.02em; }
@@ -232,7 +221,6 @@ export class MinerPanelComponent {
   readonly zone = signal<{ x: number; w: number } | null>(null);
   /** the status and its sentence go on the left of the card (a Goldshell on ethernet with room for it) */
   readonly sideStatus = computed(() => (this.linkY() !== null ? this.zone() : null));
-  readonly explain = computed(() => EXPLAIN[this.miner().status]);
   /** connected through Wi-Fi (Miner settings → Network, or what the miner reports) instead of an ethernet cable */
   readonly wifi = computed(() => this.miner().connection === 'wifi');
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
