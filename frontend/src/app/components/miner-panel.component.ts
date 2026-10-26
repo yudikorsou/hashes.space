@@ -163,7 +163,7 @@ import { BlockSharesService } from '../services/block-shares.service';
       header { display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 12px; min-height: 150px; }
       .how { position: absolute; z-index: 3; display: grid; gap: 7px; }
       .how b { font: 600 10.5px/1 var(--sans); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text); }
-      .how p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.35; }
+      .how p { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.32; }
       /* room above the pipe for the explanation */
       .panel.explained { padding-top: 48px; }
       .side-stats { margin: 6px 0 0; display: flex; justify-content: flex-end; gap: 10px 32px; flex-wrap: wrap; }
@@ -301,11 +301,11 @@ export class MinerPanelComponent implements OnDestroy {
       const py = Math.round(g.top - p.top + g.height * 0.877);
       const mid = Math.round((px + bx) / 2);
       // the room next to the miner, left of the node box on the pipe's vertical part (hashrelay + DATUM box starts about 94px left of the pipe)
-      const x0 = Math.round(px + 20);
-      const w = Math.round(bx - 94 - x0);
+      const x0 = Math.round(px + 14);
+      const w = Math.round(bx - 82 - x0);
       // beside the miner: its right edge + a gap, up to the node box; starting a little above the top of the miner
       const top = Math.max(4, Math.round(g.top - p.top - 56));
-      const zone = w >= 200 ? { x: x0 + 10, y: top, w: w - 10 } : null;
+      const zone = w >= 170 ? { x: x0, y: top, w } : null;
       const z0 = this.zone();
       if (zone?.x !== z0?.x || zone?.y !== z0?.y || zone?.w !== z0?.w) this.zone.set(zone);
       if (this.linkY() !== py) this.linkY.set(py);
