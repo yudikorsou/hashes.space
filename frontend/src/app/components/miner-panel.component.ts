@@ -24,14 +24,14 @@ import { BlockSharesService } from '../services/block-shares.service';
   imports: [FanComponent, GoldshellComponent, CableComponent, CpuComponent, GpuComponent, RouterLink, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article [class]="'panel ' + miner().status" [class.explained]="!!sideStatus()" [class.flat]="!!sideStatus()?.flat">
+    <article [class]="'panel ' + miner().status" [class.explained]="!!sideStatus()">
       <!-- the ethernet link: kept in line with the candidate block above (its x position is measured), so it hangs straight under it -->
       <div class="link" [class.pipe]="linkY() !== null" [attr.aria-label]="wifi() ? 'Wi-Fi' : 'Ethernet router'" [hidden]="linkX() === null" [style.left.px]="linkX()" [style.top.px]="linkY()">
         <img [src]="wifi() ? '/connection-wifi.svg' : '/connection-ethernet.svg'" [style.width.px]="wifi() ? 60 : 92" alt="" draggable="false" /><span>{{ wifi() ? 'Wi-Fi' : 'Ethernet router' }}</span>
       </div>
       @if (sideStatus(); as z) {
         <!-- left of the pipe, next to the miner: how a share travels (the name stays on the right) -->
-        <div class="how" [style.left.px]="z.x" [style.width.px]="z.w">
+        <div class="how" [style.left.px]="z.x" [style.top.px]="z.y" [style.width.px]="z.w">
           <b>How a share travels</b>
           <p>The miner submits each share as a JSON-RPC line; the pool answers true or false.</p>
           <p>The DATUM Gateway sends the hash of every accepted share up the pipe into the candidate block.</p>
@@ -161,12 +161,11 @@ import { BlockSharesService } from '../services/block-shares.service';
       .big-fan.gs { --gs-height: 150px; }
       /* name, address and status badge sit on the right of the card, the ethernet icon hangs on the left of them */
       header { display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 12px; min-height: 150px; }
-      .how { position: absolute; top: 4px; z-index: 3; display: grid; gap: 7px; }
+      .how { position: absolute; z-index: 3; display: grid; gap: 7px; }
       .how b { font: 600 10.5px/1 var(--sans); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text); }
       .how p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.35; }
       /* room above the pipe for the explanation */
       .panel.explained { padding-top: 48px; }
-      .panel.explained.flat { padding-top: 118px; }
       .side-stats { margin: 6px 0 0; display: flex; justify-content: flex-end; gap: 10px 32px; flex-wrap: wrap; }
       .side-stats > div { text-align: right; }
       .side-stats dt { font: 500 10.5px/1 var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
@@ -235,7 +234,7 @@ export class MinerPanelComponent implements OnDestroy {
   /** a Goldshell on ethernet: the router sits on the pipe, level with the miner's port (y relative to the card); otherwise null */
   readonly linkY = signal<number | null>(null);
   /** room left of the pipe's vertical part, next to the miner (x and width relative to the card), or null when there is none */
-  readonly zone = signal<{ x: number; w: number; flat: boolean } | null>(null);
+  readonly zone = signal<{ x: number; y: number; w: number } | null>(null);
   /** the status and its sentence go on the left of the card (a Goldshell on ethernet with room for it) */
   readonly sideStatus = computed(() => (this.linkY() !== null ? this.zone() : null));
   /** connected through Wi-Fi (Miner settings → Network, or what the miner reports) instead of an ethernet cable */
@@ -304,11 +303,11 @@ export class MinerPanelComponent implements OnDestroy {
       // the room next to the miner, left of the node box on the pipe's vertical part (hashrelay + DATUM box starts about 94px left of the pipe)
       const x0 = Math.round(px + 20);
       const w = Math.round(bx - 94 - x0);
-      // beside the miner when there is room; otherwise a block across the top of the card, left of the node box (never over the pipe)
-      const wTop = Math.round(bx - 94 - 20 - 14);
-      const zone = w >= 210 ? { x: x0, w, flat: false } : wTop >= 150 ? { x: 20, w: wTop, flat: true } : null;
+      // beside the miner: its right edge + a gap, up to the node box; starting a little above the top of the miner
+      const top = Math.max(4, Math.round(g.top - p.top - 56));
+      const zone = w >= 200 ? { x: x0 + 10, y: top, w: w - 10 } : null;
       const z0 = this.zone();
-      if (zone?.x !== z0?.x || zone?.w !== z0?.w || zone?.flat !== z0?.flat) this.zone.set(zone);
+      if (zone?.x !== z0?.x || zone?.y !== z0?.y || zone?.w !== z0?.w) this.zone.set(zone);
       if (this.linkY() !== py) this.linkY.set(py);
       if (mid !== this.linkX()) this.linkX.set(mid);
       return;
