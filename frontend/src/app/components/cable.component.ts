@@ -194,7 +194,7 @@ export class CableComponent implements OnDestroy {
       const free = left - sx > 40 && !this.hitsHeader(panel, P, { l: left - 6, r: cx + 110, t: cy - DH / 2 - 6, b: cy + DH / 2 + 44 });
       if (free) {
         b = this.lane(sx, sy, dx, cy);
-        datum = { x: left, y: cy - DH / 2, cx, cy, labelY: cy + DH / 2 + 8, tx: left + DW + LOGO_GAP, ty: cy - TH / 2, plusX: left + DW + LOGO_GAP / 2 };
+        datum = { x: left, y: cy - DH / 2, cx, cy, labelY: cy + DH / 2 + 15, tx: left + DW + LOGO_GAP, ty: cy - TH / 2, plusX: left + DW + LOGO_GAP / 2 };
       }
     }
     this.set({ a, b, datum });
