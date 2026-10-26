@@ -51,10 +51,16 @@ export class ShareStreamComponent implements AfterViewInit, OnDestroy {
     return new DOMRect(r.left + r.width / 2, r.top + r.height / 2, 0, 0);
   }
 
-  private launch(minerId: string, hash: string, difficulty: number, accepted: boolean): void {
+  private launch(minerId: string, hash: string, difficulty: number, accepted: boolean, waited = false): void {
     const fan = document.querySelector<HTMLElement>(`[data-fan="${CSS.escape(minerId)}"]`);
     const block = document.getElementById('mining-block');
     if (!fan || !block || !this.renderer) return;
+    // a Goldshell on the pipe: the hash leaves the DATUM Gateway box when the miner's submit line has reached it (the pool counts the share then)
+    const wait = Number(fan.closest('.panel')?.querySelector<HTMLElement>('[data-hash-origin]')?.dataset['delayMs'] ?? 0);
+    if (wait > 0 && !waited) {
+      setTimeout(() => this.launch(minerId, hash, difficulty, accepted, true), wait);
+      return;
+    }
 
     // "lucky" = far above this miner's usual share difficulty
     const typical = this.typicalDiff.get(minerId) ?? difficulty;

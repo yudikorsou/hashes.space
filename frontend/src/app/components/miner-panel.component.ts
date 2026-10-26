@@ -145,7 +145,7 @@ import { STATUS_LABEL } from '../lib/status';
       .link img { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); height: auto; opacity: 0.9; filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.28)); }
       .link.pipe { height: 0; z-index: 3; }
       .link.pipe img { bottom: auto; top: 0; transform: translate(-50%, -50%); }
-      .link.pipe span { top: -58px; }
+      .link.pipe span { top: -56px; }
       .link span { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); font: 600 10.5px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
       .cards { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 12px; font-variant-numeric: tabular-nums; }
       .cards th { text-align: right; font-weight: 500; color: var(--muted, #9aa0a6); padding: 4px 6px; border-bottom: 1px solid var(--line); }

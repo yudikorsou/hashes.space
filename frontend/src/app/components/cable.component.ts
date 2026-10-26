@@ -49,6 +49,8 @@ interface Pipe {
   cy: number;
   capX: number;
   /** where the share hashes leave: the top of the node box, on the tube that runs up into the block */
+  /** how long a submit line takes to reach the hashrelay + DATUM box: the share's hash leaves it then */
+  delayMs: number;
   originX: number;
   originY: number;
 }
@@ -56,6 +58,9 @@ interface Pipe {
 interface Geometry {
   /** miner port to router: always straight and level (the tube while hashrelay is not relaying) */
   a: Lane;
+  /** the router's box and the open end of the tube leaving it (before any share was seen the pipe stops here) */
+  router: { x: number; y: number; w: number; h: number };
+  stubX: number;
   pipe: Pipe | null;
 }
 
@@ -98,6 +103,14 @@ interface Packet {
             <stop offset=".88" stop-color="#1bd8f4" stop-opacity=".75" />
             <stop offset="1" stop-color="#1bd8f4" stop-opacity="0" />
           </linearGradient>
+          @if (!g.pipe) {
+            <linearGradient [attr.id]="pid + '-fe'" gradientUnits="userSpaceOnUse" [attr.x1]="g.router.x + g.router.w" y1="0" [attr.x2]="g.stubX" y2="0">
+              <stop offset="0" stop-color="#1bd8f4" stop-opacity="0.6" /><stop offset="1" stop-color="#1bd8f4" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient [attr.id]="pid + '-fd'" gradientUnits="userSpaceOnUse" [attr.x1]="g.router.x + g.router.w" y1="0" [attr.x2]="g.stubX" y2="0">
+              <stop offset="0" stop-color="#0d0f19" stop-opacity="0.6" /><stop offset="1" stop-color="#0d0f19" stop-opacity="0" />
+            </linearGradient>
+          }
           <filter [attr.id]="pid + '-tg'" x="-5%" y="-300%" width="110%" height="700%">
             <feGaussianBlur in="SourceGraphic" stdDeviation="1.4" result="b" />
             <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
@@ -110,21 +123,23 @@ interface Packet {
           <!-- the collar: the pipe plugs into the underside of the block -->
           <rect [attr.x]="p.collar.x" [attr.y]="p.collar.y - 1" width="38" height="9" rx="3" fill="#10121c" stroke="#1bd8f4" stroke-opacity="0.75" stroke-width="1.5" />
         } @else {
-          <g [attr.transform]="'translate(' + g.a.sx + ' ' + g.a.sy + ') rotate(' + g.a.ang + ')'">
-            <rect x="0" y="-7" [attr.width]="g.a.len" height="14" fill="#0d0f19" fill-opacity="0.55" />
-            <rect x="0" y="-8.2" [attr.width]="g.a.len" height="1.6" [attr.fill]="'url(#' + pid + '-lg)'" />
-            <rect x="0" y="6.6" [attr.width]="g.a.len" height="1.6" [attr.fill]="'url(#' + pid + '-lg)'" />
-          </g>
+          <!-- before any share: the tube runs from the miner into the router's box and ends in an open, fading stub -->
+          <path [attr.d]="'M ' + g.a.sx + ' ' + g.a.sy + ' H ' + g.router.x" fill="none" stroke="#1bd8f4" stroke-opacity="0.6" stroke-width="27" />
+          <path [attr.d]="'M ' + g.a.sx + ' ' + g.a.sy + ' H ' + g.router.x" fill="none" stroke="#0d0f19" stroke-opacity="0.6" stroke-width="24" />
+          <path [attr.d]="'M ' + (g.router.x + g.router.w) + ' ' + g.a.sy + ' H ' + g.stubX" fill="none" [attr.stroke]="'url(#' + pid + '-fe)'" stroke-width="27" />
+          <path [attr.d]="'M ' + (g.router.x + g.router.w) + ' ' + g.a.sy + ' H ' + g.stubX" fill="none" [attr.stroke]="'url(#' + pid + '-fd)'" stroke-width="24" />
         }
       }
       <g [attr.filter]="'url(#' + pid + '-tg)'" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" font-weight="600" #pk></g>
     </svg>
+    @if (geo(); as g) {
+      <!-- the router sits in a box on the tube; the logos get one too once hashrelay relays (the tube's text passes behind them) -->
+      <div class="box" [style.left.px]="g.router.x" [style.top.px]="g.router.y" [style.width.px]="g.router.w" [style.height.px]="g.router.h"></div>
+    }
     @if (geo()?.pipe; as p) {
-      <!-- boxes round the router and the logos: the pipe's text passes behind them -->
-      <div class="box" [style.left.px]="p.router.x" [style.top.px]="p.router.y" [style.width.px]="p.router.w" [style.height.px]="p.router.h"></div>
       <div class="box" [style.left.px]="p.node.x" [style.top.px]="p.node.y" [style.width.px]="p.node.w" [style.height.px]="p.node.h"></div>
       <!-- the share hashes leave from here: the DATUM Gateway box's top edge, on the pipe that runs up into the candidate block -->
-      <i data-hash-origin [style.left.px]="p.originX" [style.top.px]="p.originY"></i>
+      <i data-hash-origin [attr.data-delay-ms]="p.delayMs" [style.left.px]="p.originX" [style.top.px]="p.originY"></i>
       <img class="datum" src="/hashrelay.svg" alt="hashrelay" draggable="false" [style.left.px]="p.hx" [style.top.px]="p.hy" />
       <span class="plus" [style.left.px]="p.plusX" [style.top.px]="p.cy">+</span>
       <img class="datum-logo" src="/datum-gateway.svg" alt="DATUM Gateway" draggable="false" [style.left.px]="p.tx" [style.top.px]="p.ty" />
@@ -238,13 +253,14 @@ export class CableComponent implements OnDestroy {
       if (room && !this.hitsHeader(panel, P, { l: hx - 12, r: capX + 190, t: top - 4, b: bot + 4 })) {
         const aEnd = rl + 4;
         const bStart = rr - 4;
+        const lenB = bx - R - bStart + (Math.PI * R) / 2 + (py - R - bot);
         pipe = {
           collar: { x: bx - COLLAR_W / 2, y: bb },
           d: `M ${px} ${py} H ${bx - R} A ${R} ${R} 0 0 0 ${bx} ${py - R} V ${bb + COLLAR_H}`,
           aD: `M ${px} ${py} H ${aEnd}`,
           bD: `M ${bStart} ${py} H ${bx - R} A ${R} ${R} 0 0 0 ${bx} ${py - R} V ${bot}`,
           lenA: aEnd - px,
-          lenB: bx - R - bStart + (Math.PI * R) / 2 + (py - R - bot),
+          lenB,
           gap: bStart - aEnd,
           router: { x: rl, y: e.top - P.top - 8, w: rr - rl, h: e.height + 16 },
           node: { x: hx - 12, y: top, w: boxW, h: boxH },
@@ -255,12 +271,14 @@ export class CableComponent implements OnDestroy {
           plusX: hx + DW + LOGO_GAP / 2,
           cy,
           capX,
+          delayMs: Math.round(((aEnd - px) + (bStart - aEnd) + lenB) / SPEED * 1000) + 150,
           originX: bx,
           originY: top - 2,
         };
       }
     }
-    this.set({ a, pipe });
+    const router = { x: e.left - P.left - 6, y: e.top - P.top - 8, w: e.width + 12, h: e.height + 16 };
+    this.set({ a, router, stubX: router.x + router.w + 64, pipe });
   }
 
   /** the miner's name, address and status badge (top right of the card) stay uncovered */
@@ -279,7 +297,7 @@ export class CableComponent implements OnDestroy {
       return;
     }
     const close = (x: number, y: number) => Math.abs(x - y) < 0.5;
-    const sameLane = close(cur.a.sx, next.a.sx) && close(cur.a.sy, next.a.sy) && close(cur.a.ex, next.a.ex) && close(cur.a.ey, next.a.ey);
+    const sameLane = close(cur.router.x, next.router.x) && close(cur.router.y, next.router.y) && close(cur.router.w, next.router.w) && close(cur.a.sx, next.a.sx) && close(cur.a.sy, next.a.sy) && close(cur.a.ex, next.a.ex) && close(cur.a.ey, next.a.ey);
     const samePipe = (!cur.pipe && !next.pipe) || (!!cur.pipe && !!next.pipe && cur.pipe.d === next.pipe.d && cur.pipe.aD === next.pipe.aD && cur.pipe.bD === next.pipe.bD && close(cur.pipe.node.y, next.pipe.node.y) && close(cur.pipe.router.x, next.pipe.router.x) && cur.pipe.capX === next.pipe.capX);
     if (!sameLane || !samePipe) this.geo.set(next);
   }
