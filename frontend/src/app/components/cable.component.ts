@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, ViewChild, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, ViewChild, computed, effect, inject, input, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { FleetSocketService } from '../services/fleet-socket.service';
 
@@ -86,6 +86,9 @@ interface Packet {
     @if (geo()?.datum; as d) {
       <img class="datum" src="/datum-gateway.svg" alt="DATUM Gateway" draggable="false" [style.left.px]="d.x" [style.top.px]="d.y" />
       <span class="datum-tag" [style.left.px]="d.cx" [style.top.px]="d.labelY">DATUM Gateway</span>
+      @if (port(); as p) {
+        <span class="datum-port" [style.left.px]="d.cx" [style.top.px]="d.labelY + 17">Stratum port {{ p }}</span>
+      }
     }
   `,
   styles: [`
@@ -93,11 +96,15 @@ interface Packet {
     svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
     svg[hidden] { display: none; }
     .datum { position: absolute; width: ${DW}px; height: ${DH}px; filter: drop-shadow(0 0 8px rgba(80, 120, 255, 0.35)); }
+    .datum-port { position: absolute; transform: translateX(-50%); font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.04em; color: var(--muted); white-space: nowrap; }
     .datum-tag { position: absolute; transform: translateX(-50%); font: 600 10.5px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
   `],
 })
 export class CableComponent implements OnDestroy {
   readonly minerId = input.required<string>();
+  /** the pool address the miner reports (its Stratum port is shown under the DATUM logo) */
+  readonly poolUrl = input<string | undefined>(undefined);
+  readonly port = computed(() => /:(\d{2,5})(?:[/?#]|$)/.exec(this.poolUrl() ?? '')?.[1] ?? null);
   /** only an ethernet-connected miner has this lane */
   readonly show = input(true);
   /** the dashboard's clock tick: the lanes are measured again (the layout may have moved) */
@@ -174,7 +181,7 @@ export class CableComponent implements OnDestroy {
       const cx = f.left - P.left + f.width / 2;
       const cy = sy - 42;
       const dx = cx - DW / 2 - 6;
-      const free = cx - DW / 2 - sx > 40 && !this.hitsHeader(panel, P, { l: cx - DW / 2 - 6, r: cx + 56, t: cy - DH / 2 - 6, b: cy + DH / 2 + 26 });
+      const free = cx - DW / 2 - sx > 40 && !this.hitsHeader(panel, P, { l: cx - DW / 2 - 6, r: cx + 56, t: cy - DH / 2 - 6, b: cy + DH / 2 + 44 });
       if (free) {
         b = this.lane(sx, sy, dx, cy);
         datum = { x: cx - DW / 2, y: cy - DH / 2, cx, labelY: cy + DH / 2 + 8 };

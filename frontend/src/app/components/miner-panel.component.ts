@@ -27,7 +27,7 @@ import { STATUS_LABEL } from '../lib/status';
         <img [src]="wifi() ? '/connection-wifi.svg' : '/connection-ethernet.svg'" [style.width.px]="wifi() ? 60 : 92" alt="" draggable="false" /><span>{{ wifi() ? 'Wi-Fi' : 'Ethernet router' }}</span>
       </div>
       @if (isGoldshell() && !wifi()) {
-        <app-cable [minerId]="miner().id" [now]="now()" />
+        <app-cable [minerId]="miner().id" [poolUrl]="miner().poolUrl" [now]="now()" />
       }
       <div class="visual">
       <!-- data-fan is the launch point for this miner's share streams -->
