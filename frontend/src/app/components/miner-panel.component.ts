@@ -136,7 +136,7 @@ import { STATUS_LABEL } from '../lib/status';
       .body > header { grid-column: 2; grid-row: 1; }
       .body > :not(header) { grid-column: 1 / -1; }
       .panel { position: relative; }
-      .link { position: absolute; top: 72px; width: 0; height: 78px; pointer-events: none; }
+      .link { position: absolute; top: 83px; width: 0; height: 78px; pointer-events: none; }
       .link img { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); height: auto; opacity: 0.9; filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.28)); }
       .link span { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); font: 600 10.5px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
       .cards { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 12px; font-variant-numeric: tabular-nums; }
