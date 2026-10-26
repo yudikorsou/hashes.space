@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, ViewChild, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, ViewChild, computed, inject, input, signal } from '@angular/core';
 import { FleetSocketService } from '../services/fleet-socket.service';
 import { FleetApiService, HomeServer } from '../services/fleet-api.service';
 import { HashAlgo, NetworkId, NetworkInfo, OwnNodeConfig } from '../models';
@@ -140,11 +140,14 @@ interface OwnForm {
         }
       </div>
 
-      <button type="button" class="connect" (click)="open()">
-        {{ hasOwn() ? 'Your node and Electrum server' : 'Connect node' }}
-      </button>
+      @if (connectable()) {
+        <button type="button" class="connect" (click)="open()">
+          {{ hasOwn() ? 'Your node and Electrum server' : 'Connect node' }}
+        </button>
+      }
     </section>
 
+    @if (connectable()) {
     <dialog #dlg aria-labelledby="own-title" (close)="result.set(null)" (click)="backdropClose($event)">
       <form method="dialog" (submit)="$event.preventDefault(); connect()" novalidate>
         <button type="button" class="x" aria-label="Close" (click)="dlg.nativeElement.close()">×</button>
@@ -231,6 +234,7 @@ interface OwnForm {
         </div>
       </form>
     </dialog>
+    }
   `,
   styles: [
     `
@@ -417,6 +421,8 @@ interface OwnForm {
 export class NetworkBarComponent {
   readonly socket = inject(FleetSocketService);
   private api = inject(FleetApiService);
+  /** false on pages that send you to the Connect page for this (the button and its dialog are left out) */
+  readonly connectable = input(true);
   @ViewChild('dlg') dlg!: ElementRef<HTMLDialogElement>;
 
   @ViewChild('trigger') trigger!: ElementRef<HTMLButtonElement>;

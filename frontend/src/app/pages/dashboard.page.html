@@ -1,10 +1,10 @@
-<app-network-bar />
+<app-network-bar [connectable]="false" />
 @if (socket.network()) {
   <app-chain-strip [chain]="socket.chain()" />
 } @else if (socket.connection() === 'live') {
   <section class="no-node" aria-labelledby="no-node-title">
     <h2 id="no-node-title">Connect your node to see its mempool</h2>
-    <p>This page only shows the mempool and blocks of a node you connect yourself, so it reflects your own local chain and nothing from the internet. Click <b>Connect node</b> above and enter your node's RPC address (Bitcoin Core, Bitcoin Knots, Ravencoin Core, an Ethereum Classic node) or an Electrum server.</p>
+    <p>This page only shows the mempool and blocks of a node you connect yourself, so it reflects your own local chain and nothing from the internet. Open the <a routerLink="/asic">Connect</a> page, find your node and connect it there.</p>
   </section>
 }
 
