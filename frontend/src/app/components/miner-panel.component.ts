@@ -238,7 +238,7 @@ export class MinerPanelComponent {
       const r = el.getBoundingClientRect();
       if (r.width) right = Math.max(right, r.right - p.left);
     });
-    const next = x - 50 > right + 12 ? x : null;
+    const next = x - 44 > right + 4 ? x : null;
     if (next !== this.linkX()) this.linkX.set(next);
   }
 
