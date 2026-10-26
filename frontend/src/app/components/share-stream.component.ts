@@ -71,12 +71,12 @@ export class ShareStreamComponent implements AfterViewInit, OnDestroy {
 
     // a miner picture with several fans (the Goldshell) marks them with [data-fan-origin]: the streams leave from one after the other
     const origins = fan.querySelectorAll<HTMLElement>('[data-fan-origin]');
-    // a Goldshell on ethernet: the hash leaves from the hashrelay and DATUM Gateway logos (one after the other) when they show,
+    // a Goldshell on ethernet: the hash leaves from the DATUM Gateway logo when it shows,
     // else from the ethernet router; any other miner from its fan
     const panel = origins.length ? fan.closest('.panel') : null;
     const logos = panel ? Array.from(panel.querySelectorAll<HTMLElement>('[data-hash-origin]')) : [];
     const router = origins.length && !logos.length ? panel?.querySelector<HTMLImageElement>('.link:not([hidden]) img[src*="ethernet"]') : null;
-    const f = logos.length ? this.centerOf(logos[this.originTurn++ % logos.length]) : router ? this.routerOrigin(router) : (origins.length ? origins[this.originTurn++ % origins.length] : fan).getBoundingClientRect();
+    const f = logos.length ? this.centerOf(logos[0]) : router ? this.routerOrigin(router) : (origins.length ? origins[this.originTurn++ % origins.length] : fan).getBoundingClientRect();
     const target = () => {
       const r = block.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height * 0.6 };
