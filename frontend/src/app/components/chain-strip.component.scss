@@ -6,6 +6,10 @@ app-chain-strip {
   .strip-head.left { grid-column: 1; justify-self: end; margin-right: 40px; }      /* over the three blocks before the fan */
   .strip-head.right { grid-column: 3; justify-self: start; margin-left: 48px; }    /* over the three newest mined blocks */
   .strip > .half, .strip > .gate { grid-row: 2; }
+  /* a zero-width column cell, right-aligned like the candidate block, so the icon is centred under it */
+  .strip > .link { grid-row: 3; grid-column: 1; justify-self: end; position: relative; width: 0; height: 92px; margin: 6px calc(40px + (var(--s) + var(--d)) / 2) 0 0; pointer-events: none; }
+  .strip > .link img { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 92px; height: auto; opacity: 0.9; filter: drop-shadow(0 0 8px rgba(255,255,255,.28)); }
+  .strip > .link span { position: absolute; left: 50%; top: 66px; transform: translateX(-50%); font: 600 10.5px/1 var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
   .strip > .half.projected { grid-column: 1; } .strip > .gate { grid-column: 2; } .strip > .half.mined { grid-column: 3; }
   /* each side scrolls on its own; a block that would only half fit is kept out of sight until it does */
   .half { position: relative; display: flex; gap: 40px; min-width: 0; padding: 6px 40px 6px 20px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: rgba(160,170,230,.35) transparent; }

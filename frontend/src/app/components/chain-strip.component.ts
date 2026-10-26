@@ -91,6 +91,11 @@ const BA_REJ = { t: 4000, pick: 300, check: 700 };
         </div>
       </div>
 
+      @if (connection()) {
+        <!-- the ethernet link, centred under the candidate block (the last block of the left half) -->
+        <div class="link" aria-label="Ethernet"><img src="/connection-ethernet.svg" alt="" draggable="false" /><span>Ethernet</span></div>
+      }
+
       <div class="half mined">
         @for (b of chain()?.blocks ?? []; track b.hash) {
           <a class="block-wrap enter" [class.datum]="b.datum === 'compatible'" [class.datum-verified]="b.datum === 'verified'" [class.datum-central]="b.datum === 'centralised'" [attr.title]="b.datum ? datumTitle[b.datum] : null" [attr.href]="explorer() && !b.partial ? explorer() + b.hash : null" target="_blank" rel="noopener" (click)="openMined($event, b)">
@@ -250,6 +255,8 @@ export class ChainStripComponent implements AfterViewInit, OnDestroy {
     centralised: 'Centralised: mined by a pool that builds the block template for its miners',
   };
   readonly chain = input<ChainState | null>(null);
+  /** show the ethernet icon under the candidate block (dashboard, once a miner is connected) */
+  readonly connection = input(false);
 
   readonly socket = inject(FleetSocketService);
   private zone = inject(NgZone);

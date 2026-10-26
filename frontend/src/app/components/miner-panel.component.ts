@@ -42,10 +42,6 @@ import { STATUS_LABEL } from '../lib/status';
         />
       }
 
-      <div class="links" aria-label="Ethernet and Wi-Fi">
-        <figure><img src="/connection-ethernet.svg" alt="" draggable="false" style="width: 92px" /><figcaption>Ethernet</figcaption></figure>
-        <figure><img src="/connection-wifi.svg" alt="" draggable="false" style="width: 58px" /><figcaption>Wi-Fi</figcaption></figure>
-      </div>
       </div>
 
       <div class="body">
@@ -125,12 +121,9 @@ import { STATUS_LABEL } from '../lib/status';
   styles: [
     `
       :host { display: block; }
-      /* the Goldshell box (or fan) with the ethernet and Wi-Fi icons beside it, in the same card */
-      .visual { display: flex; align-items: center; justify-content: center; gap: 26px; justify-self: center; }
-      .links { display: grid; gap: 22px; justify-items: center; opacity: 0.9; pointer-events: none; }
-      .links figure { margin: 0; display: grid; justify-items: center; gap: 8px; }
-      .links img { display: block; height: auto; filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.28)); }
-      .links figcaption { font: 600 10.5px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+      /* the text on the left, the miner (smaller) on the right of the card */
+      .visual { grid-column: 2; grid-row: 1; display: flex; align-items: center; justify-content: center; }
+      .body { grid-column: 1; grid-row: 1; }
       .cards { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 12px; font-variant-numeric: tabular-nums; }
       .cards th { text-align: right; font-weight: 500; color: var(--muted, #9aa0a6); padding: 4px 6px; border-bottom: 1px solid var(--line); }
       .cards td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--line); }
@@ -139,16 +132,16 @@ import { STATUS_LABEL } from '../lib/status';
       .panel {
         --state: var(--good);
         display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 18px;
-        align-items: start;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 28px;
+        align-items: center;
         padding: 0;
       }
       .panel.not-submitting { --state: var(--orange); }
       .panel.not-hashing { --state: var(--bad); }
       .panel.not-hashing dd { color: var(--muted); }
-      .big-fan { --fan-size: 150px; }
-      .big-fan.gs { --gs-height: 210px; }
+      .big-fan { --fan-size: 120px; }
+      .big-fan.gs { --gs-height: 160px; }
       .body { display: grid; gap: 14px; min-width: 0; }
       header { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
       h2 { margin: 0 0 4px; font: 600 24px/1.1 var(--display); letter-spacing: 0.02em; }
@@ -192,7 +185,9 @@ import { STATUS_LABEL } from '../lib/status';
       .health-btn:hover { text-decoration: underline; }
       .health-btn:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 3px; }
       @media (max-width: 640px) {
-        .panel { padding: 0; }
+        .panel { grid-template-columns: 1fr; justify-items: center; padding: 0; }
+        .visual, .body { grid-column: 1; grid-row: auto; }
+        .body { width: 100%; }
         .big-fan { --fan-size: 110px; }
         .big-fan.gs { --gs-height: 170px; }
       }
