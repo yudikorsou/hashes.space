@@ -2,21 +2,6 @@
 
 main { padding: 24px 20px 24px; max-width: 1100px; margin: 0 auto; display: grid; gap: 20px; }
 
-.modes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.modes li {
-  --state: var(--good);
-  padding: 12px 0 0;
-  border-top: 2px solid var(--line-strong);
-  font-size: 13px;
-  color: var(--muted);
-  opacity: 0.55;
-  b { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; color: var(--state); font: 600 12px/1.2 var(--sans); text-transform: uppercase; letter-spacing: 0.05em; }
-  b::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--state); flex: none; }
-  &.on { opacity: 1; border-top-color: var(--state); }
-}
-.modes .not-submitting { --state: var(--orange); }
-.modes .not-hashing { --state: var(--bad); }
-
 .empty {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -33,7 +18,6 @@ main { padding: 24px 20px 24px; max-width: 1100px; margin: 0 auto; display: grid
 
 @media (max-width: 720px) {
   main { padding-inline: 16px; }
-  .modes { grid-template-columns: 1fr; }
   .empty { grid-template-columns: 1fr; justify-items: center; text-align: center; }
 }
 

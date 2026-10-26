@@ -4,6 +4,7 @@ import { MinerSettingsPage } from './pages/miner-settings.page';
 import { AsicPage } from './pages/asic.page';
 import { FleetPage } from './pages/fleet.page';
 import { HashrelayPage } from './pages/hashrelay.page';
+import { HowToReadPage } from './pages/how-to-read.page';
 import { BlockSharesPage } from './pages/block-shares.page';
 
 export const routes: Routes = [
@@ -15,6 +16,7 @@ export const routes: Routes = [
   { path: 'fleet', component: FleetPage, title: 'Fleet · hashes.space' },
   { path: 'hashrelay', component: HashrelayPage, title: 'hashrelay · hashes.space' },
   { path: 'settings', component: MinerSettingsPage, title: 'Miner settings · hashes.space' },
+  { path: 'how-to-read', component: HowToReadPage, title: 'How to read · hashes.space' },
   { path: 'block/:height', component: BlockSharesPage, title: 'Block shares · hashes.space' },
   { path: 'miners', redirectTo: 'settings' },
   { path: '**', redirectTo: '' },

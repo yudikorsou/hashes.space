@@ -117,8 +117,6 @@ const clockSec = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-di
           <tr><td>{{ clock(p[0]) }}</td><td>{{ p[1] === null ? 'no reading' : fmt(p[1]) }}</td><td>{{ p[2] === null ? '–' : fmt(p[2]) }}</td></tr>
         }
       </table>
-      <!-- what the three colours of the miner mean -->
-      <ng-content select="[modes]" />
       <ng-content select="[foot]" />
     </section>
   `,
