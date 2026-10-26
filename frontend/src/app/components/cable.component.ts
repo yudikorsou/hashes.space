@@ -226,7 +226,7 @@ export class CableComponent implements OnDestroy {
       const bb = (below ? below.getBoundingClientRect().bottom : r.bottom) - P.top; // the pipe ends at the "Candidate block / your shares" box under the cube
       const rl = e.left - P.left - 6;
       const rr = e.right - P.left + 6;
-      const cy = py - 118; // the middle of the hashrelay + DATUM box on the vertical part
+      const cy = (bb + py - R) / 2; // the hashrelay + DATUM box sits midway on the vertical part: pipe above it for the hashes, pipe below it for the JSON
       const boxH = DH + 2 * BOX_PAD;
       const top = cy - boxH / 2;
       const bot = cy + boxH / 2;
@@ -234,7 +234,7 @@ export class CableComponent implements OnDestroy {
       const dcx = bx + (DW + LOGO_GAP) / 2; // the DATUM logo: the pair is centred on the pipe
       const hx = dcx - TW / 2 - LOGO_GAP - DW;
       const capX = dcx + TW / 2 + 22;
-      const room = rl - px > 24 && bx - R - rr > 24 && top > bb + 60 && bot < py - R - 10;
+      const room = rl - px > 24 && bx - R - rr > 24 && top > bb + 36 && bot < py - R - 24;
       if (room && !this.hitsHeader(panel, P, { l: hx - 12, r: capX + 190, t: top - 4, b: bot + 4 })) {
         const aEnd = rl + 4;
         const bStart = rr - 4;
@@ -273,9 +273,11 @@ export class CableComponent implements OnDestroy {
       st.borderRadius = '12px';
       st.padding = '6px 14px';
       st.boxSizing = 'border-box';
+      st.width = 'fit-content';
+      st.marginInline = 'auto';
       below.dataset['pipeInlet'] = '1';
     } else if (below.dataset['pipeInlet']) {
-      st.background = st.border = st.borderRadius = st.padding = st.boxSizing = '';
+      st.background = st.border = st.borderRadius = st.padding = st.boxSizing = st.width = st.marginInline = '';
       delete below.dataset['pipeInlet'];
     }
   }
