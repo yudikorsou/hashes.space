@@ -87,9 +87,9 @@ interface Packet {
       <g [attr.filter]="'url(#' + pid + '-tg)'" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" font-weight="600" #pk></g>
     </svg>
     @if (geo()?.datum; as d) {
-      <img class="datum" src="/hashrelay.svg" alt="hashrelay" draggable="false" [style.left.px]="d.x" [style.top.px]="d.y" />
+      <img class="datum" data-hash-origin src="/hashrelay.svg" alt="hashrelay" draggable="false" [style.left.px]="d.x" [style.top.px]="d.y" />
       <span class="plus" [style.left.px]="d.plusX" [style.top.px]="d.cy">+</span>
-      <img class="datum-logo" src="/datum-gateway.svg" alt="DATUM Gateway" draggable="false" [style.left.px]="d.tx" [style.top.px]="d.ty" />
+      <img class="datum-logo" data-hash-origin src="/datum-gateway.svg" alt="DATUM Gateway" draggable="false" [style.left.px]="d.tx" [style.top.px]="d.ty" />
       <span class="datum-tag" [style.left.px]="d.cx" [style.top.px]="d.labelY">hashrelay + DATUM Gateway</span>
       @if (port(); as p) {
         <span class="datum-port" [style.left.px]="d.cx" [style.top.px]="d.labelY + 16">Stratum port {{ p }}</span>

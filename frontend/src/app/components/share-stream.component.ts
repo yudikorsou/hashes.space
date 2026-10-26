@@ -47,6 +47,12 @@ export class ShareStreamComponent implements AfterViewInit, OnDestroy {
 
   private originTurn = 0;
 
+  /** the middle of a logo */
+  private centerOf(el: HTMLElement): DOMRect {
+    const r = el.getBoundingClientRect();
+    return new DOMRect(r.left + r.width / 2, r.top + r.height / 2, 0, 0);
+  }
+
   /** the middle of the router logo (a small box there, so the stream starts on the router itself) */
   private routerOrigin(img: HTMLElement): DOMRect {
     const r = img.getBoundingClientRect();
@@ -65,9 +71,12 @@ export class ShareStreamComponent implements AfterViewInit, OnDestroy {
 
     // a miner picture with several fans (the Goldshell) marks them with [data-fan-origin]: the streams leave from one after the other
     const origins = fan.querySelectorAll<HTMLElement>('[data-fan-origin]');
-    // a Goldshell on ethernet: its shares reach the block through the ethernet router, so the streams leave from the router logo
-    const router = origins.length ? fan.closest('.panel')?.querySelector<HTMLImageElement>('.link:not([hidden]) img[src*="ethernet"]') : null;
-    const f = router ? this.routerOrigin(router) : (origins.length ? origins[this.originTurn++ % origins.length] : fan).getBoundingClientRect();
+    // a Goldshell on ethernet: the hash leaves from the hashrelay and DATUM Gateway logos (one after the other) when they show,
+    // else from the ethernet router; any other miner from its fan
+    const panel = origins.length ? fan.closest('.panel') : null;
+    const logos = panel ? Array.from(panel.querySelectorAll<HTMLElement>('[data-hash-origin]')) : [];
+    const router = origins.length && !logos.length ? panel?.querySelector<HTMLImageElement>('.link:not([hidden]) img[src*="ethernet"]') : null;
+    const f = logos.length ? this.centerOf(logos[this.originTurn++ % logos.length]) : router ? this.routerOrigin(router) : (origins.length ? origins[this.originTurn++ % origins.length] : fan).getBoundingClientRect();
     const target = () => {
       const r = block.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height * 0.6 };
