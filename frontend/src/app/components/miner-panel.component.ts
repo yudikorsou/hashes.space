@@ -20,7 +20,10 @@ import { STATUS_LABEL } from '../lib/status';
   imports: [FanComponent, GoldshellComponent, CpuComponent, GpuComponent, DecimalPipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <img class="link" src="/connection-icons.svg" alt="Ethernet and Wi-Fi" draggable="false" />
+    <div class="links" aria-label="Ethernet and Wi-Fi">
+      <figure><img src="/connection-ethernet.svg" alt="" draggable="false" style="width: 112px" /><figcaption>Ethernet</figcaption></figure>
+      <figure><img src="/connection-wifi.svg" alt="" draggable="false" style="width: 70px" /><figcaption>Wi-Fi</figcaption></figure>
+    </div>
     <article [class]="'panel ' + miner().status">
       <!-- data-fan is the launch point for this miner's share streams -->
       @if (miner().gpu) {
@@ -120,7 +123,10 @@ import { STATUS_LABEL } from '../lib/status';
     `
       :host { display: grid; gap: 4px; }
       /* the ethernet and Wi-Fi icons hang on the card, centred above it */
-      .link { justify-self: center; width: 230px; max-width: 70%; height: auto; opacity: 0.9; pointer-events: none; }
+      .links { justify-self: center; display: flex; align-items: flex-end; gap: 44px; opacity: 0.9; pointer-events: none; }
+      .links figure { margin: 0; display: grid; justify-items: center; gap: 8px; }
+      .links img { display: block; height: auto; filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.28)); }
+      .links figcaption { font: 600 10.5px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
       .cards { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 12px; font-variant-numeric: tabular-nums; }
       .cards th { text-align: right; font-weight: 500; color: var(--muted, #9aa0a6); padding: 4px 6px; border-bottom: 1px solid var(--line); }
       .cards td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--line); }
