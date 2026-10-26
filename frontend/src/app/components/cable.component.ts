@@ -163,7 +163,7 @@ export class CableComponent implements OnDestroy {
     const g = img.getBoundingClientRect();
     const e = logo.getBoundingClientRect();
     if (!g.width || !e.width) return;
-    const px = g.left - P.left + g.width * 0.29;
+    const px = g.left - P.left + g.width * 0.97; // the lane starts at the miner's right edge, level with its ethernet port (it never covers the miner)
     const py = g.top - P.top + g.height * 0.877;
     // the lane ends just inside the router's left edge; the router sits level with the port, so the line is straight
     const ex = e.left - P.left + e.width * 0.06;
