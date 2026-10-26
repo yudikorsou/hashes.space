@@ -185,6 +185,7 @@ export class CableComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.sub?.unsubscribe();
+    this.inlet(document.querySelector<HTMLElement>('#mining-block')?.closest('.block-wrap')?.querySelector<HTMLElement>('.below') ?? null, false);
     window.removeEventListener('resize', this.onResize);
     cancelAnimationFrame(this.raf);
     this.timers.forEach(clearTimeout);
@@ -199,7 +200,10 @@ export class CableComponent implements OnDestroy {
     const panel = this.host.nativeElement.parentElement;
     const img = panel?.querySelector<HTMLElement>('app-goldshell svg');
     const logo = panel?.querySelector<HTMLElement>('.link:not([hidden]) img');
-    if (!this.show() || !panel || !img || !logo || window.innerWidth < 640) return this.set(null);
+    if (!this.show() || !panel || !img || !logo || window.innerWidth < 640) {
+      this.inlet(document.querySelector<HTMLElement>('#mining-block')?.closest('.block-wrap')?.querySelector<HTMLElement>('.below') ?? null, false);
+      return this.set(null);
+    }
     const P = panel.getBoundingClientRect();
     const g = img.getBoundingClientRect();
     const e = logo.getBoundingClientRect();
@@ -214,10 +218,12 @@ export class CableComponent implements OnDestroy {
     // while hashrelay relays: the pipe turns up under the candidate block and runs through the hashrelay + DATUM box
     let pipe: Pipe | null = null;
     const blk = document.getElementById('mining-block');
+    const below = blk?.closest('.block-wrap')?.querySelector<HTMLElement>('.below') ?? null;
+    this.inlet(below, !!blk && Date.now() - this.lastRaw < LOGO_FOR_MS);
     if (blk && Date.now() - this.lastRaw < LOGO_FOR_MS) {
       const r = blk.getBoundingClientRect();
       const bx = r.left - P.left + r.width / 2;
-      const bb = r.bottom - P.top;
+      const bb = (below ? below.getBoundingClientRect().bottom : r.bottom) - P.top; // the pipe ends at the "Candidate block / your shares" box under the cube
       const rl = e.left - P.left - 6;
       const rr = e.right - P.left + 6;
       const cy = py - 118; // the middle of the hashrelay + DATUM box on the vertical part
@@ -253,7 +259,25 @@ export class CableComponent implements OnDestroy {
         };
       }
     }
+    if (!pipe) this.inlet(below, false);
     this.set({ a, pipe });
+  }
+
+  /** the "Candidate block" label and "your shares" counter become the pipe's inlet: one box the pipe runs up to (the hashes arrive at its bottom edge) */
+  private inlet(below: HTMLElement | null, on: boolean): void {
+    if (!below) return;
+    const st = below.style;
+    if (on) {
+      st.background = '#10121c';
+      st.border = '1.5px solid rgba(27, 216, 244, 0.6)';
+      st.borderRadius = '12px';
+      st.padding = '6px 14px';
+      st.boxSizing = 'border-box';
+      below.dataset['pipeInlet'] = '1';
+    } else if (below.dataset['pipeInlet']) {
+      st.background = st.border = st.borderRadius = st.padding = st.boxSizing = '';
+      delete below.dataset['pipeInlet'];
+    }
   }
 
   /** the miner's name, address and status badge (top right of the card) stay uncovered */
