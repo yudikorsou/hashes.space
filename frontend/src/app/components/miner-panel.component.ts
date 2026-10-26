@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestroy, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CpuInfo, Miner, NetworkInfo, cpuLine } from '../models';
@@ -173,7 +173,8 @@ import { BlockSharesService } from '../services/block-shares.service';
       header { display: flex; flex-direction: row; align-items: center; text-align: center; gap: 36px; }
       .info { display: flex; flex-direction: column; align-items: center; gap: 12px; }
       .body > header { justify-self: end; align-self: start; margin-right: 28px; }
-      .how { position: absolute; z-index: 3; display: grid; gap: 5px; }
+      .how { position: absolute; z-index: 3; display: grid; gap: 5px; animation: how-in 0.4s ease-out; }
+      @keyframes how-in { from { opacity: 0; } }
       .how b { font: 600 9.5px/1 var(--sans); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text); }
       .how p { margin: 0; color: var(--muted); font-size: 10.5px; line-height: 1.3; }
       /* room above the pipe for the explanation */
@@ -241,7 +242,7 @@ import { BlockSharesService } from '../services/block-shares.service';
     `,
   ],
 })
-export class MinerPanelComponent implements OnDestroy {
+export class MinerPanelComponent implements AfterViewInit, OnDestroy {
   readonly miner = input.required<Miner>();
   /** bumps every second from the parent so "x s ago" stays fresh */
   readonly now = input(Date.now());
@@ -253,6 +254,7 @@ export class MinerPanelComponent implements OnDestroy {
   readonly linkY = signal<number | null>(null);
   /** room left of the pipe's vertical part, next to the miner (x and width relative to the card), or null when there is none */
   /** pushes the name block right of the hashrelay + DATUM caption, so it is centred in what is left of the card */
+  private warm = 0;
   readonly sideShift = signal(0);
   readonly zone = signal<{ x: number; y: number; w: number } | null>(null);
   /** the status and its sentence go on the left of the card (a Goldshell on ethernet with room for it) */
@@ -302,7 +304,18 @@ export class MinerPanelComponent implements OnDestroy {
     });
   }
 
+  /** place the pipe's label and the explanation from the first frames on (the strip above may still be laying out), not after the next tick */
+  ngAfterViewInit(): void {
+    const t0 = performance.now();
+    const loop = () => {
+      this.placeLink();
+      if (performance.now() - t0 < 3000) this.warm = requestAnimationFrame(loop);
+    };
+    this.warm = requestAnimationFrame(loop);
+  }
+
   ngOnDestroy(): void {
+    cancelAnimationFrame(this.warm);
     clearInterval(this.avgTimer);
   }
 

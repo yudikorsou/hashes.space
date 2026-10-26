@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, ViewChild, computed, effect, inject, input, signal } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, computed, effect, inject, input, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { FleetSocketService } from '../services/fleet-socket.service';
 
@@ -150,7 +150,9 @@ interface Packet {
     }
   `,
   styles: [`
-    :host { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+    :host { position: absolute; inset: 0; pointer-events: none; z-index: 2; animation: pipe-in 0.4s ease-out; }
+    @keyframes pipe-in { from { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { :host { animation: none; } }
     svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
     svg[hidden] { display: none; }
     .datum { position: absolute; width: ${DW}px; height: ${DH}px; filter: drop-shadow(0 0 8px rgba(27, 216, 244, 0.28)); }
@@ -162,7 +164,7 @@ interface Packet {
     .datum-tag { position: absolute; font: 600 9.5px/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
   `],
 })
-export class CableComponent implements OnDestroy {
+export class CableComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly minerId = input.required<string>();
   /** the pool address the miner reports (its Stratum port is shown under the hashrelay logo) */
   readonly poolUrl = input<string | undefined>(undefined);
@@ -181,6 +183,7 @@ export class CableComponent implements OnDestroy {
   private sub?: Subscription;
   private packets: Packet[] = [];
   private raf = 0;
+  private warm = 0;
   private lastRaw = 0;
   private key = '';
   private timers = new Set<ReturnType<typeof setTimeout>>();
@@ -221,7 +224,29 @@ export class CableComponent implements OnDestroy {
     });
   }
 
+  /** the pipe is known from the first frame on: a miner hashrelay relayed before keeps it when the page is opened again */
+  ngOnInit(): void {
+    this.key = `hs.relay.${this.minerId()}`;
+    try {
+      const t = Number(localStorage.getItem(this.key));
+      if (t && Date.now() - t < LOGO_FOR_MS) this.lastRaw = t;
+    } catch {
+      /* no storage: the pipe waits for the first line */
+    }
+  }
+
+  /** the strip above and the miner may still be laying out: measure every frame for the first moments, so the pipe is drawn as soon as they are there */
+  ngAfterViewInit(): void {
+    const t0 = performance.now();
+    const loop = () => {
+      this.measure();
+      if (performance.now() - t0 < 3000) this.warm = requestAnimationFrame(loop);
+    };
+    this.zone.runOutsideAngular(() => (this.warm = requestAnimationFrame(loop)));
+  }
+
   ngOnDestroy(): void {
+    cancelAnimationFrame(this.warm);
     this.sub?.unsubscribe();
     window.removeEventListener('resize', this.onResize);
     cancelAnimationFrame(this.raf);
