@@ -53,12 +53,6 @@ export class ShareStreamComponent implements AfterViewInit, OnDestroy {
     return new DOMRect(r.left + r.width / 2, r.top + r.height / 2, 0, 0);
   }
 
-  /** the middle of the router logo (a small box there, so the stream starts on the router itself) */
-  private routerOrigin(img: HTMLElement): DOMRect {
-    const r = img.getBoundingClientRect();
-    return new DOMRect(r.left + r.width / 2, r.top + r.height * 0.55, 0, 0);
-  }
-
   private launch(minerId: string, hash: string, difficulty: number, accepted: boolean): void {
     const fan = document.querySelector<HTMLElement>(`[data-fan="${CSS.escape(minerId)}"]`);
     const block = document.getElementById('mining-block');
@@ -71,19 +65,18 @@ export class ShareStreamComponent implements AfterViewInit, OnDestroy {
 
     // a miner picture with several fans (the Goldshell) marks them with [data-fan-origin]: the streams leave from one after the other
     const origins = fan.querySelectorAll<HTMLElement>('[data-fan-origin]');
-    // a Goldshell on ethernet: the hash leaves from the DATUM Gateway logo when it shows,
-    // else from the ethernet router; any other miner from its fan
+    // a Goldshell on ethernet: the hash leaves ONLY from the DATUM Gateway logo (never from the ethernet router);
+    // any other miner from its fan
     const panel = origins.length ? fan.closest('.panel') : null;
-    const logos = panel ? Array.from(panel.querySelectorAll<HTMLElement>('[data-hash-origin]')) : [];
-    const router = origins.length && !logos.length ? panel?.querySelector<HTMLImageElement>('.link:not([hidden]) img[src*="ethernet"]') : null;
-    const f = logos.length ? this.centerOf(logos[0]) : router ? this.routerOrigin(router) : (origins.length ? origins[this.originTurn++ % origins.length] : fan).getBoundingClientRect();
+    const logo = panel ? panel.querySelector<HTMLElement>('[data-hash-origin], .datum-logo') : null;
+    const f = logo ? this.centerOf(logo) : (origins.length ? origins[this.originTurn++ % origins.length] : fan).getBoundingClientRect();
     const target = () => {
       const r = block.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height * 0.6 };
     };
     this.renderer.launch({ x: f.left + f.width / 2, y: f.top + f.height / 2 }, target, hash.toLowerCase(), {   // the whole hash, every character of it, as the miner's share made it
       whole: true,
-      straight: logos.length > 0, // out of the DATUM Gateway logo the hash goes straight, inside its lane, into the block
+      straight: !!logo, // out of the DATUM Gateway logo the hash goes straight, inside its lane, into the block
       spacing: 9,
       accepted,
       lucky,
