@@ -1,13 +1,11 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { CpuInfo, GpuCard, Miner, NetworkInfo, cpuLine } from '../models';
+import { CpuInfo, Miner, NetworkInfo, cpuLine } from '../models';
 import { FanComponent } from './fan.component';
 import { GoldshellComponent } from './goldshell.component';
 import { CableComponent } from './cable.component';
 import { CpuComponent } from './cpu.component';
 import { GpuComponent } from './gpu.component';
-import { formatAgo, formatDiff, formatHashrate } from '../lib/format';
 import { STATUS_LABEL } from '../lib/status';
 
 /**
@@ -18,7 +16,7 @@ import { STATUS_LABEL } from '../lib/status';
 @Component({
   selector: 'app-miner-panel',
   standalone: true,
-  imports: [FanComponent, GoldshellComponent, CableComponent, CpuComponent, GpuComponent, DecimalPipe, RouterLink],
+  imports: [FanComponent, GoldshellComponent, CableComponent, CpuComponent, GpuComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article [class]="'panel ' + miner().status">
@@ -81,27 +79,7 @@ import { STATUS_LABEL } from '../lib/status';
           <p class="reason"><span class="locate">LED blinking</span></p>
         }
 
-        <dl>
-          <div><dt>Hashrate</dt><dd>{{ hashrate() }}</dd></div>
-          @if (miner().session) {
-            <div><dt>Submitting for</dt><dd>{{ sessionClock() }}</dd></div>
-          }
-          @if (miner().gpu; as g) {
-            <div><dt>Hottest card</dt><dd>{{ miner().temperatureC ? miner().temperatureC + ' °C' : '–' }}</dd></div>
-            <div><dt>Power</dt><dd>{{ totalPower(g.cards) }}</dd></div>
-          } @else {
-            @if (miner().cpu; as c) {
-              <div><dt>Mining threads</dt><dd>{{ c.miningThreads }} <small>of {{ c.threads }}</small></dd></div>
-              <div><dt>Per thread</dt><dd>{{ perThread(c) }}</dd></div>
-            } @else {
-              <div><dt>Chip temp</dt><dd>{{ miner().temperatureC ? miner().temperatureC + ' °C' : '–' }}</dd></div>
-              <div><dt>Fan</dt><dd>{{ miner().fanRpm ? (miner().fanRpm | number) + ' rpm' : '–' }}</dd></div>
-            }
-          }
-          <div><dt>Shares to your node</dt><dd>{{ miner().sharesAccepted | number }} <small>/ {{ miner().sharesRejected }} rej</small></dd></div>
-          <div><dt>Last share</dt><dd>{{ lastShare() }}</dd></div>
-          <div><dt>Best diff</dt><dd>{{ bestDiff() }}</dd></div>
-        </dl>
+
 
         @if (miner().gpu; as g) {
           <table class="cards" aria-label="Graphics cards">
@@ -121,13 +99,7 @@ import { STATUS_LABEL } from '../lib/status';
           </table>
         }
 
-        <footer>
-          <span [title]="miner().poolUrl ?? ''">{{ poolHost() }}</span>
-          <span class="actions">
-            <button type="button" class="health-btn" [attr.aria-expanded]="healthOpen()" (click)="toggleHealth.emit()">{{ healthOpen() ? 'Hide hashrate health' : 'View hashrate health' }}</button>
-            <a [routerLink]="['/settings']">Miner settings</a>
-          </span>
-        </footer>
+
       </div>
     </article>
   `,
@@ -225,8 +197,6 @@ export class MinerPanelComponent {
   readonly now = input(Date.now());
   /** the blockchain stream the page shows */
   readonly network = input<NetworkInfo | null>(null);
-  /** is the Hashrate health section below the card open? */
-  readonly healthOpen = input(false);
   /** x of the candidate block's centre, relative to the card (null when there is no candidate block on this page) */
   readonly linkX = signal<number | null>(null);
   /** a Goldshell on ethernet: the router sits on the pipe, level with the miner's port (y relative to the card); otherwise null */
@@ -234,7 +204,6 @@ export class MinerPanelComponent {
   /** connected through Wi-Fi (Miner settings → Network, or what the miner reports) instead of an ethernet cable */
   readonly wifi = computed(() => this.miner().connection === 'wifi');
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
-  readonly toggleHealth = output<void>();
 
   constructor() {
     // the card is redrawn every second (now), and the strip can scroll or resize: re-measure then
@@ -281,40 +250,9 @@ export class MinerPanelComponent {
   readonly label = computed(() => (this.miner().status === 'hashing' ? 'Connected and hashing now · live' : STATUS_LABEL[this.miner().status]));
   /** a miner that can't hash here (wrong blockchain network, offline, …) does no useful work: show 0 */
   readonly effectiveThs = computed(() => (this.miner().status === 'not-hashing' ? 0 : this.miner().hashrateThs));
-  readonly hashrate = computed(() => formatHashrate(this.effectiveThs()));
-  // CPU miners (RandomX) count difficulty in hashes; ASICs in Bitcoin units of 2^32 hashes
-  readonly bestDiff = computed(() => (this.miner().bestShareDiff ? formatDiff(this.miner().bestShareDiff * (this.miner().cpu ? 2 ** 32 : 1)) : '–'));
-  /** how long the miner has been submitting shares: 12m 03s, 1h 02m 03s */
-  readonly sessionClock = computed(() => {
-    const since = this.miner().session?.since;
-    if (!since) return '';
-    const t = Math.max(0, Math.floor((this.now() - since) / 1000));
-    const h = Math.floor(t / 3600);
-    const m = Math.floor((t % 3600) / 60);
-    const sec = String(t % 60).padStart(2, '0');
-    return h ? `${h}h ${String(m).padStart(2, '0')}m ${sec}s` : `${m}m ${sec}s`;
-  });
-  readonly lastShare = computed(() => formatAgo(this.miner().lastShareAt, this.now()));
-  readonly poolHost = computed(() => {
-    const url = this.miner().poolUrl;
-    return url ? url.replace(/^stratum\+(tcp|ssl|tls):\/\//, '') : 'no pool set up';
-  });
-
-  /** the rig's power draw: the sum of its cards */
-  totalPower(cards: GpuCard[]): string {
-    const w = cards.reduce((a, c) => a + (c.powerW ?? 0), 0);
-    return w ? `${Math.round(w)} W` : '–';
-  }
 
   /** "16 cores · 32 threads" */
   coresLine(c: CpuInfo): string {
     return cpuLine(c);
-  }
-
-  /** average hashrate of one mining thread */
-  perThread(c: CpuInfo): string {
-    const t = c.threadHashrates?.length ? c.threadHashrates : null;
-    const hs = t ? t.reduce((a, b) => a + b, 0) / t.length : c.miningThreads ? (this.effectiveThs() * 1e12) / c.miningThreads : 0;
-    return hs ? formatHashrate(hs / 1e12) : '–';
   }
 }

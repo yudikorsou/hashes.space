@@ -51,6 +51,9 @@ const clockSec = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-di
         </div>
       </header>
 
+      <!-- the miner's figures sit under the title, the pool and Miner settings at the bottom -->
+      <ng-content select="[stats]" />
+
       <dl class="big">
         <div class="n rep"><dt><span class="key rep" aria-hidden="true"></span>Reported by the miner</dt><dd>{{ big(nowThs()) }}<small> {{ unit(nowThs()) }}</small></dd></div>
         <div class="n sub"><dt><span class="key sub" aria-hidden="true"></span>Submitted to your node <small>(from shares, {{ windowLabel() }} average)</small></dt><dd>@if (health().level === 'none') { – } @else { {{ big(health().submittedNow) }}<small> {{ unit(health().submittedNow) }}</small> }</dd></div>
@@ -114,6 +117,7 @@ const clockSec = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-di
           <tr><td>{{ clock(p[0]) }}</td><td>{{ p[1] === null ? 'no reading' : fmt(p[1]) }}</td><td>{{ p[2] === null ? '–' : fmt(p[2]) }}</td></tr>
         }
       </table>
+      <ng-content select="[foot]" />
     </section>
   `,
   styles: [
