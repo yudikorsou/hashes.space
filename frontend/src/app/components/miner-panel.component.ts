@@ -166,7 +166,7 @@ import { BlockSharesService } from '../services/block-shares.service';
       .how p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.35; }
       /* room above the pipe for the explanation */
       .panel.explained { padding-top: 48px; }
-      .panel.explained.flat { padding-top: 82px; }
+      .panel.explained.flat { padding-top: 118px; }
       .side-stats { margin: 6px 0 0; display: flex; justify-content: flex-end; gap: 10px 32px; flex-wrap: wrap; }
       .side-stats > div { text-align: right; }
       .side-stats dt { font: 500 10.5px/1 var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
@@ -304,10 +304,11 @@ export class MinerPanelComponent implements OnDestroy {
       // the room next to the miner, left of the node box on the pipe's vertical part (hashrelay + DATUM box starts about 94px left of the pipe)
       const x0 = Math.round(px + 20);
       const w = Math.round(bx - 94 - x0);
-      // beside the miner when there is room, otherwise as a strip across the top of the card
-      const zone = w >= 300 ? { x: x0, w, flat: false } : { x: 20, w: Math.round(p.width - 40), flat: true };
+      // beside the miner when there is room; otherwise a block across the top of the card, left of the node box (never over the pipe)
+      const wTop = Math.round(bx - 94 - 20 - 14);
+      const zone = w >= 210 ? { x: x0, w, flat: false } : wTop >= 150 ? { x: 20, w: wTop, flat: true } : null;
       const z0 = this.zone();
-      if (zone.x !== z0?.x || zone.w !== z0?.w || zone.flat !== z0?.flat) this.zone.set(zone);
+      if (zone?.x !== z0?.x || zone?.w !== z0?.w || zone?.flat !== z0?.flat) this.zone.set(zone);
       if (this.linkY() !== py) this.linkY.set(py);
       if (mid !== this.linkX()) this.linkX.set(mid);
       return;
