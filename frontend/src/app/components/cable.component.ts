@@ -5,11 +5,11 @@ import { FleetSocketService } from '../services/fleet-socket.service';
 let nextId = 0;
 const SPEED = 45; // px per second
 const CHAR = 4.9; // width of one character of the 8px monospace text
-const DW = 64; // the hashrelay logo (no box around it)
-const DH = 48;
-const TW = 42; // the DATUM logo, next to it
-const TH = 48;
-const LOGO_GAP = 60;
+const DW = 52; // the hashrelay logo (no box around it)
+const DH = 39;
+const TW = 33; // the DATUM logo, next to it with a + between them
+const TH = 38;
+const LOGO_GAP = 30;
 const LOGO_FOR_MS = 120_000; // hashrelay's logo shows while its lines keep coming
 
 interface Lane {
@@ -27,7 +27,7 @@ interface Geometry {
   /** router to hashrelay's pool, when hashrelay is relaying */
   b: Lane | null;
   /** the hashrelay logo */
-  datum: { x: number; y: number; cx: number; labelY: number; tx: number; tcx: number } | null;
+  datum: { x: number; y: number; cx: number; cy: number; labelY: number; tx: number; ty: number; plusX: number } | null;
 }
 
 interface Packet {
@@ -88,11 +88,11 @@ interface Packet {
     </svg>
     @if (geo()?.datum; as d) {
       <img class="datum" src="/hashrelay.svg" alt="hashrelay" draggable="false" [style.left.px]="d.x" [style.top.px]="d.y" />
-      <span class="datum-tag" [style.left.px]="d.cx" [style.top.px]="d.labelY">hashrelay</span>
-      <img class="datum-logo" src="/datum-gateway.svg" alt="DATUM Gateway" draggable="false" [style.left.px]="d.tx" [style.top.px]="d.y" />
-      <span class="datum-tag" [style.left.px]="d.tcx" [style.top.px]="d.labelY">DATUM Gateway</span>
+      <span class="plus" [style.left.px]="d.plusX" [style.top.px]="d.cy">+</span>
+      <img class="datum-logo" src="/datum-gateway.svg" alt="DATUM Gateway" draggable="false" [style.left.px]="d.tx" [style.top.px]="d.ty" />
+      <span class="datum-tag" [style.left.px]="d.cx" [style.top.px]="d.labelY">hashrelay + DATUM Gateway</span>
       @if (port(); as p) {
-        <span class="datum-port" [style.left.px]="d.cx" [style.top.px]="d.labelY + 17">Stratum port {{ p }}</span>
+        <span class="datum-port" [style.left.px]="d.cx" [style.top.px]="d.labelY + 16">Stratum port {{ p }}</span>
       }
     }
   `,
@@ -102,8 +102,9 @@ interface Packet {
     svg[hidden] { display: none; }
     .datum { position: absolute; width: ${DW}px; height: ${DH}px; filter: drop-shadow(0 0 8px rgba(27, 216, 244, 0.28)); }
     .datum-logo { position: absolute; width: ${TW}px; height: ${TH}px; filter: drop-shadow(0 0 8px rgba(80, 120, 255, 0.35)); }
+    .plus { position: absolute; transform: translate(-50%, -52%); font: 300 22px/1 var(--display); color: var(--muted); }
     .datum-port { position: absolute; transform: translateX(-50%); font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.04em; color: var(--muted); white-space: nowrap; }
-    .datum-tag { position: absolute; transform: translateX(-50%); font: 600 10.5px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+    .datum-tag { position: absolute; transform: translateX(-50%); font: 600 9.5px/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
   `],
 })
 export class CableComponent implements OnDestroy {
@@ -185,16 +186,15 @@ export class CableComponent implements OnDestroy {
       const sx = e.left - P.left + e.width * 0.955;
       const sy = e.top - P.top + e.height * 0.66;
       const fcx = f.left - P.left + f.width / 2;
-      // hashrelay centred under the fan, DATUM Gateway right next to it
+      // the two logos with a + between them, the pair centred under the fan: they work together
       const cx = fcx;
-      const left = cx - DW / 2;
-      const tcx = left + DW + LOGO_GAP + TW / 2;
+      const left = cx - (DW + LOGO_GAP + TW) / 2;
       const cy = sy - 42;
       const dx = left - 6;
-      const free = left - sx > 40 && !this.hitsHeader(panel, P, { l: left - 6, r: left + DW + LOGO_GAP + TW + 30, t: cy - DH / 2 - 6, b: cy + DH / 2 + 44 });
+      const free = left - sx > 40 && !this.hitsHeader(panel, P, { l: left - 6, r: cx + 110, t: cy - DH / 2 - 6, b: cy + DH / 2 + 44 });
       if (free) {
         b = this.lane(sx, sy, dx, cy);
-        datum = { x: cx - DW / 2, y: cy - DH / 2, cx, labelY: cy + DH / 2 + 8, tx: tcx - TW / 2, tcx };
+        datum = { x: left, y: cy - DH / 2, cx, cy, labelY: cy + DH / 2 + 8, tx: left + DW + LOGO_GAP, ty: cy - TH / 2, plusX: left + DW + LOGO_GAP / 2 };
       }
     }
     this.set({ a, b, datum });
