@@ -23,7 +23,7 @@ import { STATUS_LABEL } from '../lib/status';
   template: `
     <article [class]="'panel ' + miner().status">
       <!-- the ethernet link: kept in line with the candidate block above (its x position is measured), so it hangs straight under it -->
-      <div class="link" [attr.aria-label]="wifi() ? 'Wi-Fi' : 'Ethernet router'" [hidden]="linkX() === null" [style.left.px]="linkX()">
+      <div class="link" [class.pipe]="linkY() !== null" [attr.aria-label]="wifi() ? 'Wi-Fi' : 'Ethernet router'" [hidden]="linkX() === null" [style.left.px]="linkX()" [style.top.px]="linkY()">
         <img [src]="wifi() ? '/connection-wifi.svg' : '/connection-ethernet.svg'" [style.width.px]="wifi() ? 60 : 92" alt="" draggable="false" /><span>{{ wifi() ? 'Wi-Fi' : 'Ethernet router' }}</span>
       </div>
       @if (isGoldshell() && !wifi()) {
@@ -143,6 +143,9 @@ import { STATUS_LABEL } from '../lib/status';
       .panel { position: relative; }
       .link { position: absolute; top: 83px; width: 0; height: 78px; pointer-events: none; }
       .link img { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); height: auto; opacity: 0.9; filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.28)); }
+      .link.pipe { height: 0; }
+      .link.pipe img { bottom: auto; top: 0; transform: translate(-50%, -50%); }
+      .link.pipe span { top: 52px; z-index: 3; }
       .link span { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); font: 600 10.5px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
       .cards { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 12px; font-variant-numeric: tabular-nums; }
       .cards th { text-align: right; font-weight: 500; color: var(--muted, #9aa0a6); padding: 4px 6px; border-bottom: 1px solid var(--line); }
@@ -226,6 +229,8 @@ export class MinerPanelComponent {
   readonly healthOpen = input(false);
   /** x of the candidate block's centre, relative to the card (null when there is no candidate block on this page) */
   readonly linkX = signal<number | null>(null);
+  /** a Goldshell on ethernet: the router sits on the pipe, level with the miner's port (y relative to the card); otherwise null */
+  readonly linkY = signal<number | null>(null);
   /** connected through Wi-Fi (Miner settings → Network, or what the miner reports) instead of an ethernet cable */
   readonly wifi = computed(() => this.miner().connection === 'wifi');
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -245,7 +250,20 @@ export class MinerPanelComponent {
     if (!block || !panel) return this.linkX.set(null);
     const b = block.getBoundingClientRect();
     const p = panel.getBoundingClientRect();
-    const x = Math.round(b.left + b.width / 2 - p.left);
+    const bx = Math.round(b.left + b.width / 2 - p.left);
+    const mimg = panel.querySelector<HTMLElement>('app-goldshell svg');
+    if (this.isGoldshell() && !this.wifi() && mimg) {
+      // on the pipe: halfway between the miner's ethernet port and the elbow under the candidate block
+      const g = mimg.getBoundingClientRect();
+      const px = g.left - p.left + g.width * 0.97;
+      const py = Math.round(g.top - p.top + g.height * 0.877);
+      const mid = Math.round((px + bx) / 2);
+      if (this.linkY() !== py) this.linkY.set(py);
+      if (mid !== this.linkX()) this.linkX.set(mid);
+      return;
+    }
+    if (this.linkY() !== null) this.linkY.set(null);
+    const x = bx;
     // never on top of the name, the address or the status badge: hide it when they come this far to the left
     const header = panel.querySelector('header');
     let hit = false;
