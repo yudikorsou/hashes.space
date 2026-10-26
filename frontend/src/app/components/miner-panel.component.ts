@@ -175,7 +175,7 @@ import { STATUS_LABEL } from '../lib/status';
       footer a { color: var(--text); text-decoration: none; white-space: nowrap; font-family: var(--sans); font-size: 13px; }
       footer a:hover { text-decoration: underline; }
       footer .actions { display: inline-flex; align-items: center; gap: 18px; overflow: visible; white-space: nowrap; flex: none; }
-      .health-btn { font: 600 13px/1 var(--sans); color: var(--link); background: none; border: 0; padding: 0; cursor: pointer; }
+      .health-btn { font: 400 13px/1 var(--sans); color: var(--text); background: none; border: 0; padding: 0; cursor: pointer; }
       .health-btn:hover { text-decoration: underline; }
       .health-btn:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 3px; }
       @media (max-width: 640px) {
