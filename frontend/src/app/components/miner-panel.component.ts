@@ -161,9 +161,9 @@ import { BlockSharesService } from '../services/block-shares.service';
       .big-fan.gs { --gs-height: 150px; }
       /* name, address and status badge sit on the right of the card, the ethernet icon hangs on the left of them */
       header { display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 12px; min-height: 150px; }
-      .how { position: absolute; z-index: 3; display: grid; gap: 7px; }
-      .how b { font: 600 10.5px/1 var(--sans); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text); }
-      .how p { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.32; }
+      .how { position: absolute; z-index: 3; display: grid; gap: 5px; }
+      .how b { font: 600 9.5px/1 var(--sans); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text); }
+      .how p { margin: 0; color: var(--muted); font-size: 10.5px; line-height: 1.3; }
       /* room above the pipe for the explanation */
       .panel.explained { padding-top: 48px; }
       .side-stats { margin: 6px 0 0; display: flex; justify-content: flex-end; gap: 10px 32px; flex-wrap: wrap; }
