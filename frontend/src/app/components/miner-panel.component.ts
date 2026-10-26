@@ -23,8 +23,8 @@ import { STATUS_LABEL } from '../lib/status';
   template: `
     <article [class]="'panel ' + miner().status">
       <!-- the ethernet link: kept in line with the candidate block above (its x position is measured), so it hangs straight under it -->
-      <div class="link" [attr.aria-label]="wifi() ? 'Wi-Fi' : 'Ethernet'" [hidden]="linkX() === null" [style.left.px]="linkX()">
-        <img [src]="wifi() ? '/connection-wifi.svg' : '/connection-ethernet.svg'" [style.width.px]="wifi() ? 60 : 92" alt="" draggable="false" /><span>{{ wifi() ? 'Wi-Fi' : 'Ethernet' }}</span>
+      <div class="link" [attr.aria-label]="wifi() ? 'Wi-Fi' : 'Ethernet router'" [hidden]="linkX() === null" [style.left.px]="linkX()">
+        <img [src]="wifi() ? '/connection-wifi.svg' : '/connection-ethernet.svg'" [style.width.px]="wifi() ? 60 : 92" alt="" draggable="false" /><span>{{ wifi() ? 'Wi-Fi' : 'Ethernet router' }}</span>
       </div>
       @if (isGoldshell() && !wifi()) {
         <app-cable [minerId]="miner().id" [now]="now()" />
