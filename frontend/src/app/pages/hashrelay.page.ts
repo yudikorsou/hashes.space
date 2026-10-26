@@ -27,7 +27,7 @@ import { FleetSocketService } from '../services/fleet-socket.service';
         <section class="note">
           <h2>hashrelay is not reachable</h2>
           <p>
-            Install the hashrelay app from the community store on the Umbrel your node runs on, and point your miner's pool at its port (23340). This page then fills itself as shares arrive. {{ error() }}
+            Install the hashrelay app from the community store on the Umbrel your node runs on, and point your miner's pool at its port (3333). This page then fills itself as shares arrive. {{ error() }}
           </p>
         </section>
       } @else {
