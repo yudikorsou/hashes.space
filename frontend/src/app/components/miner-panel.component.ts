@@ -151,7 +151,8 @@ import { STATUS_LABEL } from '../lib/status';
       .big-fan { --fan-size: 120px; }
       .big-fan.gs { --gs-height: 160px; }
       .body { display: grid; gap: 14px; min-width: 0; }
-      header { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+      /* name, address and status badge sit on the right of the card, the ethernet icon hangs on the left of them */
+      header { display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 12px; }
       h2 { margin: 0 0 4px; font: 600 24px/1.1 var(--display); letter-spacing: 0.02em; }
       .id p { margin: 0; color: var(--muted); font-size: 13.5px; }
       .ip { font-family: var(--mono); color: var(--text); }
@@ -231,14 +232,14 @@ export class MinerPanelComponent {
     const b = block.getBoundingClientRect();
     const p = panel.getBoundingClientRect();
     const x = Math.round(b.left + b.width / 2 - p.left);
-    // never on top of the name, the address or the status badge: hide it when the card is too narrow for it
+    // never on top of the name, the address or the status badge: hide it when they come this far to the left
     const header = panel.querySelector('header');
-    let right = 0;
+    let hit = false;
     header?.querySelectorAll<HTMLElement>('.id > *, .chip, .live').forEach((el) => {
       const r = el.getBoundingClientRect();
-      if (r.width) right = Math.max(right, r.right - p.left);
+      if (r.width && x + 44 > r.left - p.left - 4 && x - 44 < r.right - p.left + 4) hit = true;
     });
-    const next = x - 44 > right + 4 ? x : null;
+    const next = hit ? null : x;
     if (next !== this.linkX()) this.linkX.set(next);
   }
 
