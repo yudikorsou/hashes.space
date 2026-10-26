@@ -1,7 +1,7 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestroy, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { CpuInfo, Miner, NetworkInfo, cpuLine } from '../models';
+import { CpuInfo, Miner, MinerRoute, NetworkInfo, cpuLine } from '../models';
 import { FanComponent } from './fan.component';
 import { GoldshellComponent } from './goldshell.component';
 import { CableComponent } from './cable.component';
@@ -32,13 +32,19 @@ import { BlockSharesService } from '../services/block-shares.service';
       @if (sideStatus(); as z) {
         <!-- left of the pipe, next to the miner: how a share travels (the name stays on the right) -->
         <div class="how" [style.left.px]="z.x" [style.top.px]="z.y" [style.width.px]="z.w">
-          <b>How a share travels</b>
-          <p>The miner submits each share as a JSON-RPC line; the pool answers true or false.</p>
-          <p>The DATUM Gateway sends the hash of every accepted share up the pipe into the candidate block.</p>
+          @if (miner().route?.via === 'direct') {
+            <b>Not using hashrelay</b>
+            <p>Your miner is on {{ miner().route!.pool }}, straight to the pool address, so there is no pipeline to show.</p>
+            <p>Put hashrelay (port 3333) first in the miner's pool list to see every share travel.</p>
+          } @else {
+            <b>How a share travels</b>
+            <p>The miner submits each share as a JSON-RPC line; the pool answers true or false.</p>
+            <p>The DATUM Gateway sends the hash of every accepted share up the pipe into the candidate block.</p>
+          }
         </div>
       }
       @if (isGoldshell() && !wifi()) {
-        <app-cable [minerId]="miner().id" [poolUrl]="miner().poolUrl" [now]="now()" />
+        <app-cable [minerId]="miner().id" [poolUrl]="miner().poolUrl" [viaRelay]="miner().route ? miner().route!.via === 'hashrelay' : undefined" [now]="now()" />
       }
       <div class="visual">
       <!-- data-fan is the launch point for this miner's share streams -->
@@ -86,6 +92,9 @@ import { BlockSharesService } from '../services/block-shares.service';
                   }
                   <a class="how-link" routerLink="/how-to-read">How to read?</a>
                 </div>
+                @if (miner().route; as r) {
+                  <p class="route">{{ routeText(r) }}</p>
+                }
               }
             }
           </div>
@@ -211,6 +220,7 @@ import { BlockSharesService } from '../services/block-shares.service';
       .state { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
       .how-link { color: var(--muted); font: 500 12px/1 var(--sans); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
       .how-link:hover { color: var(--text); }
+      .route { margin: 0; color: var(--muted); font-size: 11.5px; }
       .chip.small { font-size: 10px; padding: 6px 10px; gap: 6px; letter-spacing: 0.06em; }
       .chip.small::before { width: 6px; height: 6px; }
       .chip::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--state); flex: none; }
@@ -311,6 +321,12 @@ export class MinerPanelComponent implements AfterViewInit, OnDestroy {
   }
 
   /** place the pipe's label and the explanation from the first frames on (the strip above may still be laying out), not after the next tick */
+  /** where the work comes from, and whether hashrelay is in between */
+  routeText(r: MinerRoute): string {
+    if (r.source === 'other-pool') return `Not your node: the miner is on ${r.pool}`;
+    return r.via === 'hashrelay' ? 'Templates from your own node · via hashrelay' : 'Templates from your own node · direct, not via hashrelay';
+  }
+
   ngAfterViewInit(): void {
     const t0 = performance.now();
     const loop = () => {

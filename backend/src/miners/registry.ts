@@ -5,7 +5,7 @@ import { MAX_FLEET_ADD, parseIpList } from './ip-list';
 import { EventEmitter } from 'events';
 import { config } from '../config';
 import { algoLabel, chainName, DEFAULT_ALGO } from '../networks';
-import { HashAlgo, Miner, NetworkId, MinerSettings, MinerStatus, PoolConfig, PoolStrategy, SettingsGroupId, ShareEvent, Tenant } from '../types';
+import { HashAlgo, Miner, MinerRoute, NetworkId, MinerSettings, MinerStatus, PoolConfig, PoolStrategy, SettingsGroupId, ShareEvent, Tenant } from '../types';
 import { checkGroup, defaultSettings, findGroup } from '../settings-schema';
 
 export type MinerInput = Partial<Miner> & Pick<Miner, 'id' | 'tenantId'>;
@@ -457,9 +457,25 @@ export class MinerRegistry extends EventEmitter {
     this.emit('miner', m);
   }
 
+  /** the pool the miner is on right now: your own node (through hashrelay or straight to it) or someone else's pool */
+  routeFor(m: Miner): MinerRoute | undefined {
+    if (!m.poolUrl) return undefined;
+    const p = parseStratum(m.poolUrl);
+    const n = this.nodeFor(m.tenantId, m.poolUrl);
+    const live = [...this.relays].filter(([, ts]) => ts > Date.now() - 120_000).map(([k]) => k);
+    const viaRelay = live.some((k) => k === `${p.host}:${p.port}`) || (n.kind !== 'other' && !!p.port && live.some((k) => k.endsWith(`:${p.port}`)));
+    return { source: n.kind === 'node' ? 'own-node' : 'other-pool', via: viaRelay ? 'hashrelay' : 'direct', pool: p.port ? `${p.host}:${p.port}` : p.host };
+  }
+
   private reevaluateAll(): void {
     for (const m of this.miners.values()) {
       const next = this.evaluate(m);
+      const route = this.routeFor(m);
+      if (JSON.stringify(route) !== JSON.stringify(m.route)) {
+        if (route) m.route = route;
+        else delete m.route;
+        this.emit('miner', m);
+      }
       if (next.status !== m.status || next.statusReason !== m.statusReason) {
         Object.assign(m, next);
         this.syncSession(m);

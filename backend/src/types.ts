@@ -142,6 +142,14 @@ export interface PoolConfig {
   pass: string; // usually "x"
 }
 
+/** how the miner reaches your node: through hashrelay (a stratum relay that reports to this dashboard) or straight to the pool address; the work is from your own node unless it is on another pool */
+export interface MinerRoute {
+  source: 'own-node' | 'other-pool';
+  via: 'hashrelay' | 'direct';
+  /** host:port of the pool it is on */
+  pool: string;
+}
+
 export interface Miner {
   id: string;
   tenantId: string;
@@ -159,6 +167,8 @@ export interface Miner {
   /** one-line explanation of the status, e.g. "No response from 192.168.1.103" */
   statusReason: string;
   poolUrl?: string; // pool the rig reports it is mining on right now
+  /** where the work it hashes comes from, worked out from the pool it is on right now (the node's template builder is DATUM Gateway) */
+  route?: MinerRoute;
   /** configured pools: [0] = main pool, [1] = failover pool */
   pools?: PoolConfig[];
   /** hash function the ASIC computes – its shares only land on a chain with the same one */

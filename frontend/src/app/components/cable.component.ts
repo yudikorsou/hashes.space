@@ -168,6 +168,8 @@ export class CableComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly minerId = input.required<string>();
   /** the pool address the miner reports (its Stratum port is shown under the hashrelay logo) */
   readonly poolUrl = input<string | undefined>(undefined);
+  /** false while the miner is on a pool that is not hashrelay (the second pool entry): the plain cable, no pipeline; undefined = not known */
+  readonly viaRelay = input<boolean | undefined>(undefined);
   readonly port = computed(() => /:(\d{2,5})(?:[/?#]|$)/.exec(this.poolUrl() ?? '')?.[1] ?? null);
   /** only an ethernet-connected miner has this lane */
   readonly show = input(true);
@@ -204,6 +206,7 @@ export class CableComponent implements OnInit, AfterViewInit, OnDestroy {
     effect(() => {
       this.now();
       this.show();
+      this.viaRelay();
       queueMicrotask(() => this.measure());
     });
     this.zone.runOutsideAngular(() => {
@@ -277,7 +280,7 @@ export class CableComponent implements OnInit, AfterViewInit, OnDestroy {
     // while hashrelay relays: the pipe turns up under the candidate block and runs through the hashrelay + DATUM box
     let pipe: Pipe | null = null;
     const blk = document.getElementById('mining-block');
-    if (blk && Date.now() - this.lastRaw < LOGO_FOR_MS) {
+    if (blk && this.viaRelay() !== false && Date.now() - this.lastRaw < LOGO_FOR_MS) {
       const r = blk.getBoundingClientRect();
       const bx = r.left - P.left + r.width / 2;
       const bb = r.bottom - P.top; // the pipe runs up into the bottom of the candidate block

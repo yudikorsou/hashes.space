@@ -152,6 +152,14 @@ export interface PoolConfig {
   pass: string; // usually "x"
 }
 
+/** how the miner reaches your node: through hashrelay or straight to the pool address */
+export interface MinerRoute {
+  source: 'own-node' | 'other-pool';
+  via: 'hashrelay' | 'direct';
+  /** host:port of the pool it is on */
+  pool: string;
+}
+
 export interface Miner {
   id: string;
   tenantId: string;
@@ -166,6 +174,8 @@ export interface Miner {
   /** one-line explanation of the status, e.g. "No response from 192.168.1.103" */
   statusReason: string;
   poolUrl?: string; // pool the rig reports it is mining on right now
+  /** where the work comes from and whether hashrelay is in between, from the pool the miner is on right now */
+  route?: MinerRoute;
   /** configured pools: [0] = main pool, [1] = failover pool */
   pools?: PoolConfig[];
   /** hash function the ASIC computes – its shares only land on a chain with the same one */
