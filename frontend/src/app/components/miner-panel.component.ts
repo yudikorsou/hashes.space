@@ -73,7 +73,7 @@ import { BlockSharesService } from '../services/block-shares.service';
               @if (miner().cpu; as c) {
                 <p><span class="ip">{{ miner().host }}</span> · <b class="cores">{{ coresLine(c) }}</b> · {{ c.brand }}</p>
               } @else {
-                <p><span class="ip">{{ miner().host }}</span> · {{ miner().firmwareVersion || miner().model }}</p>
+                <p><span class="ip">{{ miner().host }}</span></p>
               }
             }
           </div>
@@ -162,6 +162,7 @@ import { BlockSharesService } from '../services/block-shares.service';
       .big-fan.gs { --gs-height: 150px; }
       /* name, address and status badge sit on the right of the card, the ethernet icon hangs on the left of them */
       header { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; min-height: 150px; }
+      .body > header { justify-self: end; margin-right: 28px; }
       .how { position: absolute; z-index: 3; display: grid; gap: 5px; }
       .how b { font: 600 9.5px/1 var(--sans); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text); }
       .how p { margin: 0; color: var(--muted); font-size: 10.5px; line-height: 1.3; }
