@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CpuInfo, Miner, NetworkInfo, cpuLine } from '../models';
 import { FanComponent } from './fan.component';
@@ -7,6 +8,10 @@ import { CableComponent } from './cable.component';
 import { CpuComponent } from './cpu.component';
 import { GpuComponent } from './gpu.component';
 import { STATUS_LABEL } from '../lib/status';
+import { formatHashrate } from '../lib/format';
+import { FleetApiService } from '../services/fleet-api.service';
+import { FleetSocketService } from '../services/fleet-socket.service';
+import { BlockSharesService } from '../services/block-shares.service';
 
 /**
  * The connected miner, shown in one of its three modes:
@@ -16,7 +21,7 @@ import { STATUS_LABEL } from '../lib/status';
 @Component({
   selector: 'app-miner-panel',
   standalone: true,
-  imports: [FanComponent, GoldshellComponent, CableComponent, CpuComponent, GpuComponent, RouterLink],
+  imports: [FanComponent, GoldshellComponent, CableComponent, CpuComponent, GpuComponent, RouterLink, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article [class]="'panel ' + miner().status" [class.explained]="!!sideStatus()">
@@ -67,10 +72,17 @@ import { STATUS_LABEL } from '../lib/status';
             } @else {
               @if (miner().cpu; as c) {
                 <p><span class="ip">{{ miner().host }}</span> · <b class="cores">{{ coresLine(c) }}</b> · {{ c.brand }}</p>
+              } @else {
+                <p><span class="ip">{{ miner().host }}</span> · {{ miner().model }}@if (miner().firmwareVersion && !miner().model.includes(miner().firmwareVersion!)) { · {{ miner().firmwareVersion }} }</p>
               }
-              <!-- an ASIC shows its name only -->
             }
           </div>
+          @if (!miner().gpu && !miner().cpu) {
+            <dl class="side-stats">
+              <div><dt>Average hashrate</dt><dd>{{ averageText() }}</dd></div>
+              <div><dt>Shares in this block</dt><dd>{{ candidateShares() | number }}</dd></div>
+            </dl>
+          }
           @if (!sideStatus()) {
             @if (miner().status === 'not-hashing') {
               <a class="chip" [routerLink]="['/settings']">{{ label() }}</a>
@@ -154,6 +166,10 @@ import { STATUS_LABEL } from '../lib/status';
       .how p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.35; }
       /* room above the pipe for the explanation */
       .panel.explained { padding-top: 48px; }
+      .side-stats { margin: 6px 0 0; display: flex; justify-content: flex-end; gap: 10px 32px; flex-wrap: wrap; }
+      .side-stats > div { text-align: right; }
+      .side-stats dt { font: 500 10.5px/1 var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+      .side-stats dd { margin: 0; font: 500 22px/1.1 var(--mono); font-variant-numeric: tabular-nums; }
       /* the status badge sits on top, the miner's name under it */
       header .chip { order: -1; }
       h2 { margin: 0 0 4px; font: 600 24px/1.1 var(--display); letter-spacing: 0.02em; }
@@ -207,7 +223,7 @@ import { STATUS_LABEL } from '../lib/status';
     `,
   ],
 })
-export class MinerPanelComponent {
+export class MinerPanelComponent implements OnDestroy {
   readonly miner = input.required<Miner>();
   /** bumps every second from the parent so "x s ago" stays fresh */
   readonly now = input(Date.now());
@@ -225,12 +241,49 @@ export class MinerPanelComponent {
   readonly wifi = computed(() => this.miner().connection === 'wifi');
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  private api = inject(FleetApiService);
+  private socket = inject(FleetSocketService);
+  private blockShares = inject(BlockSharesService);
+
+  /** average hashrate of the last hour (from the miner's history), else what it reports now */
+  private readonly avgThs = signal<number | null>(null);
+  readonly averageText = computed(() => formatHashrate(this.avgThs() ?? this.effectiveThs()));
+  /** shares in the block being hashed: with hashrelay all accepted shares on its round, else the shares since the miner started submitting */
+  readonly candidateShares = computed(() => {
+    const c = this.socket.chain();
+    const next = (c?.blocks[0]?.height ?? c?.tipHeight ?? 0) + 1;
+    return this.blockShares.available() ? (this.blockShares.stats().get(next)?.count ?? 0) : (this.miner().session?.shares ?? 0);
+  });
+  private avgTimer?: ReturnType<typeof setInterval>;
+
   constructor() {
+    // the average comes from the last hour of history, refreshed every half minute
+    effect(() => {
+      const id = this.miner().id;
+      untracked(() => {
+        clearInterval(this.avgTimer);
+        const load = async () => {
+          try {
+            const res = await this.api.hashrate(id, '1h');
+            const v = res.points.map((pt) => pt[1]).filter((x): x is number => x !== null && x > 0);
+            this.avgThs.set(v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
+          } catch {
+            /* keep the last average */
+          }
+        };
+        void load();
+        this.avgTimer = setInterval(load, 30_000);
+      });
+    });
     // the card is redrawn every second (now), and the strip can scroll or resize: re-measure then
     effect(() => {
       this.now();
       queueMicrotask(() => this.placeLink());
     });
+  }
+
+  ngOnDestroy(): void {
+    clearInterval(this.avgTimer);
   }
 
   private placeLink(): void {
