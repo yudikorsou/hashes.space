@@ -51,19 +51,16 @@ const clockSec = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-di
         </div>
       </header>
 
-      <dl class="stats">
-        <div><dt><span class="key rep" aria-hidden="true"></span>Reported now</dt><dd>{{ fmt(nowThs()) }}</dd></div>
-        <div><dt><span class="key sub" aria-hidden="true"></span>Submitted now</dt><dd>{{ health().level === 'none' ? '–' : fmt(health().submittedNow) }}</dd></div>
-        <div><dt>Average</dt><dd>{{ health().level === 'none' ? '–' : fmt(health().avg) }}</dd></div>
-        <div><dt>Rated</dt><dd>{{ miner().nominalThs ? fmt(miner().nominalThs) : '–' }}</dd></div>
-        <div><dt>Uptime</dt><dd>{{ health().level === 'none' ? '–' : health().uptimePct + ' %' }}</dd></div>
+      <dl class="big">
+        <div class="n rep"><dt><span class="key rep" aria-hidden="true"></span>Reported by the miner</dt><dd>{{ big(nowThs()) }}<small> {{ unit(nowThs()) }}</small></dd></div>
+        <div class="n sub"><dt><span class="key sub" aria-hidden="true"></span>Submitted to your node <small>(from shares, {{ windowLabel() }} average)</small></dt><dd>@if (health().level === 'none') { – } @else { {{ big(health().submittedNow) }}<small> {{ unit(health().submittedNow) }}</small> }</dd></div>
+        <div class="small">
+          <span>Average<b>{{ health().level === 'none' ? '–' : fmt(health().avg) }}</b></span>
+          <span>Rated<b>{{ miner().nominalThs ? fmt(miner().nominalThs) : '–' }}</b></span>
+          <span>Uptime<b>{{ health().level === 'none' ? '–' : health().uptimePct + ' %' }}</b></span>
+          @if (miner().nominalThs) { <span class="ratedkey"><span class="key rated" aria-hidden="true"></span>Rated line</span> }
+        </div>
       </dl>
-
-      <ul class="legend" aria-label="Chart lines">
-        <li><span class="key rep"></span>Reported by the miner</li>
-        <li><span class="key sub"></span><span>Submitted to your node <small>(from shares, {{ windowLabel() }} average)</small></span></li>
-        @if (miner().nominalThs) { <li><span class="key rated"></span>Rated</li> }
-      </ul>
 
       <div class="plot" [class.loading]="loading()">
         <svg [attr.viewBox]="'0 0 ' + width() + ' ' + height" [attr.width]="width()" [attr.height]="height" role="img"
@@ -122,7 +119,7 @@ const clockSec = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-di
   styles: [
     `
       :host { display: block; --hr-rep: #0ba5bf; --hr-sub: #a26bf5; }
-      .card { padding: 20px 24px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; display: grid; gap: 14px; }
+      .card { display: grid; gap: 14px; }
       header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px 20px; }
       h2 { margin: 0 0 6px; font: 600 18px/1.2 var(--display); letter-spacing: 0.02em; }
       .health { --state: var(--muted); margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 13.5px; color: var(--muted); }
@@ -131,23 +128,28 @@ const clockSec = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-di
       .health.good { --state: var(--good); }
       .health.warn { --state: var(--warn); }
       .health.bad { --state: var(--bad); }
-      .ranges { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; }
-      .ranges button { display: inline-flex; align-items: center; gap: 6px; font: 600 12.5px/1 var(--sans); color: var(--muted); background: transparent; border: 0; padding: 8px 12px; cursor: pointer; }
-      .ranges button + button { border-left: 1px solid var(--line-strong); }
-      .ranges button.on { color: var(--text); background: var(--line); }
+      .ranges { display: inline-flex; border-bottom: 1px solid var(--line); }
+      .ranges button { display: inline-flex; align-items: center; gap: 6px; font: 600 12.5px/1 var(--sans); color: var(--muted); background: transparent; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 8px 14px; cursor: pointer; }
+      .ranges button.on { color: var(--text); border-bottom-color: var(--text); }
       .ranges button:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
       .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--bad); animation: pulse 1.6s ease-in-out infinite; }
       @keyframes pulse { 50% { opacity: 0.3; } }
-      .stats { margin: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
-      dt { display: flex; align-items: center; gap: 6px; font: 500 10.5px/1 var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px; }
-      dd { margin: 0; font: 500 15px/1.2 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .big { margin: 6px 0 0; display: grid; grid-template-columns: repeat(2, auto) 1fr; gap: 10px 40px; align-items: end; }
+      .big .n { display: grid; gap: 8px; min-width: 0; }
+      .big dt { display: flex; align-items: center; gap: 7px; font: 500 11px/1 var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin: 0; }
+      .big dt small { text-transform: none; letter-spacing: 0; font-size: 11px; opacity: 0.8; }
+      .big .key { width: 18px; height: 3px; }
+      .big dd { margin: 0; font: 600 32px/1 var(--mono); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .big dd small { font-size: 14px; color: var(--muted); font-weight: 500; }
+      .big .rep dd { color: var(--hr-rep); }
+      .big .sub dd { color: var(--hr-sub); }
+      .big .small { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 26px; font-size: 12.5px; color: var(--muted); }
+      .big .small b { font: 500 13px/1 var(--mono); color: var(--text); margin-left: 6px; font-variant-numeric: tabular-nums; }
+      .big .ratedkey { display: inline-flex; align-items: center; gap: 7px; }
       .key { display: inline-block; width: 14px; height: 2px; border-radius: 1px; flex: none; }
       .key.rep { background: var(--hr-rep); }
       .key.sub { background: var(--hr-sub); }
       .key.rated { background: var(--muted); opacity: 0.7; height: 1px; }
-      .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--muted); }
-      .legend li { display: inline-flex; align-items: center; gap: 7px; }
-      .legend small { font-size: 11.5px; opacity: 0.8; }
       .plot { position: relative; min-width: 0; transition: opacity 0.2s; }
       .plot.loading { opacity: 0.55; }
       svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
@@ -160,9 +162,9 @@ const clockSec = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-di
       .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
       .line.rep { stroke: var(--hr-rep); }
       .line.sub { stroke: var(--hr-sub); }
-      .live-dot { fill: var(--hr-rep); stroke: var(--surface); stroke-width: 2; animation: pulse 1.6s ease-in-out infinite; }
+      .live-dot { fill: var(--hr-rep); stroke: var(--bg); stroke-width: 2; animation: pulse 1.6s ease-in-out infinite; }
       .cross { stroke: var(--muted); stroke-width: 1; }
-      .dot { stroke: var(--surface); stroke-width: 2; }
+      .dot { stroke: var(--bg); stroke-width: 2; }
       .dot.rep { fill: var(--hr-rep); }
       .dot.sub { fill: var(--hr-sub); }
       .tip { position: absolute; top: 4px; transform: translateX(10px); pointer-events: none; display: grid; gap: 4px; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line-strong); border-radius: 6px; white-space: nowrap; font-size: 12px; color: var(--muted); }
@@ -172,8 +174,9 @@ const clockSec = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-di
       @media (prefers-reduced-motion: reduce) { .pulse, .live-dot { animation: none; } }
       .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
       @media (max-width: 720px) {
-        .card { padding: 16px; }
-        .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .big { grid-template-columns: 1fr 1fr; }
+        .big .small { grid-column: 1 / -1; justify-content: flex-start; }
+        .big dd { font-size: 26px; }
       }
     `,
   ],
@@ -246,6 +249,14 @@ export class HashrateChartComponent implements AfterViewInit, OnDestroy {
 
   fmt(v: number): string {
     return formatHashrate(v);
+  }
+
+  /** headline number and its unit, split from the formatted hashrate ("1.89 TH/s") */
+  big(v: number): string {
+    return formatHashrate(v).split(' ')[0];
+  }
+  unit(v: number): string {
+    return formatHashrate(v).split(' ').slice(1).join(' ');
   }
 
   /** crosshair: snap to the nearest time bucket */
