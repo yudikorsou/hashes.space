@@ -9,7 +9,7 @@ const DW = 64; // the hashrelay logo (no box around it)
 const DH = 48;
 const TW = 42; // the DATUM logo, next to it
 const TH = 48;
-const LOGO_GAP = 70;
+const LOGO_GAP = 60;
 const LOGO_FOR_MS = 120_000; // hashrelay's logo shows while its lines keep coming
 
 interface Lane {
@@ -185,9 +185,9 @@ export class CableComponent implements OnDestroy {
       const sx = e.left - P.left + e.width * 0.955;
       const sy = e.top - P.top + e.height * 0.66;
       const fcx = f.left - P.left + f.width / 2;
-      // the two logos side by side, the pair centred under the fan: hashrelay on the left, DATUM Gateway next to it
-      const left = fcx - (DW + LOGO_GAP + TW) / 2;
-      const cx = left + DW / 2;
+      // hashrelay centred under the fan, DATUM Gateway right next to it
+      const cx = fcx;
+      const left = cx - DW / 2;
       const tcx = left + DW + LOGO_GAP + TW / 2;
       const cy = sy - 42;
       const dx = left - 6;
