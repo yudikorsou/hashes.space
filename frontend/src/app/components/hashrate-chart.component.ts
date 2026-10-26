@@ -122,7 +122,7 @@ const clockSec = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-di
   `,
   styles: [
     `
-      :host { display: block; --hr-rep: #0ba5bf; --hr-sub: #a26bf5; }
+      :host { display: block; --hr-rep: #0ba5bf; --hr-sub: var(--good); }
       .card { display: grid; gap: 14px; }
       header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px 20px; }
       h2 { margin: 0 0 6px; font: 600 18px/1.2 var(--display); letter-spacing: 0.02em; }
