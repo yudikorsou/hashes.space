@@ -147,8 +147,8 @@ import { CpuInfo, GpuInfo, MinerStatus, cpuLine, gpuLine, minerKind } from '../m
         <p class="fleet-hint">GPU rigs can join a fleet too: set them up here, then add their IP addresses under <a routerLink="/asic" fragment="fleet-title">Generate fleet on Find ASIC</a>. Their mining software only reads: set a rig's pools in the software itself.</p>
       } @else if (cpu) {
         <p class="fleet-hint">CPU rigs can join a fleet too: set them up here, then add their IP addresses under <a routerLink="/asic" fragment="fleet-title">Generate fleet on Find ASIC</a>.</p>
-      } @else {
-      <!-- the fleet: many miners by IP address -->
+      } @else if (showFleet) {
+      <!-- the fleet: many miners by IP address (hidden for now: set showFleet to true) -->
       <section class="s-card fleet" aria-labelledby="fleet-title">
         <div class="s-card-head">
           <div>
@@ -373,6 +373,9 @@ import { CpuInfo, GpuInfo, MinerStatus, cpuLine, gpuLine, minerKind } from '../m
   ],
 })
 export class AsicPage implements OnInit, OnDestroy {
+  /** the Generate fleet section is hidden for now */
+  readonly showFleet = false;
+
   readonly socket = inject(FleetSocketService);
   /** Find CPUs (route data kind: 'cpu') lists the CPU rigs (XMRig); Find ASIC everything else */
   private readonly pageKind = inject(ActivatedRoute).snapshot.data['kind'] ?? 'asic';
