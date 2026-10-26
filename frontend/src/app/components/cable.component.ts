@@ -182,10 +182,22 @@ export class CableComponent implements OnDestroy {
   private packets: Packet[] = [];
   private raf = 0;
   private lastRaw = 0;
+  private key = '';
   private timers = new Set<ReturnType<typeof setTimeout>>();
   private onResize = () => this.measure();
 
   constructor() {
+    // a miner hashrelay has relayed before keeps its full pipe after a reload, before the next line arrives
+    effect(() => {
+      this.key = `hs.relay.${this.minerId()}`;
+      if (this.lastRaw) return;
+      try {
+        const t = Number(localStorage.getItem(this.key));
+        if (t && Date.now() - t < LOGO_FOR_MS) this.lastRaw = t;
+      } catch {
+        /* no storage: the pipe waits for the first line */
+      }
+    });
     effect(() => {
       this.now();
       this.show();
@@ -197,6 +209,11 @@ export class CableComponent implements OnDestroy {
           if (!s.raw || s.minerId !== this.minerId()) continue;
           if (!this.lastRaw) queueMicrotask(() => this.measure());
           this.lastRaw = Date.now();
+          try {
+            localStorage.setItem(this.key, String(this.lastRaw));
+          } catch {
+            /* ignore */
+          }
           this.launch(s.raw, s.reply);
         }
       });
