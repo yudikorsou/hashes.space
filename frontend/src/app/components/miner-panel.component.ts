@@ -121,9 +121,9 @@ import { STATUS_LABEL } from '../lib/status';
   styles: [
     `
       :host { display: block; }
-      /* the text on the left, the miner (smaller) on the right of the card */
-      .visual { grid-column: 2; grid-row: 1; display: flex; align-items: center; justify-content: center; }
-      .body { grid-column: 1; grid-row: 1; }
+      /* the miner (smaller) on the left of the card, the text on the right */
+      .visual { grid-column: 1; grid-row: 1; display: flex; align-items: center; justify-content: center; }
+      .body { grid-column: 2; grid-row: 1; }
       .cards { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 12px; font-variant-numeric: tabular-nums; }
       .cards th { text-align: right; font-weight: 500; color: var(--muted, #9aa0a6); padding: 4px 6px; border-bottom: 1px solid var(--line); }
       .cards td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--line); }
@@ -132,7 +132,7 @@ import { STATUS_LABEL } from '../lib/status';
       .panel {
         --state: var(--good);
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-columns: auto minmax(0, 1fr);
         gap: 28px;
         align-items: center;
         padding: 0;
