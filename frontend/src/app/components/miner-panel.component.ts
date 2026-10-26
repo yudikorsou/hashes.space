@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { CpuInfo, GpuCard, Miner, NetworkInfo, cpuLine } from '../models';
 import { FanComponent } from './fan.component';
 import { GoldshellComponent } from './goldshell.component';
+import { CableComponent } from './cable.component';
 import { CpuComponent } from './cpu.component';
 import { GpuComponent } from './gpu.component';
 import { formatAgo, formatDiff, formatHashrate } from '../lib/format';
@@ -17,7 +18,7 @@ import { STATUS_LABEL } from '../lib/status';
 @Component({
   selector: 'app-miner-panel',
   standalone: true,
-  imports: [FanComponent, GoldshellComponent, CpuComponent, GpuComponent, DecimalPipe, RouterLink],
+  imports: [FanComponent, GoldshellComponent, CableComponent, CpuComponent, GpuComponent, DecimalPipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article [class]="'panel ' + miner().status">
@@ -25,6 +26,9 @@ import { STATUS_LABEL } from '../lib/status';
       <div class="link" [attr.aria-label]="wifi() ? 'Wi-Fi' : 'Ethernet'" [hidden]="linkX() === null" [style.left.px]="linkX()">
         <img [src]="wifi() ? '/connection-wifi.svg' : '/connection-ethernet.svg'" [style.width.px]="wifi() ? 60 : 92" alt="" draggable="false" /><span>{{ wifi() ? 'Wi-Fi' : 'Ethernet' }}</span>
       </div>
+      @if (isGoldshell() && !wifi()) {
+        <app-cable [minerId]="miner().id" [now]="now()" />
+      }
       <div class="visual">
       <!-- data-fan is the launch point for this miner's share streams -->
       @if (miner().gpu) {

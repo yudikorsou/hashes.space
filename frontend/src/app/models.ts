@@ -218,6 +218,8 @@ export interface ShareEvent {
   difficulty: number;
   /** 64-char hex share hash when the firmware reports it, else synthesised */
   hash: string;
+  /** the miner's own mining.submit JSON-RPC line for it, when hashrelay saw it */
+  raw?: string;
   accepted: boolean;
   ts: number;
 }

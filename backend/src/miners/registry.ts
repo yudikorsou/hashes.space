@@ -68,7 +68,7 @@ export class MinerRegistry extends EventEmitter {
   /** accepted / rejected verdicts of each miner's latest shares */
   private verdicts = new Map<string, { ts: number; accepted: boolean }[]>();
   /** real share hashes from a stratum relay, waiting for the share they belong to (the cgminer poller learns of a share a moment later) */
-  private realHashes = new Map<string, { hash: string; ts: number }[]>();
+  private realHashes = new Map<string, { hash: string; raw?: string; ts: number }[]>();
   /** stratum relays that reported in lately ("host:port" of the relay): a miner on one of them is on your node, the relay passes everything on */
   private relays = new Map<string, number>();
   /** hashrate over time, for the Hashrate health chart */
@@ -371,22 +371,27 @@ export class MinerRegistry extends EventEmitter {
     this.relays.set(via.toLowerCase(), Date.now());
   }
 
-  pushRealHashes(minerId: string, hashes: string[], via?: string): number {
+  pushRealHashes(minerId: string, hashes: string[], via?: string, raws: (string | undefined)[] = []): number {
     const now = Date.now();
     if (via && /^[\w.:-]{3,80}$/.test(via)) this.relays.set(via.toLowerCase(), now);
     const q = (this.realHashes.get(minerId) ?? []).filter((x) => now - x.ts < 60_000);
-    for (const h of hashes) if (/^[0-9a-f]{64}$/i.test(h)) q.push({ hash: h.toLowerCase(), ts: now });
+    hashes.forEach((h, i) => {
+      if (!/^[0-9a-f]{64}$/i.test(h)) return;
+      const raw = raws[i];
+      // the miner's own mining.submit line, as hashrelay saw it: kept only when it really is one
+      q.push({ hash: h.toLowerCase(), raw: typeof raw === 'string' && raw.length <= 600 && /^\{.*\}$/.test(raw) && raw.includes('mining.submit') ? raw : undefined, ts: now });
+    });
     while (q.length > 200) q.shift();
     this.realHashes.set(minerId, q);
     return q.length;
   }
 
-  private takeRealHash(minerId: string): string | undefined {
+  private takeRealHash(minerId: string): { hash: string; raw?: string } | undefined {
     const q = this.realHashes.get(minerId);
     if (!q?.length) return undefined;
     const now = Date.now();
     while (q.length && now - q[0].ts > 60_000) q.shift();
-    return q.shift()?.hash;
+    return q.shift();
   }
 
   recordShare(minerId: string, difficulty: number, opts: { hash?: string; accepted?: boolean; ts?: number; credit?: number } = {}): void {
@@ -408,11 +413,13 @@ export class MinerRegistry extends EventEmitter {
     this.verdicts.set(minerId, log);
     // submitted hashrate: credit the pool's share difficulty (a lucky high share still counts once)
     if (accepted) this.history.recordShare(minerId, opts.credit ?? difficulty, ts);
+    const real = opts.hash ? undefined : this.takeRealHash(minerId);
     const share: ShareEvent = {
       minerId,
       tenantId: m.tenantId,
       difficulty,
-      hash: opts.hash ?? this.takeRealHash(minerId) ?? synthesiseShareHash(difficulty),
+      hash: opts.hash ?? real?.hash ?? synthesiseShareHash(difficulty),
+      ...(real?.raw ? { raw: real.raw } : {}),
       accepted,
       ts,
     };

@@ -13,7 +13,7 @@ const RELAY_WEB_PORT = 4086;
 interface RelayAnswer {
   stratumPort: number;
   seq: number;
-  shares: { seq: number; ip: string | null; hash: string }[];
+  shares: { seq: number; ip: string | null; hash: string; raw?: string }[];
 }
 
 export class RelayWatcher {
@@ -55,14 +55,14 @@ export class RelayWatcher {
         const relayHost = new URL(base).hostname;
         this.registry.noteRelay(`${relayHost}:${a.stratumPort}`);
         const mine = this.registry.list(tenantId);
-        const by = new Map<string, string[]>();
+        const by = new Map<string, { hash: string; raw?: string }[]>();
         for (const s of a.shares) {
           // the miner by its address; when the relay cannot see the real address and the account has a single miner, that one
           const m = (s.ip ? this.registry.byHost(tenantId, s.ip) : undefined) ?? (mine.length === 1 ? mine[0] : undefined);
           if (!m || !/^[0-9a-f]{64}$/i.test(s.hash)) continue;
-          (by.get(m.id) ?? by.set(m.id, []).get(m.id)!).push(s.hash);
+          (by.get(m.id) ?? by.set(m.id, []).get(m.id)!).push({ hash: s.hash, raw: s.raw });
         }
-        for (const [id, hashes] of by) this.registry.pushRealHashes(id, hashes);
+        for (const [id, list] of by) this.registry.pushRealHashes(id, list.map((x) => x.hash), undefined, list.map((x) => x.raw));
       } catch {
         // no relay there (yet): look again in 15 seconds
         this.quietUntil.set(key, Date.now() + 15_000);
