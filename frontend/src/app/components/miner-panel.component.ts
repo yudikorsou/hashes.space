@@ -135,7 +135,7 @@ import { STATUS_LABEL } from '../lib/status';
     `
       :host { display: block; }
       /* the miner (smaller) on the left of the card, the text on the right */
-      .visual { grid-column: 1; grid-row: 1; align-self: start; display: flex; align-items: center; justify-content: center; }
+      .visual { grid-column: 1; grid-row: 1; align-self: start; margin-bottom: 14px; display: flex; align-items: center; justify-content: center; }
       /* the body's parts are laid out by the card itself: the name block beside the miner, everything else across the full width below it */
       .body { display: contents; }
       .body > header { grid-column: 2; grid-row: 1; }
