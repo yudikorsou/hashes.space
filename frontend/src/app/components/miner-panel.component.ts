@@ -77,7 +77,12 @@ import { BlockSharesService } from '../services/block-shares.service';
               @if (miner().cpu; as c) {
                 <p><span class="ip">{{ miner().host }}</span> · <b class="cores">{{ coresLine(c) }}</b> · {{ c.brand }}</p>
               } @else {
-                <p><span class="ip">{{ miner().host }}</span></p>
+                <!-- the status badge, small, under the name -->
+                @if (miner().status === 'not-hashing') {
+                  <a class="chip small" [routerLink]="['/settings']">{{ label() }}</a>
+                } @else {
+                  <span class="chip small" [class.live]="miner().status === 'hashing'">{{ label() }}</span>
+                }
               }
             }
           </div>
@@ -87,7 +92,7 @@ import { BlockSharesService } from '../services/block-shares.service';
               <div><dt>Shares in this block</dt><dd>{{ candidateShares() | number }}</dd></div>
             </dl>
             }
-          @if (!sideStatus()) {
+          @if (miner().gpu || miner().cpu) {
             @if (miner().status === 'not-hashing') {
               <a class="chip" [routerLink]="['/settings']">{{ label() }}</a>
             } @else {
@@ -198,6 +203,8 @@ import { BlockSharesService } from '../services/block-shares.service';
         border-radius: 999px;
         background: color-mix(in srgb, var(--state) 12%, transparent);
       }
+      .chip.small { font-size: 10px; padding: 6px 10px; gap: 6px; letter-spacing: 0.06em; }
+      .chip.small::before { width: 6px; height: 6px; }
       .chip::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--state); flex: none; }
       .chip.live { background: transparent; box-shadow: inset 0 0 0 1px var(--state); }
       .chip.live::before { animation: live-dot 1.4s ease-in-out infinite; }
