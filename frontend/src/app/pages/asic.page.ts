@@ -148,7 +148,7 @@ import { CpuInfo, GpuInfo, MinerStatus, NetworkId, OwnNodeConfig, cpuLine, gpuLi
         <section class="s-card nodes" aria-labelledby="nodes-title">
           <div class="s-card-head">
             <div>
-              <h2 id="nodes-title">Node in your network</h2>
+              <h2 id="nodes-title">Find Node</h2>
               <p>Look for a UmbrelOS or StartOS server in your local network and the nodes on it. Copy your RPC password from the 'connect' page of your node. View the blocks your miners are hashing on once you connected your local node.</p>
             </div>
             <button type="button" class="btn" [disabled]="srvSearching()" (click)="searchNodes(true)">{{ srvSearching() ? 'Scanning…' : 'Scan again' }}</button>
