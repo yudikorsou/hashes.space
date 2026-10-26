@@ -64,7 +64,7 @@ import { BlockSharesService } from '../services/block-shares.service';
       </div>
 
       <div class="body">
-        <header>
+        <header [style.margin-left.px]="sideShift()">
           <div class="id">
             <h2>{{ miner().name }}</h2>
             @if (miner().gpu; as g) {
@@ -238,6 +238,8 @@ export class MinerPanelComponent implements OnDestroy {
   /** a Goldshell on ethernet: the router sits on the pipe, level with the miner's port (y relative to the card); otherwise null */
   readonly linkY = signal<number | null>(null);
   /** room left of the pipe's vertical part, next to the miner (x and width relative to the card), or null when there is none */
+  /** pushes the name block right of the hashrelay + DATUM caption, so it is centred in what is left of the card */
+  readonly sideShift = signal(0);
   readonly zone = signal<{ x: number; y: number; w: number } | null>(null);
   /** the status and its sentence go on the left of the card (a Goldshell on ethernet with room for it) */
   readonly sideStatus = computed(() => (this.linkY() !== null ? this.zone() : null));
@@ -312,12 +314,22 @@ export class MinerPanelComponent implements OnDestroy {
       const zone = w >= 170 ? { x: x0, y: top, w } : null;
       const z0 = this.zone();
       if (zone?.x !== z0?.x || zone?.y !== z0?.y || zone?.w !== z0?.w) this.zone.set(zone);
+      const tag = panel.querySelector<HTMLElement>('.datum-tag');
+      const vis = panel.querySelector<HTMLElement>('.visual');
+      let shift = 0;
+      if (tag && vis) {
+        const col = vis.getBoundingClientRect().right - p.left + 28;
+        const tagRight = tag.getBoundingClientRect().right - p.left + 28;
+        if (p.width - tagRight >= 340 && tagRight > col) shift = Math.round(tagRight - col);
+      }
+      if (shift !== this.sideShift()) this.sideShift.set(shift);
       if (this.linkY() !== py) this.linkY.set(py);
       if (mid !== this.linkX()) this.linkX.set(mid);
       return;
     }
     if (this.linkY() !== null) this.linkY.set(null);
     if (this.zone() !== null) this.zone.set(null);
+    if (this.sideShift() !== 0) this.sideShift.set(0);
     const x = bx;
     // never on top of the name, the address or the status badge: hide it when they come this far to the left
     const header = panel.querySelector('header');
