@@ -62,7 +62,8 @@ import { formatHashrate } from '../lib/format';
 
         <ul class="grid" [class.dense]="miners().length > 12">
           @for (m of miners(); track m.id) {
-            <li [class]="'tile ' + m.status" [class.current]="socket.miner()?.id === m.id">
+            <li [class]="'tile ' + m.status" [class.current]="socket.miner()?.id === m.id" tabindex="0" role="link"
+              (click)="manage(m.host!)" (keydown.enter)="manage(m.host!)" [title]="'Show ' + m.host + ' and its hashrate health on the dashboard'">
               @if (m.gpu) {
                 <app-gpu class="fan" [attr.data-fleet-fan]="m.id" [status]="socket.unlocked().has(m.host!) ? m.status : 'not-hashing'" [gpu]="m.gpu" />
               } @else if (m.cpu) {
@@ -82,7 +83,7 @@ import { formatHashrate } from '../lib/format';
                 <span class="chip" [title]="m.statusReason">{{ label(m.status) }}</span>
                 <span class="row">
                   <span class="rate">{{ rate(m) }}</span>
-                  <button type="button" class="manage" (click)="manage(m.host!)" [attr.aria-label]="'Manage ' + m.host + ': ' + label(m.status) + '. ' + m.statusReason">Manage</button>
+                  <button type="button" class="manage" (click)="$event.stopPropagation(); manage(m.host!)" [attr.aria-label]="'Manage ' + m.host + ': ' + label(m.status) + '. ' + m.statusReason">Manage</button>
                 </span>
               </div>
             </li>
@@ -125,6 +126,9 @@ import { formatHashrate } from '../lib/format';
         border-radius: 8px;
       }
       .tile.current { border-color: var(--state); }
+      .tile { cursor: pointer; }
+      .tile:hover { border-color: var(--state); }
+      .tile:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
       .fan { --fan-size: 52px; }
       .dense .fan { --fan-size: 40px; }
       .info { display: grid; gap: 3px; min-width: 0; }
