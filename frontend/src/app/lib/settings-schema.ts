@@ -21,7 +21,7 @@ export type PoolStrategy = 'failover' | 'load-balance';
 export interface MinerSettings {
   performance: { mode: WorkMode; powerTargetW: number | null; frequencyMHz: number | null; voltageV: number | null; autotune: boolean };
   cooling: { fanMode: FanMode; targetTempC: number; fanSpeedPct: number; minFans: number; hotTempC: number; dangerTempC: number };
-  network: { dhcp: boolean; ip: string; netmask: string; gateway: string; dns1: string; dns2: string; hostname: string };
+  network: { dhcp: boolean; ip: string; netmask: string; gateway: string; dns1: string; dns2: string; hostname: string; connection: 'auto' | 'ethernet' | 'wifi' };
   security: { apiAccess: 'read-write' | 'read' | 'off'; apiAllowedIps: string; ssh: boolean };
   system: { timezone: string; ntpServer: string };
 }
@@ -128,6 +128,17 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
           ? 'With DHCP the router may give the miner another IP address after a restart. Reconnect to the new one if the miner disappears.'
           : null,
     fields: [
+      {
+        key: 'connection',
+        label: 'How the miner is connected',
+        type: 'select',
+        options: [
+          { value: 'auto', label: 'Detect automatically (Ethernet unless the miner says it is on Wi-Fi)' },
+          { value: 'ethernet', label: 'Ethernet cable' },
+          { value: 'wifi', label: 'Wi-Fi' },
+        ],
+        help: 'Only decides which icon the dashboard shows. It does not change anything on the miner.',
+      },
       { key: 'dhcp', label: 'Get an IP address automatically (DHCP)', type: 'toggle' },
       { key: 'ip', label: 'IP address', type: 'ipv4', placeholder: '192.168.1.101', showIf: isStatic },
       { key: 'netmask', label: 'Subnet mask', type: 'ipv4', placeholder: '255.255.255.0', showIf: isStatic },
@@ -199,7 +210,7 @@ export function defaultSettings(): MinerSettings {
   return {
     performance: { mode: 'normal', powerTargetW: null, frequencyMHz: null, voltageV: null, autotune: true },
     cooling: { fanMode: 'auto', targetTempC: 65, fanSpeedPct: 80, minFans: 4, hotTempC: 85, dangerTempC: 95 },
-    network: { dhcp: true, ip: '', netmask: '255.255.255.0', gateway: '', dns1: '', dns2: '', hostname: '' },
+    network: { dhcp: true, ip: '', netmask: '255.255.255.0', gateway: '', dns1: '', dns2: '', hostname: '', connection: 'auto' },
     security: { apiAccess: 'read-write', apiAllowedIps: '', ssh: false },
     system: { timezone: 'UTC', ntpServer: 'pool.ntp.org' },
   };

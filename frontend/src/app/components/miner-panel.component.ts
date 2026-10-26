@@ -22,8 +22,8 @@ import { STATUS_LABEL } from '../lib/status';
   template: `
     <article [class]="'panel ' + miner().status">
       <!-- the ethernet link: kept in line with the candidate block above (its x position is measured), so it hangs straight under it -->
-      <div class="link" aria-label="Ethernet" [hidden]="linkX() === null" [style.left.px]="linkX()">
-        <img src="/connection-ethernet.svg" alt="" draggable="false" /><span>Ethernet</span>
+      <div class="link" [attr.aria-label]="wifi() ? 'Wi-Fi' : 'Ethernet'" [hidden]="linkX() === null" [style.left.px]="linkX()">
+        <img [src]="wifi() ? '/connection-wifi.svg' : '/connection-ethernet.svg'" [style.width.px]="wifi() ? 60 : 92" alt="" draggable="false" /><span>{{ wifi() ? 'Wi-Fi' : 'Ethernet' }}</span>
       </div>
       <div class="visual">
       <!-- data-fan is the launch point for this miner's share streams -->
@@ -133,7 +133,7 @@ import { STATUS_LABEL } from '../lib/status';
       .body > :not(header) { grid-column: 1 / -1; }
       .panel { position: relative; }
       .link { position: absolute; top: 72px; width: 0; height: 78px; pointer-events: none; }
-      .link img { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 92px; height: auto; opacity: 0.9; filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.28)); }
+      .link img { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); height: auto; opacity: 0.9; filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.28)); }
       .link span { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); font: 600 10.5px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
       .cards { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 12px; font-variant-numeric: tabular-nums; }
       .cards th { text-align: right; font-weight: 500; color: var(--muted, #9aa0a6); padding: 4px 6px; border-bottom: 1px solid var(--line); }
@@ -217,6 +217,8 @@ export class MinerPanelComponent {
   readonly healthOpen = input(false);
   /** x of the candidate block's centre, relative to the card (null when there is no candidate block on this page) */
   readonly linkX = signal<number | null>(null);
+  /** connected through Wi-Fi (Miner settings → Network, or what the miner reports) instead of an ethernet cable */
+  readonly wifi = computed(() => this.miner().connection === 'wifi');
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly toggleHealth = output<void>();
 

@@ -179,6 +179,10 @@ export interface Miner {
   /** name of the driver that talks to it, e.g. "cgminer API" */
   driver?: string;
   firmwareVersion?: string;
+  /** how the miner reaches your network, for the Ethernet or Wi-Fi icon: the Miner settings choice, else what the miner reports, else ethernet */
+  connection?: 'ethernet' | 'wifi';
+  /** what the miner itself reported (e.g. AxeOS lists its Wi-Fi network); used when the setting is "Detect automatically" */
+  connectionDetected?: 'ethernet' | 'wifi';
   /** 'cpu' for CPU miners (XMRig), 'gpu' for GPU rigs (T-Rex, lolMiner, ...): the page shows the processor or the graphics cards instead of an ASIC model */
   kind?: 'asic' | 'cpu' | 'gpu';
   /** the processor of a CPU miner */

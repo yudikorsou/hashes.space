@@ -250,6 +250,8 @@ export class MinerRegistry extends EventEmitter {
       ...stripUndefined(input),
     } as Miner;
     miner.settings ??= defaultSettings();
+    const chosen = miner.settings.network?.connection;
+    miner.connection = chosen === 'ethernet' || chosen === 'wifi' ? chosen : (miner.connectionDetected ?? 'ethernet');
     miner.defaultLogin = this.auth.isDefault(miner.id);
     Object.assign(miner, this.evaluate(miner));
     this.syncSession(miner);
@@ -282,7 +284,7 @@ export class MinerRegistry extends EventEmitter {
     const m = this.miners.get(id);
     const group = findGroup(groupId);
     if (!m || !group) throw new RegistryError('Unknown miner or settings group.');
-    const current = (m.settings ?? defaultSettings())[groupId] as unknown as Record<string, unknown>;
+    const current = { ...(defaultSettings()[groupId] as unknown as Record<string, unknown>), ...((m.settings ?? defaultSettings())[groupId] as unknown as Record<string, unknown>) };
     // only keys the schema knows; missing ones keep their current value
     const merged: Record<string, unknown> = { ...current };
     for (const f of group.fields) if (f.key in raw) merged[f.key] = raw[f.key];

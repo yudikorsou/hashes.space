@@ -168,7 +168,8 @@ export class SettingsGroupComponent {
     const m = this.miner();
     this.loadedFor = m.id;
     const stored = (m.settings ?? defaultSettings())[this.group().id] as unknown as Record<string, unknown>;
-    this.values.set({ ...stored });
+    // fields added later (e.g. the connection type) start from their default for miners saved before
+    this.values.set({ ...(defaultSettings()[this.group().id] as unknown as Record<string, unknown>), ...stored });
     this.touched.set(false);
     this.result.set(null);
   }

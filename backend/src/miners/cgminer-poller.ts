@@ -1,4 +1,5 @@
 import net from 'net';
+import { probeConnection } from './connection-probe';
 import { MinerRegistry } from './registry';
 import { CpuInfo, GpuInfo, Miner } from '../types';
 
@@ -79,6 +80,22 @@ export class CgminerPoller {
     const reader = this.readerFor(miner);
     const r = reader ? await reader(miner) : await readCgminer(host, port);
     this.apply(miner, r);
+    this.probeConnection(miner);
+  }
+
+  private probed = new Map<string, number>();
+
+  /** once a minute: does the miner's own web API say it is on Wi-Fi? (see connection-probe.ts) */
+  private probeConnection(miner: Miner): void {
+    const now = Date.now();
+    if (!miner.host || (this.probed.get(miner.id) ?? 0) + 60_000 > now) return;
+    this.probed.set(miner.id, now);
+    probeConnection(miner.host)
+      .then((c) => {
+        const cur = this.registry.get(miner.id);
+        if (c && cur && cur.connectionDetected !== c) this.registry.upsert({ id: cur.id, tenantId: cur.tenantId, connectionDetected: c });
+      })
+      .catch(() => undefined);
   }
 
   /** store one reading and turn new accepted shares into share events */
