@@ -5,9 +5,9 @@ import { FleetSocketService } from '../services/fleet-socket.service';
 let nextId = 0;
 const SPEED = 45; // px per second
 const CHAR = 4.9; // width of one character of the 8px monospace text
-const DW = 60; // the DATUM logo
-const DH = 69;
-const DATUM_FOR_MS = 120_000; // the DATUM Gateway shows while hashrelay's lines keep coming
+const DW = 64; // the hashrelay logo
+const DH = 64;
+const LOGO_FOR_MS = 120_000; // hashrelay's logo shows while its lines keep coming
 
 interface Lane {
   sx: number;
@@ -21,9 +21,9 @@ interface Lane {
 interface Geometry {
   /** miner port to router: always straight and level */
   a: Lane;
-  /** router to DATUM Gateway, when hashrelay is relaying */
+  /** router to hashrelay's pool, when hashrelay is relaying */
   b: Lane | null;
-  /** the DATUM logo */
+  /** the hashrelay logo */
   datum: { x: number; y: number; cx: number; labelY: number } | null;
 }
 
@@ -39,8 +39,8 @@ interface Packet {
 
 /**
  * Over the miner card: a straight lane (a thin stripe above and below) from the Goldshell's ethernet port into
- * the ethernet router logo, and on to the DATUM Gateway logo. Each share hashrelay saw carries the miner's real
- * mining.submit JSON-RPC line: it travels from the miner through the router into DATUM Gateway, and the pool's
+ * the ethernet router logo, and on to the hashrelay's pool logo. Each share hashrelay saw carries the miner's real
+ * mining.submit JSON-RPC line: it travels from the miner through the router into hashrelay's pool, and the pool's
  * answer to it travels back the same way. Without hashrelay there are no lines, so the lanes stay empty (nothing
  * is made up). Drawn only for an ethernet-connected miner on a wide screen.
  */
@@ -84,8 +84,8 @@ interface Packet {
       <g [attr.filter]="'url(#' + pid + '-tg)'" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" font-weight="600" #pk></g>
     </svg>
     @if (geo()?.datum; as d) {
-      <img class="datum" src="/datum-gateway.svg" alt="DATUM Gateway" draggable="false" [style.left.px]="d.x" [style.top.px]="d.y" />
-      <span class="datum-tag" [style.left.px]="d.cx" [style.top.px]="d.labelY">DATUM Gateway</span>
+      <img class="datum" src="/hashrelay.svg" alt="hashrelay" draggable="false" [style.left.px]="d.x" [style.top.px]="d.y" />
+      <span class="datum-tag" [style.left.px]="d.cx" [style.top.px]="d.labelY">hashrelay</span>
       @if (port(); as p) {
         <span class="datum-port" [style.left.px]="d.cx" [style.top.px]="d.labelY + 17">Stratum port {{ p }}</span>
       }
@@ -95,14 +95,14 @@ interface Packet {
     :host { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
     svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
     svg[hidden] { display: none; }
-    .datum { position: absolute; width: ${DW}px; height: ${DH}px; filter: drop-shadow(0 0 8px rgba(80, 120, 255, 0.35)); }
+    .datum { position: absolute; width: ${DW}px; height: ${DH}px; filter: drop-shadow(0 0 8px rgba(27, 216, 244, 0.28)); }
     .datum-port { position: absolute; transform: translateX(-50%); font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.04em; color: var(--muted); white-space: nowrap; }
     .datum-tag { position: absolute; transform: translateX(-50%); font: 600 10.5px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
   `],
 })
 export class CableComponent implements OnDestroy {
   readonly minerId = input.required<string>();
-  /** the pool address the miner reports (its Stratum port is shown under the DATUM logo) */
+  /** the pool address the miner reports (its Stratum port is shown under the hashrelay logo) */
   readonly poolUrl = input<string | undefined>(undefined);
   readonly port = computed(() => /:(\d{2,5})(?:[/?#]|$)/.exec(this.poolUrl() ?? '')?.[1] ?? null);
   /** only an ethernet-connected miner has this lane */
@@ -153,7 +153,7 @@ export class CableComponent implements OnDestroy {
     return { sx, sy, ex, ey, len: Math.hypot(ex - sx, ey - sy), ang: (Math.atan2(ey - sy, ex - sx) * 180) / Math.PI };
   }
 
-  /** the miner's ethernet port, the router and the DATUM logo, in the panel's own coordinates */
+  /** the miner's ethernet port, the router and the hashrelay logo, in the panel's own coordinates */
   private measure(): void {
     const panel = this.host.nativeElement.parentElement;
     const img = panel?.querySelector<HTMLElement>('app-goldshell img');
@@ -170,11 +170,11 @@ export class CableComponent implements OnDestroy {
     if (ex - px < 60) return this.set(null);
     const a = this.lane(px, py, ex, py);
 
-    // DATUM Gateway: up and to the right of the router, centred under the spinning fan; only while hashrelay relays
+    // hashrelay's pool: up and to the right of the router, centred under the spinning fan; only while hashrelay relays
     let b: Lane | null = null;
     let datum: Geometry['datum'] = null;
     const fan = document.querySelector<HTMLElement>('.fan3d');
-    if (fan && Date.now() - this.lastRaw < DATUM_FOR_MS) {
+    if (fan && Date.now() - this.lastRaw < LOGO_FOR_MS) {
       const f = fan.getBoundingClientRect();
       const sx = e.left - P.left + e.width * 0.955;
       const sy = e.top - P.top + e.height * 0.66;
@@ -222,7 +222,7 @@ export class CableComponent implements OnDestroy {
     if (last && ((now - last.start) / 1000) * SPEED < last.width + 24) return; // the previous line is still leaving the miner
     this.add(raw, '#bff6ff', -0.8, lens, gap, now, false);
     if (reply && g.b) {
-      // the answer starts when the line has reached DATUM Gateway
+      // the answer starts when the line has reached hashrelay's pool
       const delay = ((total + 0) / SPEED) * 1000 + 250;
       const t = setTimeout(() => {
         this.timers.delete(t);
