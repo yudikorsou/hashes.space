@@ -169,6 +169,11 @@ interface NodeGroup {
               No UmbrelOS or StartOS server answered in your local network. This hashes.space server must run on a computer in the same network, or connect a node by its address on the Audit page (Connect node).
             }
           </div>
+          @if (ownCfg(); as o) {
+            @if (!ownAmongFound()) {
+              <p class="srv-own"><span class="node-on" role="status"><i></i> Connected</span> to your node at {{ o.rpcUrl ?? o.electrumHost }}. <button type="button" class="link" [disabled]="nodeBusy()" (click)="disconnectNode()">Disconnect</button></p>
+            }
+          }
           @for (h of servers(); track h.ip) {
             <div class="srv">
               <div class="srv-head">
@@ -178,9 +183,16 @@ interface NodeGroup {
               @for (g of groups(h); track g.port) {
                 <div class="srv-node">
                   <span>{{ groupLabel(g) }}</span>
-                  <button type="button" class="btn primary" (click)="pickNode(h, g)">{{ nodeKey(h, g) === picked() ? 'Cancel' : 'Connect' }}</button>
+                  @if (isConnected(h, g)) {
+                    <span class="node-actions">
+                      <span class="node-on" role="status"><i></i> Connected</span>
+                      <button type="button" class="btn" [disabled]="nodeBusy()" (click)="disconnectNode()">Disconnect</button>
+                    </span>
+                  } @else {
+                    <button type="button" class="btn primary" (click)="pickNode(h, g)">{{ nodeKey(h, g) === picked() ? 'Cancel' : 'Connect' }}</button>
+                  }
                 </div>
-                @if (nodeKey(h, g) === picked()) {
+                @if (nodeKey(h, g) === picked() && !isConnected(h, g)) {
                   <form class="srv-form" (submit)="$event.preventDefault(); connectNode(h, g)">
                     @if (g.options.length > 1) {
                       <label>Which node runs on port {{ g.port }}?
@@ -204,7 +216,7 @@ interface NodeGroup {
             </div>
           }
           @if (nodeResult(); as r) {
-            <p class="srv-result" [class.err]="!r.ok" role="status">{{ r.text }} @if (r.ok) { <a routerLink="/">Open the Audit page</a> }</p>
+            <p class="srv-result" [class.err]="!r.ok" role="status">{{ r.text }}</p>
           }
         </section>
       }
@@ -351,6 +363,11 @@ interface NodeGroup {
       .srv-form label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
       .srv-form input { padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--text); font: inherit; min-width: 180px; }
       .srv-form small { flex-basis: 100%; }
+      .node-actions { display: inline-flex; align-items: center; gap: 12px; }
+      .node-on { display: inline-flex; align-items: center; gap: 8px; color: var(--good); font-weight: 600; }
+      .node-on i { width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); }
+      .srv-own { margin: 12px 0 0; color: var(--muted); }
+      .link { background: none; border: 0; padding: 0; color: var(--link); cursor: pointer; font: inherit; text-decoration: underline; }
       .srv-none, .srv-result { margin: 0; color: var(--muted); }
       .srv-result a { color: var(--link); }
       .srv-result.err { color: var(--bad); }
@@ -482,6 +499,50 @@ export class AsicPage implements OnInit, OnDestroy {
     return `${h.ip}:${g.port}`;
   }
   readonly algoIdx = signal(0);
+  /** the node connected on this server (password left out), or null */
+  readonly ownCfg = signal<Omit<OwnNodeConfig, 'rpcPassword'> | null>(null);
+
+  private ownEndpoint(): { host: string; port: number } | null {
+    const url = this.ownCfg()?.rpcUrl;
+    if (!url) return null;
+    try {
+      const u = new URL(url);
+      return { host: u.hostname.toLowerCase(), port: Number(u.port) || (u.protocol === 'https:' ? 443 : 80) };
+    } catch {
+      return null;
+    }
+  }
+
+  /** this row is the node you are connected to */
+  isConnected(h: HomeServer, g: NodeGroup): boolean {
+    const o = this.ownEndpoint();
+    return !!o && o.port === g.port && [h.ip, h.hostname].some((x) => x && x.toLowerCase() === o.host);
+  }
+
+  readonly ownAmongFound = computed(() => this.servers().some((h) => this.groups(h).some((g) => this.isConnected(h, g))));
+
+  async loadOwn(): Promise<void> {
+    try {
+      this.ownCfg.set(await this.api.getOwnNode());
+    } catch {
+      /* leave as it was */
+    }
+  }
+
+  async disconnectNode(): Promise<void> {
+    this.nodeBusy.set(true);
+    try {
+      await this.api.disconnectOwnNode();
+      const first = this.socket.networks().find((n) => n.id !== 'own');
+      if (first) this.socket.setNetwork(first.id);
+      this.nodeResult.set({ ok: true, text: 'Your node is disconnected.' });
+    } catch (e) {
+      this.nodeResult.set({ ok: false, text: (e as Error).message });
+    } finally {
+      await this.loadOwn();
+      this.nodeBusy.set(false);
+    }
+  }
 
   serverApps(h: HomeServer): string {
     const apps = [...h.nodes.map((n) => n.label), ...(h.electrum ? ['Electrum server (Electrs)'] : [])];
@@ -529,6 +590,8 @@ export class AsicPage implements OnInit, OnDestroy {
       this.picked.set(null);
       this.nodeResult.set({ ok: true, text: `Connected. ${r.message}` });
       this.socket.setNetwork('own' as NetworkId);
+      await this.loadOwn();
+      void this.router.navigateByUrl('/'); // the Audit page shows your own chain
     } catch (e) {
       this.nodeResult.set({ ok: false, text: (e as Error).message });
     } finally {
@@ -616,7 +679,10 @@ export class AsicPage implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.scan(false);
-    if (!this.cpu && !this.gpu) void this.searchNodes(false);
+    if (!this.cpu && !this.gpu) {
+      void this.searchNodes(false);
+      void this.loadOwn();
+    }
     this.loadFleet();
     this.runCheck();
   }
