@@ -72,9 +72,6 @@ export class ShareStreamComponent implements AfterViewInit, OnDestroy {
     const f = logo ? this.centerOf(logo) : fan.getBoundingClientRect();
     const target = () => {
       const r = block.getBoundingClientRect();
-      // out of the DATUM Gateway box the hashes run up the pipe and arrive at the inlet box under the block
-      const inlet = logo ? block.closest('.block-wrap')?.querySelector<HTMLElement>('.below[data-pipe-inlet]') : null;
-      if (inlet) return { x: r.left + r.width / 2, y: inlet.getBoundingClientRect().bottom };
       return { x: r.left + r.width / 2, y: r.top + r.height * 0.6 };
     };
     this.renderer.launch({ x: f.left + f.width / 2, y: f.top + f.height / 2 }, target, hash.toLowerCase(), {   // the whole hash, every character of it, as the miner's share made it

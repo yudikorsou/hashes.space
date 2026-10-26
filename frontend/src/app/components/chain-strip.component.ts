@@ -76,10 +76,6 @@ const BA_REJ = { t: 4000, pick: 300, check: 700 };
         <div role="button" tabindex="0" (click)="openCandidate()" (keydown.enter)="openCandidate()" [attr.title]="blockShares.available() ? 'Click to see every share your miner submits on this block, live' : 'Click to see what your node and miner are doing here'" class="clickable block-wrap mining">
           <div class="above">Hashing now on {{ nextHeight() | number: '1.0-0' }}</div>
           <div class="stage" [innerHTML]="candidateHtml()"></div>
-          <div class="below">
-            <span class="datum-badge plain">Candidate block</span>
-            <span class="fleet-shares" [attr.title]="blockShares.available() ? 'Every share your miner has submitted and your node accepted on the block being hashed. It starts again at 0 when a block is found.' : 'Shares your node accepted from your miner since it started submitting. They stay when you change page or refresh, and start again when the miner goes offline, restarts or stops submitting.'">your shares <b>{{ candidateShares() | number }}</b></span>
-          </div>
         </div>
       </div>
 
