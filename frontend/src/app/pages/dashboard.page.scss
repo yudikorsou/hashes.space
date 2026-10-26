@@ -60,3 +60,5 @@ main { padding: 24px 20px 24px; max-width: 1100px; margin: 0 auto; display: grid
   h2 { margin: 0 0 8px; font-size: 18px; }
   p { margin: 0; color: var(--muted, #9aa0a6); line-height: 1.5; }
 }
+
+.connection { display: block; justify-self: center; width: 270px; max-width: 70%; height: auto; opacity: 0.9; }
