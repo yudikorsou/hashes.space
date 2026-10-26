@@ -45,8 +45,6 @@ export class ShareStreamComponent implements AfterViewInit, OnDestroy {
     window.removeEventListener('resize', this.onResize);
   }
 
-  private originTurn = 0;
-
   /** the middle of a logo */
   private centerOf(el: HTMLElement): DOMRect {
     const r = el.getBoundingClientRect();
@@ -65,11 +63,13 @@ export class ShareStreamComponent implements AfterViewInit, OnDestroy {
 
     // a miner picture with several fans (the Goldshell) marks them with [data-fan-origin]: the streams leave from one after the other
     const origins = fan.querySelectorAll<HTMLElement>('[data-fan-origin]');
-    // a Goldshell on ethernet: the hash leaves ONLY from the DATUM Gateway logo (never from the ethernet router);
+    // a Goldshell: the hash leaves ONLY from the DATUM Gateway logo (never from the ethernet router or the miner);
     // any other miner from its fan
     const panel = origins.length ? fan.closest('.panel') : null;
     const logo = panel ? panel.querySelector<HTMLElement>('[data-hash-origin], .datum-logo') : null;
-    const f = logo ? this.centerOf(logo) : (origins.length ? origins[this.originTurn++ % origins.length] : fan).getBoundingClientRect();
+    // a Goldshell never launches from the miner itself: without the logo on screen there is no stream for it
+    if (origins.length && !logo) return;
+    const f = logo ? this.centerOf(logo) : fan.getBoundingClientRect();
     const target = () => {
       const r = block.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height * 0.6 };
