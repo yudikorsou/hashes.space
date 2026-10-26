@@ -188,7 +188,7 @@ import { BlockSharesService } from '../services/block-shares.service';
       .relay-btn:hover { border-color: rgba(190, 196, 235, 0.65); background: rgba(160, 166, 205, 0.08); }
       /* the status badge sits on top, the miner's name under it */
       header .chip { order: -1; }
-      h2 { margin: 0 0 4px; font: 600 24px/1.1 var(--display); letter-spacing: 0.02em; }
+      h2 { margin: 0 0 4px; font: 600 24px/1.1 var(--display); letter-spacing: 0.02em; color: var(--muted); }
       .id p { margin: 0; color: var(--muted); font-size: 13.5px; }
       .ip { font-family: var(--mono); color: var(--text); }
       .cores { color: var(--text); font-weight: 600; }
