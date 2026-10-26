@@ -20,11 +20,8 @@ import { STATUS_LABEL } from '../lib/status';
   imports: [FanComponent, GoldshellComponent, CpuComponent, GpuComponent, DecimalPipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="links" aria-label="Ethernet and Wi-Fi">
-      <figure><img src="/connection-ethernet.svg" alt="" draggable="false" style="width: 112px" /><figcaption>Ethernet</figcaption></figure>
-      <figure><img src="/connection-wifi.svg" alt="" draggable="false" style="width: 70px" /><figcaption>Wi-Fi</figcaption></figure>
-    </div>
     <article [class]="'panel ' + miner().status">
+      <div class="visual">
       <!-- data-fan is the launch point for this miner's share streams -->
       @if (miner().gpu) {
         <!-- GPU rig: one graphics card per GPU, lit while it mines -->
@@ -44,6 +41,12 @@ import { STATUS_LABEL } from '../lib/status';
           [nominalThs]="miner().nominalThs"
         />
       }
+
+      <div class="links" aria-label="Ethernet and Wi-Fi">
+        <figure><img src="/connection-ethernet.svg" alt="" draggable="false" style="width: 92px" /><figcaption>Ethernet</figcaption></figure>
+        <figure><img src="/connection-wifi.svg" alt="" draggable="false" style="width: 58px" /><figcaption>Wi-Fi</figcaption></figure>
+      </div>
+      </div>
 
       <div class="body">
         <header>
@@ -121,9 +124,10 @@ import { STATUS_LABEL } from '../lib/status';
   `,
   styles: [
     `
-      :host { display: grid; gap: 4px; }
-      /* the ethernet and Wi-Fi icons hang on the card, centred above it */
-      .links { justify-self: center; display: flex; align-items: flex-end; gap: 44px; opacity: 0.9; pointer-events: none; }
+      :host { display: block; }
+      /* the Goldshell box (or fan) with the ethernet and Wi-Fi icons beside it, in the same card */
+      .visual { display: flex; align-items: center; gap: 26px; }
+      .links { display: grid; gap: 22px; justify-items: center; opacity: 0.9; pointer-events: none; }
       .links figure { margin: 0; display: grid; justify-items: center; gap: 8px; }
       .links img { display: block; height: auto; filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.28)); }
       .links figcaption { font: 600 10.5px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
@@ -172,7 +176,7 @@ import { STATUS_LABEL } from '../lib/status';
       a.chip:focus-visible, footer a:focus-visible { outline: 2px solid var(--state); outline-offset: 3px; }
       .reason { margin: 0; color: var(--muted); font-size: 13.5px; }
       .locate { color: var(--warn); font-weight: 600; }
-      dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 18px 0; }
+      dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 18px 0; }
       /* plain figures separated by thin dividers, no boxes */
       dl > div { padding: 0 18px; border-left: 1px solid var(--line); min-width: 0; }
       dl > div:first-child { border-left: 0; padding-left: 0; }
