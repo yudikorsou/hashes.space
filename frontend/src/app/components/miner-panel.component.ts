@@ -24,7 +24,7 @@ import { BlockSharesService } from '../services/block-shares.service';
   imports: [FanComponent, GoldshellComponent, CableComponent, CpuComponent, GpuComponent, RouterLink, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article [class]="'panel ' + miner().status" [class.explained]="!!sideStatus()">
+    <article [class]="'panel ' + miner().status" [class.explained]="!!sideStatus()" [class.flat]="!!sideStatus()?.flat">
       <!-- the ethernet link: kept in line with the candidate block above (its x position is measured), so it hangs straight under it -->
       <div class="link" [class.pipe]="linkY() !== null" [attr.aria-label]="wifi() ? 'Wi-Fi' : 'Ethernet router'" [hidden]="linkX() === null" [style.left.px]="linkX()" [style.top.px]="linkY()">
         <img [src]="wifi() ? '/connection-wifi.svg' : '/connection-ethernet.svg'" [style.width.px]="wifi() ? 60 : 92" alt="" draggable="false" /><span>{{ wifi() ? 'Wi-Fi' : 'Ethernet router' }}</span>
@@ -166,6 +166,7 @@ import { BlockSharesService } from '../services/block-shares.service';
       .how p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.35; }
       /* room above the pipe for the explanation */
       .panel.explained { padding-top: 48px; }
+      .panel.explained.flat { padding-top: 82px; }
       .side-stats { margin: 6px 0 0; display: flex; justify-content: flex-end; gap: 10px 32px; flex-wrap: wrap; }
       .side-stats > div { text-align: right; }
       .side-stats dt { font: 500 10.5px/1 var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
@@ -234,7 +235,7 @@ export class MinerPanelComponent implements OnDestroy {
   /** a Goldshell on ethernet: the router sits on the pipe, level with the miner's port (y relative to the card); otherwise null */
   readonly linkY = signal<number | null>(null);
   /** room left of the pipe's vertical part, next to the miner (x and width relative to the card), or null when there is none */
-  readonly zone = signal<{ x: number; w: number } | null>(null);
+  readonly zone = signal<{ x: number; w: number; flat: boolean } | null>(null);
   /** the status and its sentence go on the left of the card (a Goldshell on ethernet with room for it) */
   readonly sideStatus = computed(() => (this.linkY() !== null ? this.zone() : null));
   /** connected through Wi-Fi (Miner settings → Network, or what the miner reports) instead of an ethernet cable */
@@ -303,8 +304,10 @@ export class MinerPanelComponent implements OnDestroy {
       // the room next to the miner, left of the node box on the pipe's vertical part (hashrelay + DATUM box starts about 94px left of the pipe)
       const x0 = Math.round(px + 20);
       const w = Math.round(bx - 94 - x0);
-      const zone = w >= 210 && window.innerWidth >= 640 ? { x: x0, w } : null;
-      if (zone?.x !== this.zone()?.x || zone?.w !== this.zone()?.w) this.zone.set(zone);
+      // beside the miner when there is room, otherwise as a strip across the top of the card
+      const zone = w >= 300 ? { x: x0, w, flat: false } : { x: 20, w: Math.round(p.width - 40), flat: true };
+      const z0 = this.zone();
+      if (zone.x !== z0?.x || zone.w !== z0?.w || zone.flat !== z0?.flat) this.zone.set(zone);
       if (this.linkY() !== py) this.linkY.set(py);
       if (mid !== this.linkX()) this.linkX.set(mid);
       return;
