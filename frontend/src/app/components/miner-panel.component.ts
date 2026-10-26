@@ -126,7 +126,7 @@ import { STATUS_LABEL } from '../lib/status';
     `
       :host { display: block; }
       /* the miner (smaller) on the left of the card, the text on the right */
-      .visual { grid-column: 1; grid-row: 1; display: flex; align-items: center; justify-content: center; }
+      .visual { grid-column: 1; grid-row: 1; align-self: start; display: flex; align-items: center; justify-content: center; }
       .body { grid-column: 2; grid-row: 1; }
       .panel { position: relative; }
       .link { position: absolute; top: 0; width: 0; height: 100px; pointer-events: none; }
