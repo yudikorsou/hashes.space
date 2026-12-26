@@ -3263,7 +3263,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
       <div class="below"><span class="datum-badge plain">Block assembly</span></div></a>` : ASSEMBLY_LINK[netId] ? `<a class="block-wrap linkable" href="${ASSEMBLY_LINK[netId]}" target="_blank" rel="noopener" title="Open the block your node would build right now: the coinbase, the picked transactions, the limits and the 80-byte header" style="color:inherit;text-decoration:none;cursor:pointer"><div class="above"></div>${assemblyCube(b)}
       <div class="below"><span class="datum-badge plain">Block assembly</span></div></a>` : `<div class="block-wrap"><div class="above"></div>${assemblyCube(b)}
       <div class="below"><span class="datum-badge plain">Block assembly</span></div></div>`}
-      <${chain().xmr ? 'a href="' + XMR_EXPLORERS[0] + '/block-candidate" target="_blank" rel="noopener" title="Open the block candidate being hashed: the header, the nonce search and the chance of a block" style="color:inherit;text-decoration:none;cursor:pointer"' : chain().doge ? 'a href="' + DOGE_EXPLORER + '/block-candidate" target="_blank" rel="noopener" title="Open the block candidate being hashed: the header, the Scrypt nonce search and the chance of a block" style="color:inherit;text-decoration:none;cursor:pointer"' : CANDIDATE_LINK[netId] ? 'a href="' + CANDIDATE_LINK[netId] + '" target="_blank" rel="noopener" title="Open the block that is being hashed now: the next block of the mempool, on ' + CANDIDATE_LINK[netId].split('/')[2] + '" style="color:inherit;text-decoration:none;cursor:pointer"' : 'div'} class="block-wrap mining linkable"><div class="above"><span style="white-space:nowrap">Hashing now on</span> <span class="height"><b>${fmt((chain().blocks[0]?.height ?? chain().tipHeight) + 1)}</b></span></div>${candidateCube(b)}
+      <${chain().xmr ? 'a href="' + XMR_EXPLORERS[0] + '/block-candidate" target="_blank" rel="noopener" title="Open the block candidate being hashed: the header, the nonce search and the chance of a block" style="color:inherit;text-decoration:none;cursor:pointer"' : chain().doge ? 'a href="' + DOGE_EXPLORER + '/block-candidate" target="_blank" rel="noopener" title="Open the block candidate being hashed: the header, the Scrypt nonce search and the chance of a block" style="color:inherit;text-decoration:none;cursor:pointer"' : CANDIDATE_LINK[netId] ? 'a href="' + CANDIDATE_LINK[netId] + '" target="_blank" rel="noopener" title="Open the block that is being hashed now, as your own node builds it: the coinbase, the picked transactions and the 80-byte header" style="color:inherit;text-decoration:none;cursor:pointer"' : 'div'} class="block-wrap mining linkable"><div class="above"><span style="white-space:nowrap">Hashing now on</span> <span class="height"><b>${fmt((chain().blocks[0]?.height ?? chain().tipHeight) + 1)}</b></span></div>${candidateCube(b)}
       <div class="below"><span class="datum-badge plain">Candidate block</span><span class="fleet-shares">your shares <b id="fleet-shares">${fmt(sharesThisBlock)}</b></span></div></${chain().xmr || chain().doge || CANDIDATE_LINK[netId] ? 'a' : 'div'}>`;
     pinProjected();
     scheduleClip();
@@ -3446,13 +3446,13 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
   const mapBlock = (b) => ({ height: b.height, hash: b.id, timestamp: b.timestamp, txCount: b.tx_count, size: b.size, weight: b.weight,
     medianFee: b.extras?.medianFee ?? 0, feeRange: b.extras?.feeRange?.length ? b.extras.feeRange : [0, 0], totalFees: b.extras?.totalFees ?? 0, pool: b.extras?.pool?.name ?? '', version: b.version, bits: b.bits, difficulty: b.difficulty,
     coinbase: typeof b.extras?.coinbaseRaw === 'string' ? (b.extras.coinbaseRaw.match(/../g) ?? []).map((h) => String.fromCharCode(parseInt(h, 16))).join('') : '' });
-  // Monero: an Onion Monero Blockchain Explorer's JSON API (backend XmrchainSource), polled. Tried in order: your own explorer
-  // (the hashes Monero Explorer app on your Umbrel, published on the internet) first, then xmrchain.net. Change the first address
-  // to where you publish yours. If none answers (or a browser blocks it), the chain stays simulated.
+  // Monero: an Onion Monero Blockchain Explorer's JSON API (backend XmrchainSource), polled from your own explorer only
+  // (the hashes Monero Explorer app on your Umbrel, published on the internet). Change the address to where you publish yours.
+  // While it does not answer (or a browser blocks it), the chain shows simulated blocks and tries again every minute.
   const ASSEMBLY_LINK = { sha256: 'https://btc.hashes.space/block-assembly', blake2b: 'https://btcb2.hashes.space/block-assembly' };   // the Block assembly page of your Bitcoin / Bitcoin BLAKE2b Explorer, built from your node's block template
-  const CANDIDATE_LINK = { sha256: 'https://mempool.space/mempool-block/0', blake2b: 'https://mempool.guide/mempool-block/0', scrypt: 'https://litecoinspace.org/mempool-block/0' };   // the block being hashed now is the next block of the mempool: Bitcoin opens it on mempool.space, Bitcoin BLAKE2b on mempool.guide, Litecoin on litecoinspace.org
+  const CANDIDATE_LINK = { sha256: 'https://btc.hashes.space/block-assembly', blake2b: 'https://btcb2.hashes.space/block-assembly' };   // the block being hashed now, as your own node would build it (your own explorers only, no outside site)
   const DOGE_EXPLORER = 'https://doge.hashes.space';   // your Dogecoin Explorer: the four Dogecoin blocks open its pages /fee-sorting, /coinbase-merkle, /block-assembly and /block-candidate
-  const XMR_EXPLORERS = ['https://xmr.hashes.space', 'https://xmrchain.net'];
+  const XMR_EXPLORERS = ['https://xmr.hashes.space'];
   let XMR_BASE = XMR_EXPLORERS[XMR_EXPLORERS.length - 1];
   async function pickXmrExplorer() {
     for (const base of XMR_EXPLORERS) {
@@ -3512,20 +3512,10 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
         if (id === netId) { if (isNew) sharesThisBlock = 0; renderProjected(); renderMined(isNew); }
       } catch {
         c.connecting = false; if (id === netId) renderMined(false);
-        if (!c.live) return; // never reached: stay simulated
+        if (!c.live) { setTimeout(poll, 60_000); return; } // not reached yet: simulated blocks, and try again every minute
       }
       setTimeout(poll, 15_000);
     };
-    // on the fallback (xmrchain.net)? check your own explorer every minute and switch back as soon as it answers
-    setInterval(async () => {
-      if (XMR_BASE === XMR_EXPLORERS[0]) return;
-      const base = await pickXmrExplorer();
-      if (base && base !== XMR_BASE) {
-        XMR_BASE = base; EXPLORER.monero = base + '/block/';
-        const n = NETWORKS.find((x) => x.id === id); if (n) n.source = new URL(base).host;
-        if (id === netId) { renderNetworks(); renderMined(false); }
-      }
-    }, 60_000);
     poll();
   }
   // one message of the live stream (a websocket frame, or an answer of your own node): blocks, new block, mempool blocks
@@ -4718,7 +4708,7 @@ function chartGeometry(points, nominalThs, width, height, unit, timeLabel, xTick
 window.__coins = COIN_LOGOS;
 
   // ---------- Find Mempool: mining pools + hashrate & difficulty (as on <site>/mining) for the Bitcoin networks ----------
-  // per network: the mempool site it comes from; Monero (xmrchain.net) has no pool statistics
+  // per network: the mempool site it comes from; Monero has no pool statistics
   // Dogecoin: the hashes Dogecoin Explorer app on your Umbrel, computing the same statistics from your Dogecoin Core node
   // Monero: the Monero Explorer app on your Umbrel (xmr.hashes.space), computing the same statistics from your Monero node;
   // the hashes.space app (mempool.hashes.space) computes them too and answers while the explorer has not been updated yet

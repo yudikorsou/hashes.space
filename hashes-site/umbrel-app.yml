@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-site
 category: crypto
 name: hashes.space
-version: "1.9.215"
+version: "1.9.216"
 tagline: The hashes.space Find Mempool page, served from your own Umbrel
 icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/hashes-site/icon.png
 description: >-
@@ -34,6 +34,8 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  Candidate block: on Bitcoin and Bitcoin BLAKE2b it now opens the Block assembly page of your own explorer instead of an outside mempool site.
+  Monero: blocks come only from your own Monero Explorer. While it does not answer, the chain shows simulated blocks and tries again every minute.
   The app now comes from the hashes.space repository again (yudikorsou/hashes.space): its icon, source and support links point there, and the page is loaded from there.
   The fleet dashboard demo page is no longer part of this app.
   The fan logo is now the icon in the browser tab.
