@@ -396,6 +396,14 @@ Mined blocks of pools that work with [DATUM Gateway](https://github.com/OCEAN-xy
 
 Monero blocks get none of these.
 
+## Umbrel community app store
+
+This repository is also an Umbrel community app store. In Umbrel: *App Store, ⋯, Community App Stores*, add `https://github.com/yudikorsou/hashes.space`. It has these apps:
+
+- **hashes.space**: the Find Mempool page
+- **Bitcoin Explorer**, **Bitcoin BLAKE2b Explorer**, **Dogecoin Explorer**, **Monero Explorer**
+- **hashrelay**: a relay between your miner and your pool port that works out the real hash of every accepted share, for the hashes.space dashboard
+
 ## Your own Bitcoin block explorer on Umbrel
 
 The Bitcoin SHA-256 chain of the Find Mempool page streams from **Bitcoin Explorer** ([`hashes-bitcoin-explorer/`](hashes-bitcoin-explorer)), an Umbrel app on top of the **Bitcoin Node** app (a pruned node is enough). It serves mempool's API and WebSocket (blocks with their fees and mining pool, the blocks your mempool would build, hashrate and pool statistics) worked out from your own node. Publish it as `btc.hashes.space` (for example with the Cloudflare Tunnel app, pointing at port 4084); the Bitcoin chain of the page is backed by this explorer alone: while it does not answer or while the node is still syncing, the chain shows simulated blocks and tries again every minute. Besides blocks, fees, pools and hashrate it also serves `/api/v1/mining/pool/<slug>/blocks`, `/api/v1/difficulty-adjustment`, `/api/v1/fees/recommended`, `/api/v1/halving` and `/api/v1/network`. `/api/v1/status` shows what the explorer sees of your node. It also serves `/api/v1/block/<hash|height>/stats`, `/api/v1/blocks/history`, `/api/v1/chain-tips` (the `/forks` page), `/api/v1/tx/<txid>/projection` and `/api/v1/address/<address>` (balance through the node's UTXO scan: one scan at a time, cached for 10 minutes; set `ADDRESS_SCAN=0` to switch it off). A pruned node cannot read a transaction whose block it deleted and whose outputs are spent; for those the explorer shows what the UTXO set still knows.

@@ -2,9 +2,9 @@ manifestVersion: 1
 id: hashes-btcb2-explorer
 category: crypto
 name: Bitcoin BLAKE2b Explorer
-version: "1.17.29"
+version: "1.17.30"
 tagline: A block explorer for the Bitcoin BLAKE2b chain, on your own Bitcoin Knots node
-icon: https://raw.githubusercontent.com/yudikorsou/blockexplorer/main/frontend/public/coins/bitcoin-blake2b.png
+icon: https://raw.githubusercontent.com/yudikorsou/hashes.space/main/frontend/public/coins/bitcoin-blake2b.png
 description: >-
   A light block explorer for the Bitcoin BLAKE2b chain (BTCB2) that reads blocks, fees, mining pools and the
   mempool straight from the Bitcoin Knots app on your Umbrel: no third party sees what you look up. A pruned
@@ -26,16 +26,17 @@ developer: hashes.space
 website: https://hashes.space
 dependencies:
   - bitcoin
-repo: https://github.com/yudikorsou/blockexplorer
-support: https://github.com/yudikorsou/blockexplorer/issues
+repo: https://github.com/yudikorsou/hashes.space
+support: https://github.com/yudikorsou/hashes.space/issues
 port: 4085
 gallery: []
 path: ""
 defaultUsername: ""
 defaultPassword: ""
 submitter: yudikorsou
-submission: https://github.com/yudikorsou/blockexplorer
+submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  The app now comes from the hashes.space repository again (yudikorsou/hashes.space): its icon, source and support links point there.
   Security: the sign-in redirect only accepts a plain local path, and the server drops slow clients and caps connections and WebSocket messages.
   Block page: the Every transaction hash going into the block animation is hidden.
   Fee auction page: the Fees to aim for line is gone from The price of the next block step.
