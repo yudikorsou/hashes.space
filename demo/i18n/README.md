@@ -1,7 +1,7 @@
 # Translations (parked)
 
 The site currently uses the browser's own translation (Google Translate in Chrome, Translate in Edge). The home-page-only
-offer is set up by the small script in the `<head>` of `hashes-space-live-demo.html`.
+offer is set up by the small script in the `<head>` of `mempool.html`.
 
 Everything for the site's own language button is kept here but is **not part of the built page**:
 

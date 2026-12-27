@@ -1,12 +1,3 @@
-node_modules/
-dist/
-.angular/
-*.log
-.env
-# your own setup (copy from the *.example-home.json files)
-backend/tenants.home.json
-backend/miners.home.json
+__pycache__/
+*.pyc
 .DS_Store
-
-# account API keys: never commit the real file (copy tenants.example.json)
-backend/tenants.json

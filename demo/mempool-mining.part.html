@@ -116,39 +116,6 @@
   .poolhead .pool-eyebrow { margin: 0; color: var(--muted); font: 500 12px/1.2 var(--sans); text-transform: uppercase; letter-spacing: .09em; }
   .poolhead h1 { margin: 0; font: 600 28px/1.2 var(--display); letter-spacing: .01em; color: var(--text); overflow-wrap: anywhere; }
   .poolhead .pool-payout b { color: var(--text); font-weight: 600; }
-  .pool-audit { margin-top: 18px; padding: 16px 18px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); display: grid; gap: 10px; max-width: 860px; }
-  .pool-audit h2 { margin: 0; font: 600 16px/1.3 var(--display); }
-  .pool-audit h2 time { color: var(--muted); font-weight: 500; margin-left: 6px; }
-  .pool-audit p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
-  .pool-audit p b { color: var(--text); font-weight: 600; }
-  .pool-audit summary { cursor: pointer; font: 600 13px/1.4 var(--sans); color: var(--link); }
-  .au-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
-  .au-list li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 13px; line-height: 1.45; }
-  .au-r { justify-self: start; padding: 3px 7px; border-radius: 4px; font: 700 10.5px/1 var(--sans); text-transform: uppercase; letter-spacing: .05em; }
-  .au-r.high { color: #ff7a6e; border: 1px solid rgba(255,122,110,.5); } .au-r.medium { color: var(--warn); border: 1px solid rgba(242,181,60,.5); } .au-r.low { color: var(--muted); border: 1px solid var(--line-strong); }
-  .au-t b { color: var(--text); font-weight: 600; margin-right: 4px; }
-  .au-note { margin-top: 10px !important; }
-  .au-link { justify-self: start; color: var(--link); font: 600 13px/1 var(--sans); text-decoration: none; }
-  .au-link:hover { text-decoration: underline; }
-  .audit-page { max-width: 860px; margin: 0 auto; padding-bottom: 48px; }
-  .ap-doc { display: grid; gap: 14px; }
-  .ap-eyebrow { margin: 0; font: 600 11.5px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
-  .ap-doc h2 { margin: 6px 0 4px; font: 600 26px/1.2 var(--display); text-wrap: balance; }
-  .ap-date { margin: 0; color: var(--muted); font: 500 14px/1.3 var(--sans); }
-  .ap-doc h3 { margin: 22px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font: 600 19px/1.3 var(--display); }
-  .ap-doc h4 { margin: 12px 0 0; font: 600 15px/1.4 var(--sans); color: var(--text); }
-  .ap-doc p, .ap-doc li { font-size: 14px; line-height: 1.65; color: var(--muted); }
-  .ap-doc p { margin: 0; max-width: 72ch; }
-  .ap-doc p b, .ap-doc li b { color: var(--text); font-weight: 600; }
-  .ap-doc ul, .ap-doc ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; max-width: 72ch; }
-  .ap-doc code { font: 500 12.5px/1.4 var(--mono); color: var(--text); background: var(--surface); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-  .ap-table { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
-  .ap-table table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.5; }
-  .ap-table th, .ap-table td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); color: var(--muted); }
-  .ap-table th { color: var(--text); font: 600 11.5px/1.3 var(--sans); text-transform: uppercase; letter-spacing: .05em; background: var(--surface); }
-  .ap-table td:first-child { color: var(--text); }
-  .ap-table tr:last-child td { border-bottom: 0; }
-  .ap-table td .au-r { display: inline-block; }
   .poolhead p { margin: 0; color: var(--muted); font: 400 14px/1.6 var(--sans); }
   .pool-load { width: min(420px, 100%); justify-self: center; display: grid; gap: 8px; margin: 4px 0 0; text-align: center; font: 400 12.5px/1.4 var(--sans); color: var(--muted); }
   .pool-load[hidden] { display: grid; visibility: hidden; }   /* keeps its room, so the blocks below do not jump when the loading ends */
@@ -403,34 +370,6 @@
     <p id="pool-context"></p>
     <p class="pool-payout" id="pool-payout" hidden></p>
   </header>
-  <section class="pool-audit" id="pool-audit" aria-labelledby="pool-audit-t" hidden>
-    <h2 id="pool-audit-t">Security audit <time datetime="2026-10-22">22 October 2026</time></h2>
-    <p class="au-sub">CONVOY / Tilo Solutions, Inc.: TIDES share-tracking security assessment. An external, public-information assessment, not a penetration test; no CONVOY system or share log was accessed.</p>
-    <p class="au-verdict"><b>Verdict:</b> the design is sound, but implementation and assurance are not yet safe to rely on without independent checks. Every share must be counted and each block’s coinbase must match the window, and both are failing in observable ways as of 22 October 2026, with nothing published that lets a miner detect it for their own address.</p>
-    <details><summary>The 9 findings</summary><ul class="au-list"><li><span class="au-r high">High</span><span class="au-t"><b>F1</b> Coinbase splits on-chain are inconsistent; one block paid 100% of the reward to a single address</span></li><li><span class="au-r high">High</span><span class="au-t"><b>F2</b> Shares can be silently dropped at the gateway during long blocks (issue #19, open)</span></li><li><span class="au-r high">High</span><span class="au-t"><b>F3</b> The share log cannot be verified by anyone outside the pool; “provably fair” is not provable today</span></li><li><span class="au-r high">High</span><span class="au-t"><b>F4</b> Sub-threshold balances are legally CONVOY’s property, not the miner’s</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F5</b> One address holds ~77% of the share-log window; no published self-cap</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F6</b> No attestations, security contact, disclosure policy or incident history</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F7</b> Terms allow confidential custom payout deals and unilateral changes</span></li><li><span class="au-r low">Low</span><span class="au-t"><b>F8</b> Documentation provenance: TIDES paper re-attributed to “Anonymous” and to CONVOY</span></li><li><span class="au-r low">Low</span><span class="au-t"><b>F9</b> Release signing key expired; small reviewer pool</span></li></ul><p class="au-note">The assessment also lists what is done well: an open-source gateway under active review, miners build their own templates, and every block page lists its coinbase outputs.</p></details>
-    <a class="au-link" href="#convoyaudit">Read the full report</a>
-  </section>
-  <section class="pool-audit" id="pool-audit-ocean" aria-labelledby="pool-audit-ocean-t" hidden>
-    <h2 id="pool-audit-ocean-t">Security audit <time datetime="2026-10-23">23 October 2026</time></h2>
-    <p class="au-sub">OCEAN / Mummolin, Inc.: TIDES share-tracking security assessment on the Bitcoin (SHA-256d) chain. An external, public-information assessment, not a penetration test; no OCEAN system or share log was accessed.</p>
-    <p class="au-verdict"><b>Verdict:</b> the design is sound, the implementation is mature and behaving correctly on-chain, and the assurance is better than any peer’s but still opaque where it matters most. Nothing is published that lets a miner verify their own share count or balance, and most participants hold a balance under terms that say the coins are OCEAN’s.</p>
-    <details><summary>The 8 findings</summary><ul class="au-list"><li><span class="au-r high">High</span><span class="au-t"><b>F1</b> Most participants hold custodial balances; a recurring unlabelled address absorbs large residuals (40% of one block)</span></li><li><span class="au-r high">High</span><span class="au-t"><b>F2</b> Sub-threshold balances are legally OCEAN’s property, with a USD 100 liability cap</span></li><li><span class="au-r high">High</span><span class="au-t"><b>F3</b> The share log is unverifiable from outside; published Share % does not reconcile with coinbase splits</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F4</b> August 2026 chain-split misrouting: 18 hours of hashrate on the wrong chain, 0.3 BTC rebate, Lightning paused</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F5</b> SOC 1/2 Type 2 attestations exist, but scope is undisclosed and reports are NDA-only</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F6</b> Post-Dashjr governance: CTO vacant, expired release signing key, 36 open issues / 58 open PRs on the gateway</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F7</b> No per-block reward ledger or documented API</span></li><li><span class="au-r low">Low</span><span class="au-t"><b>F8</b> Window concentration: top address 17.9% of hashrate, top four ~50%, largest is rented hash</span></li></ul><p class="au-note">The assessment also lists what is done well: coinbases that reconcile to the satoshi, independent SOC 1 and SOC 2 Type 2 attestations, a public announcements log and Lightning payouts below the threshold.</p></details>
-    <a class="au-link" href="#oceanaudit">Read the full report</a>
-  </section>
-  <section class="pool-audit" id="pool-audit-omega" aria-labelledby="pool-audit-omega-t" hidden>
-    <h2 id="pool-audit-omega-t">Security audit <time datetime="2026-10-23">23 October 2026</time></h2>
-    <p class="au-sub">Omega Pool (iohzrd): TIDES share-tracking security assessment on the Bitcoin BLAKE2b chain. An external assessment, not a penetration test; no pool server was accessed beyond its public, read-only stats endpoint.</p>
-    <p class="au-verdict"><b>Verdict:</b> mechanically the most verifiable of the three pools assessed, institutionally the least protected. The split can be checked block by block against the chain and matches to the satoshi, but there is no legal entity, no terms and a single operator, and 9.95 BTC has passed through operator custody via owed blocks.</p>
-    <details><summary>The 7 findings</summary><ul class="au-list"><li><span class="au-r high">High</span><span class="au-t"><b>F1</b> Pseudonymous sole operator, no legal entity, no terms: no recourse if anything goes wrong</span></li><li><span class="au-r high">High</span><span class="au-t"><b>F2</b> 9.95 BTC has passed through operator custody via owed blocks; one launch-day settlement leaves ~1.36 BTC unreconciled on-chain</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F3</b> One miner holds 96.8% of the window and finds 48 of 50 blocks; the pool is effectively that miner plus ten others</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F4</b> Operator mines on his own pool and commingles mining revenue, fees and owed funds in one wallet</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F5</b> Window share-count cap (2^22) can silently shorten the TIDES window below 8×; disclosed but not enforced</span></li><li><span class="au-r low">Low</span><span class="au-t"><b>F6</b> Gateway fallback pays only the local address for 12–26 s after pool loss; Ratum gateway retains no withholding proofs</span></li><li><span class="au-r low">Low</span><span class="au-t"><b>F7</b> Single-developer project: 1 star, 27 commits on master, unsigned bot-published releases, no release notes</span></li></ul><p class="au-note">The assessment also lists what is done well and verified on-chain: the coinbase matches the published split to the satoshi, the fee is exactly 0.5%, everyone is paid every block, and the server is open source.</p></details>
-    <a class="au-link" href="#omegaaudit">Read the full report</a>
-  </section>
-  <section class="pool-audit" id="pool-audit-braiins" aria-labelledby="pool-audit-braiins-t" hidden>
-    <h2 id="pool-audit-braiins-t">Security audit <time datetime="2026-10-23">23 October 2026</time></h2>
-    <p class="au-sub">Braiins Pool: share-tracking and payout security assessment on the Bitcoin (SHA-256d) chain. Braiins pays with FPPS, a custodial pay-per-share scheme, so the ratings are applied against what FPPS promises. An external, public-information assessment, not a penetration test.</p>
-    <p class="au-verdict"><b>Verdict:</b> operationally the most reliable pool in the series, structurally the one that asks for the most trust. Braiins has paid daily as published for fifteen years, but a miner never sees their own work on-chain, the daily credit cannot be recomputed from outside, and the counterparty is an offshore company with wide discretion over the balances it holds.</p>
-    <details><summary>The 7 findings</summary><ul class="au-list"><li><span class="au-r high">High</span><span class="au-t"><b>F1</b> Fully custodial by design; the terms let the pool withhold, nullify, claw back, set off and forfeit balances, and cap liability at six months of fees</span></li><li><span class="au-r high">High</span><span class="au-t"><b>F2</b> The contracting party is a BVI shell with no published officers, not the Prague company whose founders are public</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F3</b> Share counts and the daily credit cannot be verified from outside; the fee input (“trimmed average”) is undefined and unpublished</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F4</b> Reserve-fund size, policy and solvency are undisclosed</span></li><li><span class="au-r medium">Medium</span><span class="au-t"><b>F5</b> SOC 1/2 Type 2 reports exist but the published scope does not name the pool’s reward or payout systems; reports are not offered to miners</span></li><li><span class="au-r low">Low</span><span class="au-t"><b>F6</b> Pool-built templates (Stratum V2 transport only), so the pool alone decides which work counts</span></li><li><span class="au-r low">Low</span><span class="au-t"><b>F7</b> Unsubstantiated “stolen block” complaint; no verified payout incident found in 15 years</span></li></ul><p class="au-note">The assessment also lists what is done well: payouts that match the published schedule on-chain, a published formula, public operators with a 15-year record, SOC 1 and SOC 2 Type 2 attestations and fee-free Lightning payouts.</p></details>
-    <a class="au-link" href="#braiinsaudit">Read the full report</a>
-  </section>
   <div class="pool-tools"><a class="pool-backbtn" id="pool-back" href="#dashboard">« Back to the mempool</a><label class="pool-find" id="pool-find"><span class="sr-only">Search the blocks of this mining pool</span><input id="pool-filter" type="search" placeholder="Search a block by height or hash" autocomplete="off" spellcheck="false"></label></div>
   <p class="msource pool-source" id="pool-source"></p>
   <div class="pool-load" id="pool-load" role="status" aria-live="polite" hidden><div class="bar"><i></i></div><span id="pool-load-t"></span></div>
