@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashes-monero-explorer
 category: crypto
 name: Monero Explorer
-version: "0.18.5.1-35"
+version: "0.18.5.1-36"
 tagline: A Monero block explorer on your own Monero node
 description: >-
   An Onion Monero Blockchain Explorer that reads every block and transaction straight from the
@@ -31,6 +31,7 @@ defaultPassword: ""
 submitter: yudikorsou
 submission: https://github.com/yudikorsou/hashes.space
 releaseNotes: >-
+  The explorer image now comes from the fossmining account on GitHub. It is the same image, checked by the same SHA-256.
   The app now comes from the hashes.space repository again (yudikorsou/hashes.space): its icon, source and support links point there.
   Transaction page: the Decode outputs or prove sending section is gone.
   Security: the server drops slow clients, caps connections and limits the size of requests passed to the explorer.
