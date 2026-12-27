@@ -41,43 +41,6 @@ Every chain has its own node and its own explorer, and the page reads the blocks
 
 A pruned node is enough for both Bitcoin chains.
 
-## Run it on Umbrel
-
-1. Install the node apps and let them sync. Dogecoin Core comes from its own Dogecoin community store.
-2. In Umbrel, open *App Store, ⋯, Community App Stores* and add `https://github.com/yudikorsou/hashes.space`.
-3. Install the explorers, then the hashes.space app. If Bitcoin Node and Bitcoin Knots are both installed, pick Knots for the BLAKE2b explorer.
-4. Publish the apps so visitors can reach them, for example with the Cloudflare Tunnel app: point each public address at `http://<your Umbrel's IP>:<port>`.
-
-The page looks for the explorers at the hashes.space addresses above. If you publish yours elsewhere, change those addresses in `demo/mempool.html` and rebuild the page.
-
-The store also has **hashrelay** (`hashes-bitsrelay`): a relay between a miner and its pool port that logs the accepted shares and works out their real hashes. It belongs to the [miner dashboard](https://github.com/yudikorsou/miner-dashboard).
-
-### Payout addresses of OCEAN blocks
-
-On the Bitcoin explorer, the payout addresses of blocks mined by OCEAN are only shown to people who sign in with Discord and hold the DATUM Verified role. To set that up:
-
-1. In the [Discord developer portal](https://discord.com/developers/applications), create an application and add the redirect `https://btc.hashes.space/auth/discord/callback`.
-2. Put a file `discord.json` in the app's data folder on your Umbrel (`~/umbrel/app-data/hashes-bitcoin-explorer/`):
-   `{"client_id": "…", "client_secret": "…", "guild_id": "<server id>", "role_id": "<DATUM Verified role id>", "public_url": "https://btc.hashes.space"}`
-3. Restart the app. Without this file the addresses stay hidden.
-
-## Work on the page
-
-- **Look at it on your computer:** run `./preview.sh` and open http://localhost:4083/mempool.html
-- **Change it:** edit `demo/mempool.html`, then run `./tools/build-page.sh`. That writes the page the site serves and pins its SHA-256, so the app never serves a changed or damaged copy.
-- **Release it:** raise the version in `hashes-site/umbrel-app.yml` and add a release note.
-
-| Folder | What it is |
-|---|---|
-| `demo/` | the page's source, its parts, the parked translations and the video narration |
-| `hashes-*` | the Umbrel apps; Umbrel needs these folder names |
-| `frontend/public/coins/` | the coin icons of the apps |
-| `docker/`, `.github/` | the build of the Monero Explorer image |
-| `tools/` | the script that builds the page |
-
-### Build the Monero Explorer image
-
-The image compiles the [Onion Monero Blockchain Explorer](https://github.com/moneroexamples/onion-monero-blockchain-explorer) for amd64 and arm64 and publishes it to `ghcr.io/fossmining/hashes-monero-explorer`. Add the repository secret `FOSSMINING_PACKAGES_TOKEN` (a classic personal access token of the `fossmining` account with only `write:packages`), then run *Actions → Monero explorer image → Run workflow*. It takes about an hour. Put the image reference it prints in `hashes-monero-explorer/docker-compose.yml`.
 
 ## License
 
